@@ -140,14 +140,28 @@ export default function LoginPage() {
     <div className="relative min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden">
       {/* Fondo fotográfico de producción con overlay verde oscuro AgTech sobrio */}
       <div className="absolute inset-0 z-0">
-        <Image
-          src="/login-bg.webp"
-          alt="Campo de producción de frutillas AgroVista"
-          fill
-          priority
-          quality={85}
-          className="object-cover object-center"
-        />
+        {/* Versión móvil: perspectiva vertical más amplia y alejada sin recortar los surcos ni verse demasiado cerca */}
+        <div className="block sm:hidden absolute inset-0">
+          <Image
+            src="/login-bg-mobile.webp"
+            alt="Campo de producción de frutillas AgroVista"
+            fill
+            priority
+            quality={85}
+            className="object-cover object-center"
+          />
+        </div>
+        {/* Versión escritorio: panorámica completa */}
+        <div className="hidden sm:block absolute inset-0">
+          <Image
+            src="/login-bg.webp"
+            alt="Campo de producción de frutillas AgroVista"
+            fill
+            priority
+            quality={85}
+            className="object-cover object-center"
+          />
+        </div>
         {/* Capa de contraste verde bosque oscuro y desenfoque sutil */}
         <div className="absolute inset-0 bg-[#071E12]/75 backdrop-blur-[1.5px]" />
       </div>
@@ -314,11 +328,11 @@ export default function LoginPage() {
                 Si sos el titular de la cuenta o necesitás asistencia técnica directa:
               </p>
               <a
-                href="mailto:soporte@agrovista.co?subject=Solicitud%20de%20restablecimiento%20de%20contrase%C3%B1a"
+                href="mailto:contactoagrovision@gmail.com?subject=Solicitud%20de%20restablecimiento%20de%20contrase%C3%B1a"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-950 hover:underline pt-0.5"
               >
                 <Mail className="h-3.5 w-3.5" />
-                soporte@agrovista.co
+                contactoagrovision@gmail.com
               </a>
             </div>
           </div>
