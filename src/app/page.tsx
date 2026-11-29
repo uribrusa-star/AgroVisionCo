@@ -121,7 +121,7 @@ export default function Home() {
 
             {/* Título principal (H1) en blanco, sans-serif bold, interlineado ajustado */}
             <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white font-headline drop-shadow-md leading-[1.18] sm:leading-[1.15] max-w-3xl">
-              Trazabilidad Agrícola para Producción de Frutillas
+              Software Agrícola para Producción de Frutillas
             </h1>
 
             {/* Párrafo descriptivo corto de dos líneas en blanco suave */}
