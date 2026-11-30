@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Droplet, Map, MapPin, Sprout, User, Wind, Briefcase, ChevronRight, Plus, Mountain, TrendingUp, Sun, Ruler, CheckCircle, Pencil, Trash2, Image as ImageIcon, Eye, ExternalLink, Trash } from 'lucide-react';
+import { Droplet, Map, MapPin, Sprout, User, Wind, Briefcase, ChevronRight, Plus, Mountain, TrendingUp, Sun, Ruler, CheckCircle, Pencil, Trash2, Image as ImageIcon, Eye, ExternalLink, Trash, Camera } from 'lucide-react';
 import { BatchBuilder, type BatchBuilderData } from '@/components/batch-builder';
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppDataContext } from "@/context/app-data-context.tsx";
@@ -21,6 +21,7 @@ import type { EstablishmentData, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { getOptimizedImageUrl } from "@/lib/image-optimizer";
+import { ImageUploadButton } from "@/components/ui/image-upload-button";
 
 const MapComponent = dynamic(() => import('@/components/map'), { ssr: false });
 
@@ -1066,30 +1067,56 @@ function GalleryEditModal({
           {/* Columna Izquierda: Administración de URLs */}
           <div className="space-y-4">
             {!isReadOnly && (
-              <div className="bg-muted/30 p-3 rounded-lg border space-y-2">
-                <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Plus className="h-3.5 w-3.5 text-primary" /> Agregar nueva imagen (URL)
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    value={newUrlInput}
-                    onChange={(e) => setNewUrlInput(e.target.value)}
-                    placeholder="https://i.imgur.com/KoI668P.jpeg"
-                    className="text-xs font-mono"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleAddUrl();
-                      }
-                    }}
-                  />
-                  <Button size="sm" onClick={handleAddUrl} disabled={images.length >= 10} className="shrink-0 text-xs">
-                    {images.length >= 10 ? 'Máximo alcanzado' : 'Agregar'}
-                  </Button>
+              <div className="bg-muted/30 p-3 rounded-lg border space-y-3">
+                {/* Opción 1: Subida Directa desde Celular o PC */}
+                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
+                      <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                      Subir foto desde tu dispositivo
+                    </span>
+                    <ImageUploadButton
+                      onImageUploaded={(url) => {
+                        if (images.length >= 10) return;
+                        setImages([...images, url]);
+                        setActivePreviewIdx(images.length);
+                      }}
+                      disabled={images.length >= 10}
+                      label={images.length >= 10 ? 'Límite alcanzado' : 'Tomar / Subir Foto'}
+                      className="bg-[#0D2618] hover:bg-[#153E26] text-white shrink-0 font-medium text-xs shadow-sm h-8"
+                    />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Tomá una foto con la cámara del celular o elegila de la galería. Se subirá automáticamente.
+                  </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Máximo 10 imágenes permitidas. Soporta links de Imgur, Unsplash, Google Drive (directos), o cualquier link de imagen público.
-                </p>
+
+                {/* Opción 2: Ingreso de URL manual */}
+                <div className="space-y-1.5 pt-1 border-t border-border/50">
+                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                    <Plus className="h-3 w-3" /> O ingresar enlace URL manual
+                  </label>
+                  <div className="flex gap-2">
+                    <Input
+                      value={newUrlInput}
+                      onChange={(e) => setNewUrlInput(e.target.value)}
+                      placeholder="https://i.imgur.com/KoI668P.jpeg"
+                      className="text-xs font-mono"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddUrl();
+                        }
+                      }}
+                    />
+                    <Button size="sm" variant="outline" onClick={handleAddUrl} disabled={images.length >= 10} className="shrink-0 text-xs">
+                      {images.length >= 10 ? 'Máximo alcanzado' : 'Agregar'}
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Máximo 10 imágenes permitidas.
+                  </p>
+                </div>
               </div>
             )}
 

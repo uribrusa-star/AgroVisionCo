@@ -23,6 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { ImageUploadButton } from '@/components/ui/image-upload-button';
 
 const LogSchema = z.object({
   date: z.date({
@@ -290,16 +291,32 @@ export function PhenologyLogForm() {
                   </Button>
                 </div>
               ))}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => append({ url: '' })}
-                disabled={!canManage || isPending || fields.length >= 5}
-              >
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Añadir Imagen
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <ImageUploadButton
+                  onImageUploaded={(url) => {
+                    const emptyIndex = fields.findIndex(f => !form.getValues(`images.${fields.indexOf(f)}.url`));
+                    if (emptyIndex !== -1) {
+                      form.setValue(`images.${emptyIndex}.url`, url);
+                    } else if (fields.length < 5) {
+                      append({ url });
+                    }
+                  }}
+                  disabled={!canManage || isPending || fields.filter(f => form.getValues(`images.${fields.indexOf(f)}.url`)).length >= 5}
+                  label="Tomar / Subir Foto"
+                  className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => append({ url: '' })}
+                  disabled={!canManage || isPending || fields.length >= 5}
+                  className="h-8 text-xs"
+                >
+                  <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+                  Añadir URL manual
+                </Button>
+              </div>
             </div>
           </CardContent>
           {canManage && (

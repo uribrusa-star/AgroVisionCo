@@ -1,0 +1,134 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Loader2, Camera, Upload } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface ImageUploadButtonProps {
+  onImageUploaded: (url: string) => void;
+  disabled?: boolean;
+  className?: string;
+  variant?: 'default' | 'outline' | 'secondary' | 'ghost';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
+  label?: string;
+  icon?: 'camera' | 'upload';
+}
+
+export function ImageUploadButton({
+  onImageUploaded,
+  disabled = false,
+  className = '',
+  variant = 'outline',
+  size = 'sm',
+  label = 'Subir Foto',
+  icon = 'camera',
+}: ImageUploadButtonProps) {
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+
+  const handleButtonClick = () => {
+    if (disabled || isUploading) return;
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: 'Formato inválido',
+        description: 'Por favor seleccione un archivo de imagen válido (JPG, PNG, WebP).',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Límite de 32 MB
+    if (file.size > 32 * 1024 * 1024) {
+      toast({
+        title: 'Archivo demasiado pesado',
+        description: 'La imagen no debe superar los 32 MB.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'No se pudo subir la imagen.');
+      }
+
+      toast({
+        title: '¡Imagen subida con éxito!',
+        description: 'La foto se ha cargado correctamente.',
+      });
+
+      onImageUploaded(data.url);
+    } catch (error: any) {
+      console.error('Error al subir imagen:', error);
+      toast({
+        title: 'Error al subir la imagen',
+        description: error.message || 'Verifique su conexión o intente nuevamente.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUploading(false);
+      // Limpiar input para permitir seleccionar la misma foto si se desea
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileChange}
+        disabled={disabled || isUploading}
+      />
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        onClick={handleButtonClick}
+        disabled={disabled || isUploading}
+        className={className}
+      >
+        {isUploading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
+            <span>Subiendo...</span>
+          </>
+        ) : (
+          <>
+            {icon === 'camera' ? (
+              <Camera className="mr-1.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+            ) : (
+              <Upload className="mr-1.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+            )}
+            <span>{label}</span>
+          </>
+        )}
+      </Button>
+    </>
+  );
+}
