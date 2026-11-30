@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Send, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { trackUserInteraction } from '@/components/web-analytics-tracker';
 
 interface ContactModalProps {
   children?: React.ReactNode;
@@ -77,6 +78,7 @@ export function ContactModal({
       }
 
       setSubmitted(true);
+      trackUserInteraction('Formulario_Demo_Enviado');
       toast({
         title: '¡Solicitud Registrada!',
         description: 'Tu solicitud ha sido guardada en la plataforma con éxito.',
@@ -105,15 +107,25 @@ export function ContactModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(val) => { setOpen(val); if (!val) handleReset(); }}>
+    <Dialog open={open} onOpenChange={(val) => { 
+      setOpen(val); 
+      if (val) {
+        trackUserInteraction('Modal_Contacto_Abierto');
+      } else {
+        handleReset(); 
+      }
+    }}>
       <DialogTrigger asChild>
         {children ? (
-          children
+          <div onClick={() => trackUserInteraction('Boton_Probar_Demo')}>
+            {children}
+          </div>
         ) : (
           <Button
             size={buttonSize}
             variant={buttonVariant}
             className={buttonClassName}
+            onClick={() => trackUserInteraction('Boton_Probar_Demo')}
           >
             {buttonText}
           </Button>

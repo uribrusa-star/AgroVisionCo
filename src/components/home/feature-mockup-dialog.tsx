@@ -8,6 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { trackUserInteraction } from '@/components/web-analytics-tracker';
 
 interface FeatureMockupDialogProps {
   title: string;
@@ -27,10 +28,15 @@ export function FeatureMockupDialog({
   className,
 }: FeatureMockupDialogProps) {
   return (
-    <Dialog>
+    <Dialog onOpenChange={(val) => {
+      if (val) trackUserInteraction(`Mockup_${title.replace(/\s+/g, '_')}`);
+    }}>
       <div className={`w-full ${className ?? 'mb-6'}`}>
         <DialogTrigger asChild>
-          <div className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 overflow-hidden shadow-xs hover:border-stone-300 dark:hover:border-stone-700 transition-all cursor-pointer">
+          <div 
+            onClick={() => trackUserInteraction(`Mockup_Click_${title.replace(/\s+/g, '_')}`)}
+            className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 overflow-hidden shadow-xs hover:border-stone-300 dark:hover:border-stone-700 transition-all cursor-pointer"
+          >
             {/* Contenedor de la captura 100% limpia sin botones ni overlays */}
             <div className="relative aspect-[3320/1896] w-full bg-stone-50 dark:bg-stone-900/50">
               <Image

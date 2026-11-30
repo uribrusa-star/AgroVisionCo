@@ -187,6 +187,40 @@ export default function AdminDashboardPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
 
+  const getNextEstablishmentId = () => {
+    let maxNumber = 0;
+    // Escanear IDs de establecimientos y productores existentes
+    const allCandidateIds = [
+      ...establishments.map(e => e.id),
+      ...producers.map(p => p.establishmentId).filter(Boolean) as string[]
+    ];
+
+    allCandidateIds.forEach(id => {
+      if (!id) return;
+      const match = id.trim().match(/^EST-(\d+)$/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (!isNaN(num) && num > maxNumber) {
+          maxNumber = num;
+        }
+      }
+    });
+
+    const nextNum = maxNumber + 1;
+    return `EST-${String(nextNum).padStart(3, '0')}`;
+  };
+
+  const handleOpenCreateProducerDialog = () => {
+    const nextEstId = getNextEstablishmentId();
+    createForm.reset({
+      name: '',
+      email: '',
+      password: '',
+      establishmentId: nextEstId,
+    });
+    setIsCreateDialogOpen(true);
+  };
+
   const createForm = useForm<z.infer<typeof CreateProducerSchema>>({
     resolver: zodResolver(CreateProducerSchema),
     defaultValues: { name: '', email: '', password: '', establishmentId: '' },
@@ -650,7 +684,7 @@ export default function AdminDashboardPage() {
                 </CardTitle>
                 <CardDescription className="mt-1 dark:text-stone-400">Administra los accesos, sella y gestiona productores titulares.</CardDescription>
               </div>
-              <Button onClick={() => setIsCreateDialogOpen(true)} className="bg-[#2d4a22] hover:bg-[#1a2d13] dark:bg-emerald-600 dark:hover:bg-emerald-700">
+              <Button onClick={handleOpenCreateProducerDialog} className="bg-[#2d4a22] hover:bg-[#1a2d13] dark:bg-emerald-600 dark:hover:bg-emerald-700">
                 <Plus className="mr-2 h-4 w-4" /> Agregar Productor
               </Button>
             </CardHeader>
@@ -1305,11 +1339,11 @@ export default function AdminDashboardPage() {
                             name="establishmentId"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>ID del Establecimiento</FormLabel>
+                                    <FormLabel>ID del Establecimiento (Generado Automáticamente)</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="EST-001" {...field} className="uppercase" />
+                                        <Input placeholder="EST-001" {...field} className="uppercase font-mono font-semibold bg-white/70 dark:bg-stone-800" />
                                     </FormControl>
-                                    <FormDescription>Un ID único corto para referenciar a este campo.</FormDescription>
+                                    <FormDescription>Se asigna automáticamente siguiendo la correlación de establecimientos (puedes editarlo si lo deseas).</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )}

@@ -6,6 +6,7 @@ import {
   Play,
 } from 'lucide-react';
 import { FeatureMockupDialog } from '@/components/home/feature-mockup-dialog';
+import { trackUserInteraction } from '@/components/web-analytics-tracker';
 
 interface FeatureItem {
   id: string;
@@ -170,6 +171,8 @@ export function CoreFeaturesShowcase() {
   const handleSelectTab = (index: number) => {
     setActiveIndex(index);
     setProgress(0);
+    const tabName = FEATURES[index]?.id || `tab_${index}`;
+    trackUserInteraction(`Pestaña_${tabName}`);
   };
 
   return (

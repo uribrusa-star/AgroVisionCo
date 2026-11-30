@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { Music, Volume2 } from 'lucide-react';
+import { trackUserInteraction } from '@/components/web-analytics-tracker';
 
 export function HeroMusicPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -31,6 +32,7 @@ export function HeroMusicPlayer() {
           type="button"
           className="relative group cursor-pointer focus:outline-none"
           onClick={() => {
+            trackUserInteraction('Reproducir_Musica_Hero');
             if (audioRef.current) {
               audioRef.current.volume = volume;
               audioRef.current.play().catch(() => {});

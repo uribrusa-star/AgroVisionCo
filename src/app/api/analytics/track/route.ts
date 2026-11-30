@@ -63,8 +63,20 @@ export async function POST(request: Request) {
         const refLower = referrer.toLowerCase();
         if (refLower.includes('google')) refKey = 'google';
         else if (refLower.includes('whatsapp') || refLower.includes('wa.me')) refKey = 'whatsapp';
-        else if (refLower.includes('facebook') || refLower.includes('instagram') || refLower.includes('t.co') || refLower.includes('twitter')) refKey = 'social';
-        else if (refLower.length > 0) refKey = 'other';
+        else if (
+          refLower.includes('facebook') ||
+          refLower.includes('instagram') ||
+          refLower.includes('t.co') ||
+          refLower.includes('twitter') ||
+          refLower.includes('x.com') ||
+          refLower.includes('tiktok') ||
+          refLower.includes('linkedin')
+        ) refKey = 'social';
+        else if (
+          !refLower.includes('agrovista') &&
+          !refLower.includes('localhost') &&
+          !refLower.includes('127.0.0.1')
+        ) refKey = 'other';
       }
       referrers[refKey] = (referrers[refKey] || 0) + 1;
     }

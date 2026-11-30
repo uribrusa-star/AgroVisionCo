@@ -301,10 +301,19 @@ export function WebAnalyticsView() {
 
             <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-stone-800/60">
               <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-2">
-                📱 Redes Sociales (FB / IG)
+                📱 Redes Sociales (FB / IG / X / TikTok)
               </span>
               <Badge variant="outline" className="font-bold">{referrerTotals.social}</Badge>
             </div>
+
+            {referrerTotals.other > 0 && (
+              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-stone-800/60">
+                <span className="text-xs font-semibold text-stone-700 dark:text-stone-300 flex items-center gap-2">
+                  🔗 Otros Sitios Web
+                </span>
+                <Badge variant="outline" className="font-bold">{referrerTotals.other}</Badge>
+              </div>
+            )}
           </CardContent>
         </Card>
 
