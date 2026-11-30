@@ -784,33 +784,33 @@ export default function AttendancePage() {
 
       {/* CONTENIDO DE PESTAÑA 3: HISTORIAL Y PLANILLAS */}
       {activeTab === 'history' && (
-        <Card className="rounded-2xl shadow-xs overflow-hidden">
-          <CardHeader className="p-4 sm:p-5 pb-3 bg-muted/10 border-b">
+        <Card className="rounded-2xl shadow-none border border-border/80 overflow-hidden bg-card">
+          <CardHeader className="p-4 sm:p-5 pb-3.5 bg-stone-50/60 dark:bg-stone-900/40 border-b border-border/70">
             {/* Fila 1: Título, Métricas y Botones de Exportar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-base font-bold">
+                  <FileSpreadsheet className="h-4.5 w-4.5 text-[#0D2618] dark:text-emerald-500" />
+                  <CardTitle className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
                     Historial de Asistencia
                   </CardTitle>
                 </div>
-                <CardDescription className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
-                  <span>{filteredHistoryLogs.length} {filteredHistoryLogs.length === 1 ? 'registro' : 'registros'}</span>
+                <CardDescription className="text-xs mt-1 flex items-center gap-1.5 flex-wrap text-muted-foreground">
+                  <span className="font-medium text-foreground/90">{filteredHistoryLogs.length} {filteredHistoryLogs.length === 1 ? 'registro' : 'registros'}</span>
                   <span>•</span>
                   <span>{historyMetrics.uniqueCollaborators} {historyMetrics.uniqueCollaborators === 1 ? 'colaborador' : 'colaboradores'}</span>
                   <span>•</span>
-                  <span className="font-semibold text-foreground">{historyMetrics.totalHours} hs totales</span>
+                  <span className="font-semibold text-foreground font-mono tabular-nums">{historyMetrics.totalHours} hs acumuladas</span>
                 </CardDescription>
               </div>
 
-              {/* Botones de Exportación */}
+              {/* Botones de Exportación AgTech B2B */}
               <div className="flex items-center gap-2 shrink-0">
                 <Button
                   size="sm"
                   onClick={handleExportExcel}
                   disabled={isExportingExcel || filteredHistoryLogs.length === 0}
-                  className="h-8 text-xs font-semibold gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-xs"
+                  className="h-8 text-xs font-medium gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-none rounded-lg transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{isExportingExcel ? 'Generando...' : 'Exportar Excel'}</span>
@@ -820,21 +820,21 @@ export default function AttendancePage() {
                   variant="outline"
                   onClick={handleExportPDF}
                   disabled={isExportingPDF || filteredHistoryLogs.length === 0}
-                  className="h-8 text-xs font-semibold gap-1.5 border-border hover:bg-muted"
+                  className="h-8 text-xs font-medium gap-1.5 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg"
                 >
-                  <FileText className="h-3.5 w-3.5 text-rose-600" />
+                  <FileText className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
                   <span>{isExportingPDF ? 'Generando...' : 'Exportar PDF'}</span>
                 </Button>
               </div>
             </div>
 
-            {/* Fila 2: Filtros Integrados (Período, Rol y Buscador) */}
-            <div className="mt-3 pt-3 border-t border-border/60 grid grid-cols-1 sm:grid-cols-12 gap-2">
+            {/* Fila 2: Barra de Filtros Minimalista */}
+            <div className="mt-3.5 pt-3 border-t border-border/60 grid grid-cols-1 sm:grid-cols-12 gap-2">
               {/* Selector de Período */}
               <div className="sm:col-span-4">
                 <Select value={historyPeriod} onValueChange={(val) => setHistoryPeriod(val as any)}>
-                  <SelectTrigger className="h-8 text-xs bg-background">
-                    <Calendar className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
+                  <SelectTrigger className="h-8 text-xs bg-background border-stone-200 dark:border-stone-800 rounded-lg">
+                    <Calendar className="h-3.5 w-3.5 mr-1.5 text-stone-400 shrink-0" />
                     <SelectValue placeholder="Período..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -851,8 +851,8 @@ export default function AttendancePage() {
               {/* Selector de Rol */}
               <div className="sm:col-span-3">
                 <Select value={historyRoleFilter} onValueChange={setHistoryRoleFilter}>
-                  <SelectTrigger className="h-8 text-xs bg-background">
-                    <Users className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
+                  <SelectTrigger className="h-8 text-xs bg-background border-stone-200 dark:border-stone-800 rounded-lg">
+                    <Users className="h-3.5 w-3.5 mr-1.5 text-stone-400 shrink-0" />
                     <SelectValue placeholder="Filtrar por rol..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -866,26 +866,26 @@ export default function AttendancePage() {
 
               {/* Buscador */}
               <div className="sm:col-span-5 relative">
-                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-stone-400" />
                 <Input
                   placeholder="Buscar colaborador o DNI..."
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
-                  className="h-8 pl-8 text-xs bg-background"
+                  className="h-8 pl-8 text-xs bg-background border-stone-200 dark:border-stone-800 rounded-lg"
                 />
               </div>
             </div>
 
             {/* Selector de Rango Personalizado condicional */}
             {historyPeriod === 'custom' && (
-              <div className="flex flex-wrap items-center gap-3 p-2.5 mt-2 rounded-xl bg-muted/40 border text-xs">
+              <div className="flex flex-wrap items-center gap-3 p-2.5 mt-2.5 rounded-xl bg-background border border-stone-200 dark:border-stone-800 text-xs">
                 <div className="flex items-center gap-1.5">
                   <span className="text-muted-foreground font-medium">Desde:</span>
                   <input
                     type="date"
                     value={customStartDate}
                     onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="h-7 px-2 rounded-lg border bg-background text-xs"
+                    className="h-7 px-2 rounded-md border border-stone-200 dark:border-stone-800 bg-background text-xs"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -894,7 +894,7 @@ export default function AttendancePage() {
                     type="date"
                     value={customEndDate}
                     onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="h-7 px-2 rounded-lg border bg-background text-xs"
+                    className="h-7 px-2 rounded-md border border-stone-200 dark:border-stone-800 bg-background text-xs"
                   />
                 </div>
               </div>
@@ -903,28 +903,28 @@ export default function AttendancePage() {
 
           <CardContent className="p-0 sm:p-0">
             {filteredHistoryLogs.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground text-xs px-4">
-                <FileSpreadsheet className="h-10 w-10 mx-auto mb-2 text-muted-foreground/30" />
-                <p className="font-semibold text-sm text-foreground/80">No se encontraron registros de asistencia</p>
-                <p className="mt-1">Probá cambiando el período, seleccionando otro rol o limpiando la búsqueda.</p>
+              <div className="py-14 text-center text-muted-foreground text-xs px-4">
+                <FileSpreadsheet className="h-9 w-9 mx-auto mb-2.5 text-stone-300 dark:text-stone-700" />
+                <p className="font-semibold text-sm text-foreground/80">No hay registros para este criterio</p>
+                <p className="mt-1 text-muted-foreground">Ajustá el período, cambiá el rol seleccionado o limpiá la búsqueda.</p>
               </div>
             ) : (
               <>
                 {/* 1. VISTA TABLA PARA ESCRITORIO (PC / TABLET: hidden md:block) */}
                 <div className="hidden md:block overflow-x-auto">
                   <Table>
-                    <TableHeader className="bg-muted/40">
+                    <TableHeader className="bg-stone-50/80 dark:bg-stone-900/50 border-b border-border/60">
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="text-xs font-semibold w-[280px]">Colaborador</TableHead>
-                        <TableHead className="text-xs font-semibold">Fecha</TableHead>
-                        <TableHead className="text-xs font-semibold">Ingreso</TableHead>
-                        <TableHead className="text-xs font-semibold">Egreso</TableHead>
-                        <TableHead className="text-xs font-semibold text-right">Horas</TableHead>
-                        <TableHead className="text-xs font-semibold text-center">Estado</TableHead>
-                        {isProductor && <TableHead className="text-xs font-semibold text-right w-[60px]"></TableHead>}
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 w-[280px]">Colaborador</TableHead>
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Fecha</TableHead>
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Ingreso</TableHead>
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400">Egreso</TableHead>
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right">Horas</TableHead>
+                        <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-center">Estado</TableHead>
+                        {isProductor && <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 text-right w-[50px]"></TableHead>}
                       </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className="divide-y divide-border/50">
                       {filteredHistoryLogs.map((log) => {
                         const isPresent = log.status === 'in_progress';
                         const checkInDate = log.checkIn ? new Date(log.checkIn) : null;
@@ -943,12 +943,12 @@ export default function AttendancePage() {
                         const role = (log as any).personnelRole || log.role || 'Personal';
 
                         return (
-                          <TableRow key={log.id} className="hover:bg-muted/30 transition-colors">
+                          <TableRow key={log.id} className="hover:bg-stone-50/50 dark:hover:bg-stone-900/30 transition-colors">
                             <TableCell className="py-2.5">
                               <div className="flex items-center gap-2.5">
-                                <Avatar className="h-8 w-8 border border-border shrink-0">
+                                <Avatar className="h-8 w-8 border border-stone-200 dark:border-stone-800 shrink-0">
                                   <AvatarImage src={getRoleAvatar(role as any)} />
-                                  <AvatarFallback className="font-bold text-[11px] bg-primary/10 text-primary">
+                                  <AvatarFallback className="font-semibold text-[11px] bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                                     {log.personnelName.charAt(0)}
                                   </AvatarFallback>
                                 </Avatar>
@@ -961,39 +961,40 @@ export default function AttendancePage() {
                               </div>
                             </TableCell>
 
-                            <TableCell className="py-2.5 text-xs text-muted-foreground whitespace-nowrap font-medium">
+                            <TableCell className="py-2.5 text-xs text-stone-600 dark:text-stone-400 whitespace-nowrap font-mono tabular-nums">
                               {log.date}
                             </TableCell>
 
-                            <TableCell className="py-2.5 text-xs font-mono whitespace-nowrap">
-                              <span className="text-foreground font-semibold">{checkInTime} hs</span>
+                            <TableCell className="py-2.5 text-xs font-mono tabular-nums whitespace-nowrap">
+                              <span className="text-foreground font-medium">{checkInTime} hs</span>
                             </TableCell>
 
-                            <TableCell className="py-2.5 text-xs font-mono whitespace-nowrap">
+                            <TableCell className="py-2.5 text-xs font-mono tabular-nums whitespace-nowrap">
                               {checkOutTime ? (
-                                <span className="text-foreground font-semibold">{checkOutTime} hs</span>
+                                <span className="text-foreground font-medium">{checkOutTime} hs</span>
                               ) : (
-                                <span className="text-emerald-600 font-sans font-medium">En finca</span>
+                                <span className="text-emerald-700 dark:text-emerald-400 font-sans font-medium text-[11px]">En finca</span>
                               )}
                             </TableCell>
 
-                            <TableCell className="py-2.5 text-xs font-mono font-bold text-right whitespace-nowrap">
+                            <TableCell className="py-2.5 text-xs font-mono tabular-nums font-semibold text-right whitespace-nowrap">
                               {isPresent ? (
-                                <span className="text-muted-foreground font-normal">--</span>
+                                <span className="text-stone-400 font-normal">--</span>
                               ) : (
-                                <span>{hours} hs</span>
+                                <span className="text-stone-800 dark:text-stone-200">{hours} hs</span>
                               )}
                             </TableCell>
 
                             <TableCell className="py-2.5 text-center whitespace-nowrap">
                               {isPresent ? (
-                                <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] px-2 py-0.5 font-medium border-none shadow-none">
-                                  🟢 Presente
-                                </Badge>
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/80">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                  Presente
+                                </span>
                               ) : (
-                                <Badge variant="outline" className="border-border text-muted-foreground text-[10px] px-2 py-0.5 font-medium bg-muted/30">
-                                  ✓ Completado
-                                </Badge>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-stone-100 text-stone-600 dark:bg-stone-800/60 dark:text-stone-400 border border-stone-200 dark:border-stone-800">
+                                  Finalizado
+                                </span>
                               )}
                             </TableCell>
 
@@ -1004,7 +1005,7 @@ export default function AttendancePage() {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => setDeleteTargetLog(log)}
-                                  className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                                  className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md transition-colors"
                                   title="Eliminar registro"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1018,7 +1019,7 @@ export default function AttendancePage() {
                   </Table>
                 </div>
 
-                {/* 2. VISTA MÓVIL OPTIMIZADA: Filas limpias de 1 toque (block md:hidden) */}
+                {/* 2. VISTA MÓVIL OPTIMIZADA: Filas limpias y formales (block md:hidden) */}
                 <div className="block md:hidden divide-y divide-border/60">
                   {filteredHistoryLogs.map((log) => {
                     const isPresent = log.status === 'in_progress';
@@ -1040,20 +1041,20 @@ export default function AttendancePage() {
                     return (
                       <div
                         key={log.id}
-                        className="p-3 hover:bg-muted/20 transition-colors flex items-center justify-between gap-3 text-xs"
+                        className="p-3 hover:bg-stone-50/50 dark:hover:bg-stone-900/30 transition-colors flex items-center justify-between gap-3 text-xs"
                       >
                         {/* Colaborador + Rol + Fecha */}
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar className="h-9 w-9 border border-border shrink-0">
+                          <Avatar className="h-8 w-8 border border-stone-200 dark:border-stone-800 shrink-0">
                             <AvatarImage src={getRoleAvatar(role as any)} />
-                            <AvatarFallback className="font-bold text-xs bg-primary/10 text-primary">
+                            <AvatarFallback className="font-semibold text-xs bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
                               {log.personnelName.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <h4 className="font-bold text-xs text-foreground truncate">{log.personnelName}</h4>
+                            <h4 className="font-semibold text-xs text-foreground truncate">{log.personnelName}</h4>
                             <p className="text-[11px] text-muted-foreground truncate">
-                              {role} • <span className="text-foreground/70">{log.date}</span>
+                              {role} • <span className="font-mono tabular-nums text-foreground/70">{log.date}</span>
                             </p>
                           </div>
                         </div>
@@ -1061,24 +1062,24 @@ export default function AttendancePage() {
                         {/* Horario + Badge Horas + Botón Borrar */}
                         <div className="flex items-center gap-2 shrink-0">
                           <div className="text-right">
-                            <div className="text-[11px] font-mono font-semibold text-foreground">
+                            <div className="text-[11px] font-mono tabular-nums font-medium text-foreground">
                               {checkInTime} → {checkOutTime ? checkOutTime : 'Finca'}
                             </div>
                             <div className="text-[10px] text-muted-foreground">
                               {isPresent ? (
-                                <span className="text-emerald-600 font-semibold">En curso</span>
+                                <span className="text-emerald-700 dark:text-emerald-400 font-medium">En curso</span>
                               ) : (
-                                <span className="font-semibold text-foreground/80">{hours} hs</span>
+                                <span className="font-medium font-mono tabular-nums text-stone-600 dark:text-stone-400">{hours} hs</span>
                               )}
                             </div>
                           </div>
 
                           {isPresent ? (
-                            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" title="Presente" />
+                            <span className="h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-emerald-100 dark:ring-emerald-950 shrink-0" title="Presente" />
                           ) : (
-                            <Badge variant="outline" className="px-1.5 py-0.5 text-[10px] font-semibold border-border bg-muted/30">
+                            <span className="px-1.5 py-0.5 text-[10px] font-mono tabular-nums font-medium border border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-800/40 text-stone-700 dark:text-stone-300 rounded">
                               {hours}h
-                            </Badge>
+                            </span>
                           )}
 
                           {isProductor && (
@@ -1087,7 +1088,7 @@ export default function AttendancePage() {
                               variant="ghost"
                               size="icon"
                               onClick={() => setDeleteTargetLog(log)}
-                              className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg shrink-0"
+                              className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-md shrink-0 transition-colors"
                               title="Eliminar"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
