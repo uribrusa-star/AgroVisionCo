@@ -4,15 +4,19 @@ import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Camera, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 interface ImageUploadButtonProps {
-  onImageUploaded: (url: string) => void;
+  onImageUploaded?: (url: string) => void;
+  onImagesUploaded?: (urls: string[]) => void;
   disabled?: boolean;
   className?: string;
   variant?: 'default' | 'outline' | 'secondary' | 'ghost';
   size?: 'default' | 'sm' | 'lg' | 'icon';
   label?: string;
   icon?: 'camera' | 'upload';
+  multiple?: boolean;
+  maxFiles?: number;
 }
 
 // Compresión en el cliente para evitar el error 413 (Content Too Large) de Nginx/servidor
@@ -83,14 +87,18 @@ async function compressImageClient(
 
 export function ImageUploadButton({
   onImageUploaded,
+  onImagesUploaded,
   disabled = false,
   className = '',
   variant = 'outline',
   size = 'sm',
   label = 'Subir Foto',
   icon = 'camera',
+  multiple = false,
+  maxFiles = 10,
 }: ImageUploadButtonProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -100,84 +108,110 @@ export function ImageUploadButton({
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFiles = Array.from(e.target.files || []);
+    if (rawFiles.length === 0) return;
 
-    const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
-    if (!isImage) {
-      toast({
-        title: 'Formato inválido',
-        description: 'Por favor seleccione un archivo de imagen válido (JPG, PNG, WebP, HEIC).',
-        variant: 'destructive',
-      });
-      return;
+    const filesToProcess = rawFiles.slice(0, multiple ? maxFiles : 1);
+
+    // Validar tipo de cada archivo
+    const validFiles: File[] = [];
+    for (const file of filesToProcess) {
+      const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+      if (!isImage) {
+        toast({
+          title: 'Formato inválido',
+          description: `El archivo ${file.name} no es una imagen compatible (JPG, PNG, WebP, HEIC).`,
+          variant: 'destructive',
+        });
+        continue;
+      }
+      if (file.size > 32 * 1024 * 1024) {
+        toast({
+          title: 'Archivo demasiado pesado',
+          description: `El archivo ${file.name} supera los 32 MB.`,
+          variant: 'destructive',
+        });
+        continue;
+      }
+      validFiles.push(file);
     }
 
-    // Límite de 32 MB
-    if (file.size > 32 * 1024 * 1024) {
-      toast({
-        title: 'Archivo demasiado pesado',
-        description: 'La imagen no debe superar los 32 MB.',
-        variant: 'destructive',
-      });
-      return;
-    }
+    if (validFiles.length === 0) return;
 
     setIsUploading(true);
+    const uploadedUrls: string[] = [];
 
     try {
-      // Comprimir la imagen antes de enviarla (reduce de 4-8 MB a ~200 KB)
-      // Evita el error 413 de Nginx y asegura subida inmediata
-      const { blob, isJpeg } = await compressImageClient(file);
-      const cleanFileName = isJpeg
-        ? file.name.replace(/\.[^/.]+$/, '') + '.jpg'
-        : file.name;
+      for (let i = 0; i < validFiles.length; i++) {
+        const file = validFiles[i];
+        if (validFiles.length > 1) {
+          setUploadProgress(`Subiendo (${i + 1}/${validFiles.length})...`);
+        }
 
-      const uploadFile = new File([blob], cleanFileName, {
-        type: isJpeg ? 'image/jpeg' : (file.type || 'image/heic'),
-      });
+        // Comprimir en cliente para evitar error 413 de Nginx y acelerar subida
+        const { blob, isJpeg } = await compressImageClient(file);
+        const cleanFileName = isJpeg
+          ? file.name.replace(/\.[^/.]+$/, '') + '.jpg'
+          : file.name;
 
-      const formData = new FormData();
-      formData.append('file', uploadFile);
+        const uploadFile = new File([blob], cleanFileName, {
+          type: isJpeg ? 'image/jpeg' : (file.type || 'image/heic'),
+        });
 
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
+        const formData = new FormData();
+        formData.append('file', uploadFile);
 
-      const data = await response.json().catch(() => ({}));
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || 'No se pudo subir la imagen.');
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || `No se pudo subir ${file.name}.`);
+        }
+
+        const url = data.url;
+        uploadedUrls.push(url);
+        if (onImageUploaded) {
+          onImageUploaded(url);
+        }
+      }
+
+      if (onImagesUploaded && uploadedUrls.length > 0) {
+        onImagesUploaded(uploadedUrls);
       }
 
       toast({
-        title: '¡Imagen subida con éxito!',
-        description: 'La foto se ha cargado correctamente.',
+        title: uploadedUrls.length > 1 ? '¡Fotos subidas con éxito!' : '¡Imagen subida con éxito!',
+        description: uploadedUrls.length > 1 
+          ? `Se cargaron ${uploadedUrls.length} imágenes correctamente.` 
+          : 'La foto se ha cargado correctamente.',
       });
-
-      onImageUploaded(data.url);
     } catch (error: any) {
       console.error('Error al subir imagen:', error);
       toast({
-        title: 'Error al subir la imagen',
+        title: 'Error al subir imagen',
         description: error.message || 'Verifique su conexión o intente nuevamente.',
         variant: 'destructive',
       });
     } finally {
       setIsUploading(false);
-      // Limpiar input para permitir seleccionar la misma foto si se desea
+      setUploadProgress(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
     }
   };
 
+  const showLabel = size !== 'icon' && Boolean(label);
+
   return (
     <>
       <input
         ref={fileInputRef}
         type="file"
+        multiple={multiple}
         accept="image/*,.heic,.heif,.HEIC,.HEIF"
         className="hidden"
         onChange={handleFileChange}
@@ -190,20 +224,21 @@ export function ImageUploadButton({
         onClick={handleButtonClick}
         disabled={disabled || isUploading}
         className={className}
+        title={label || 'Subir foto'}
       >
         {isUploading ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
-            <span>Subiendo...</span>
+            <Loader2 className={cn("h-4 w-4 animate-spin text-primary", showLabel && "mr-1.5")} />
+            {showLabel && <span>{uploadProgress || 'Subiendo...'}</span>}
           </>
         ) : (
           <>
             {icon === 'camera' ? (
-              <Camera className="mr-1.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+              <Camera className={cn("h-4 w-4 text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
             ) : (
-              <Upload className="mr-1.5 h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+              <Upload className={cn("h-4 w-4 text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
             )}
-            <span>{label}</span>
+            {showLabel && <span>{label}</span>}
           </>
         )}
       </Button>

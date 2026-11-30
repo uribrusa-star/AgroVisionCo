@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { ImageUploadButton } from '@/components/ui/image-upload-button';
 
 
 const SupplySchema = z.object({
@@ -137,7 +138,51 @@ const SupplyDialog = ({
               <FormField control={form.control} name="stock" render={({ field }) => (<FormItem><FormLabel>Stock Actual (kg/L)</FormLabel><FormControl><Input type="number" {...field} placeholder="Ej. 50" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
               <FormField control={form.control} name="lowStockThreshold" render={({ field }) => (<FormItem><FormLabel>Umbral Stock Bajo</FormLabel><FormControl><Input type="number" {...field} placeholder="Ej. 10" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
             </div>
-            <FormField control={form.control} name="photoUrl" render={({ field }) => (<FormItem><FormLabel>URL de la Foto (Opcional)</FormLabel><FormControl><Input {...field} placeholder="https://ejemplo.com/foto.jpg" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
+            <FormField 
+              control={form.control} 
+              name="photoUrl" 
+              render={({ field }) => (
+                <FormItem className="space-y-2 p-3 rounded-lg border bg-muted/20">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-xs font-semibold">Foto del Insumo / Envase (Opcional)</FormLabel>
+                    <ImageUploadButton
+                      onImageUploaded={(url) => field.onChange(url)}
+                      disabled={isPending}
+                      label="Tomar / Subir Foto"
+                      size="sm"
+                      className="h-8 border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200"
+                    />
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <FormControl>
+                      <Input {...field} placeholder="https://ejemplo.com/foto.jpg o subir con el botón" disabled={isPending} className="text-xs" />
+                    </FormControl>
+                    {field.value && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => field.onChange('')}
+                        className="text-xs text-destructive h-8 px-2 shrink-0"
+                      >
+                        Quitar
+                      </Button>
+                    )}
+                  </div>
+                  {field.value && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <div className="relative w-16 h-16 rounded border overflow-hidden bg-background shrink-0">
+                        <img src={field.value} alt="Preview insumo" className="w-full h-full object-cover" />
+                      </div>
+                      <span className="text-[11px] text-muted-foreground truncate font-mono">
+                        {field.value}
+                      </span>
+                    </div>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )} 
+            />
             <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notas Adicionales (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej. Aplicar en pre-floración" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
             <DialogFooter className="pt-4">
                 <DialogClose asChild><Button variant="secondary" type="button">Cancelar</Button></DialogClose>

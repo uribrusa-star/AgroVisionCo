@@ -1059,7 +1059,7 @@ function GalleryEditModal({
           <DialogDescription>
             {isReadOnly 
               ? 'Visualización de las imágenes del establecimiento cargadas para la historia de trazabilidad pública.'
-              : 'Cargue las URLs de las imágenes de su establecimiento (`https://i.imgur.com/example.jpeg`) y previsualice cómo se mostrará a los clientes en la historia de trazabilidad.'}
+              : 'Suba fotos directamente desde su dispositivo (cámara o galería) o ingrese enlaces web. Se mostrarán a los clientes en la historia de trazabilidad (hasta 10 fotos).'}
           </DialogDescription>
         </DialogHeader>
 
@@ -1068,26 +1068,38 @@ function GalleryEditModal({
           <div className="space-y-4">
             {!isReadOnly && (
               <div className="bg-muted/30 p-3 rounded-lg border space-y-3">
-                {/* Opción 1: Subida Directa desde Celular o PC */}
-                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-2">
+                {/* Opción 1: Subida Directa desde Celular o PC con soporte múltiple */}
+                <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
                       <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                      Subir foto desde tu dispositivo
+                      Subir fotos ({images.length}/10)
                     </span>
                     <ImageUploadButton
+                      multiple={true}
+                      maxFiles={10 - images.length}
+                      onImagesUploaded={(newUrls) => {
+                        setImages(prev => {
+                          const updated = [...prev, ...newUrls].slice(0, 10);
+                          setActivePreviewIdx(updated.length - 1);
+                          return updated;
+                        });
+                      }}
                       onImageUploaded={(url) => {
-                        if (images.length >= 10) return;
-                        setImages([...images, url]);
-                        setActivePreviewIdx(images.length);
+                        setImages(prev => {
+                          if (prev.length >= 10) return prev;
+                          const updated = [...prev, url];
+                          setActivePreviewIdx(updated.length - 1);
+                          return updated;
+                        });
                       }}
                       disabled={images.length >= 10}
-                      label={images.length >= 10 ? 'Límite alcanzado' : 'Tomar / Subir Foto'}
+                      label={images.length >= 10 ? 'Límite (10/10)' : 'Elegir / Tomar Fotos'}
                       className="bg-[#0D2618] hover:bg-[#153E26] text-white shrink-0 font-medium text-xs shadow-sm h-8"
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Tomá una foto con la cámara del celular o elegila de la galería. Se subirá automáticamente.
+                    Podés seleccionar una o varias fotos a la vez de tu galería o sacarlas con la cámara. Se optimizan y suben automáticamente.
                   </p>
                 </div>
 
@@ -1100,7 +1112,7 @@ function GalleryEditModal({
                     <Input
                       value={newUrlInput}
                       onChange={(e) => setNewUrlInput(e.target.value)}
-                      placeholder="https://i.imgur.com/KoI668P.jpeg"
+                      placeholder="https://ejemplo.com/foto.jpg"
                       className="text-xs font-mono"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
@@ -1123,7 +1135,7 @@ function GalleryEditModal({
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <h4 className="text-xs font-semibold uppercase text-muted-foreground tracking-wider">
-                  URLs Cargadas ({images.length} / 10)
+                  Fotos Cargadas ({images.length} / 10)
                 </h4>
                 {!isReadOnly && images.length > 0 && (
                   <Button variant="ghost" size="sm" onClick={() => setImages([])} className="text-xs text-destructive h-6 px-2">
@@ -1133,11 +1145,21 @@ function GalleryEditModal({
               </div>
 
               {images.length === 0 ? (
-                <div className="text-center p-6 border border-dashed rounded-lg text-muted-foreground text-xs">
-                  No se han ingresado imágenes aún. Agregue una URL arriba.
+                <div className="text-center p-6 border border-dashed rounded-lg text-muted-foreground text-xs space-y-2">
+                  <p>No se han ingresado imágenes aún.</p>
+                  {!isReadOnly && (
+                    <ImageUploadButton
+                      multiple={true}
+                      maxFiles={10}
+                      onImagesUploaded={(newUrls) => setImages(newUrls.slice(0, 10))}
+                      label="Subir primeras fotos"
+                      variant="outline"
+                      size="sm"
+                    />
+                  )}
                 </div>
               ) : (
-                <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                <div className="space-y-2.5 max-h-[290px] overflow-y-auto pr-1">
                   {images.map((url, idx) => (
                     <div
                       key={idx}
@@ -1146,12 +1168,31 @@ function GalleryEditModal({
                       }`}
                     >
                       <span className="text-xs font-mono font-bold text-muted-foreground w-4 shrink-0">{idx + 1}.</span>
+                      
+                      {/* Miniatura previa */}
+                      <div className="relative w-9 h-9 rounded overflow-hidden bg-muted border shrink-0">
+                        <img src={url} alt={`Foto ${idx + 1}`} className="w-full h-full object-cover" />
+                      </div>
+
                       <Input
                         value={url}
                         onChange={(e) => handleUpdateUrl(idx, e.target.value)}
                         className="text-xs font-mono h-8 flex-1"
                         disabled={isReadOnly}
                       />
+
+                      {/* Botón cambiar foto directa */}
+                      {!isReadOnly && (
+                        <ImageUploadButton
+                          onImageUploaded={(newUrl) => handleUpdateUrl(idx, newUrl)}
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0"
+                          label=""
+                          icon="camera"
+                        />
+                      )}
+
                       <Button
                         type="button"
                         variant="ghost"
@@ -1169,7 +1210,7 @@ function GalleryEditModal({
                           size="icon"
                           onClick={() => handleRemoveUrl(idx)}
                           className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
-                          title="Eliminar URL"
+                          title="Eliminar foto"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

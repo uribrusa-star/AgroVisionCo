@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast';
 import { PlusCircle, Trash2, MapPin, Navigation, WifiOff } from 'lucide-react';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import { ImageUploadButton } from '@/components/ui/image-upload-button';
 import type { ImageWithHint } from '@/lib/types';
 
 const LogSchema = z.object({
@@ -341,32 +342,75 @@ export function HealthLogForm() {
               )}
             />
             <div className="space-y-4">
-              <FormLabel>Imágenes (Opcional)</FormLabel>
-              {fields.map((item, index) => (
-                <div key={item.id} className="flex items-center gap-2">
-                  <FormField
-                    control={form.control}
-                    name={`images.${index}.url`}
-                    render={({ field }) => (
-                      <FormItem className="flex-grow">
-                        <FormControl>
-                          <Input placeholder={`https://ejemplo.com/imagen-${index + 1}.jpg`} {...field} disabled={!canManage || isPending} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+              <div className="flex items-center justify-between">
+                <FormLabel>Imágenes (Opcional - máx 5)</FormLabel>
+                <ImageUploadButton
+                  onImageUploaded={(url) => {
+                    const current = form.getValues('images') || [];
+                    const emptyIdx = current.findIndex(img => !img.url);
+                    if (emptyIdx !== -1) {
+                      form.setValue(`images.${emptyIdx}.url`, url, { shouldValidate: true });
+                    } else if (current.length < 5) {
+                      append({ url });
+                    }
+                  }}
+                  disabled={!canManage || isPending || fields.length >= 5}
+                  label="Tomar / Subir Foto"
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200"
+                />
+              </div>
+
+              {fields.map((item, index) => {
+                const currentUrl = form.watch(`images.${index}.url`);
+                return (
+                  <div key={item.id} className="space-y-2 p-2.5 rounded-lg border bg-muted/20">
+                    <div className="flex items-center gap-2">
+                      <FormField
+                        control={form.control}
+                        name={`images.${index}.url`}
+                        render={({ field }) => (
+                          <FormItem className="flex-grow">
+                            <FormControl>
+                              <Input placeholder={`https://ejemplo.com/imagen-${index + 1}.jpg o subir foto`} {...field} disabled={!canManage || isPending} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <ImageUploadButton
+                        onImageUploaded={(url) => form.setValue(`images.${index}.url`, url, { shouldValidate: true })}
+                        disabled={!canManage || isPending}
+                        label="Subir"
+                        size="sm"
+                        variant="outline"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => remove(index)}
+                        disabled={!canManage || isPending || fields.length <= 1}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+
+                    {currentUrl && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <div className="relative w-14 h-14 rounded border overflow-hidden bg-background shrink-0">
+                          <img src={currentUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
+                        </div>
+                        <span className="text-[11px] text-muted-foreground truncate font-mono">
+                          {currentUrl}
+                        </span>
+                      </div>
                     )}
-                  />
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="icon"
-                    onClick={() => remove(index)}
-                    disabled={!canManage || isPending || fields.length <= 1}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))}
+                  </div>
+                );
+              })}
+
               <Button
                 type="button"
                 variant="outline"
@@ -375,7 +419,7 @@ export function HealthLogForm() {
                 disabled={!canManage || isPending || fields.length >= 5}
               >
                 <PlusCircle className="mr-2 h-4 w-4" />
-                Añadir Imagen
+                Añadir Espacio para Imagen
               </Button>
             </div>
           </CardContent>
