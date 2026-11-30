@@ -17,6 +17,7 @@ import { getRelevantKnowledge } from '@/ai/knowledge/strawberry-knowledge';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { getBatchVarietyLabel } from '@/lib/utils';
 import type { AgronomistLog, PhenologyLog } from '@/lib/types';
 
 const PredictionRequestSchema = z.object({
@@ -180,9 +181,14 @@ export function YieldPredictionPanel() {
                     </FormControl>
                     <SelectContent>
                       {harvestedBatches.length > 0 ? (
-                        harvestedBatches.map(b => (
-                          <SelectItem key={b.id} value={b.id}>{b.id}</SelectItem>
-                        ))
+                        harvestedBatches.map(b => {
+                          const variety = getBatchVarietyLabel(b, establishmentData);
+                          return (
+                            <SelectItem key={b.id} value={b.id}>
+                              {b.id}{variety ? ` (${variety})` : ''}
+                            </SelectItem>
+                          );
+                        })
                       ) : (
                         <SelectItem value="none" disabled>No hay lotes con cosechas registradas</SelectItem>
                       )}
