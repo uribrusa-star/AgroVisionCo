@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Phone, AlertCircle, Printer, Sparkles, CheckCircle2, User as UserIcon, FileDown, Loader2 } from 'lucide-react';
+import { Phone, AlertCircle, Printer, ShieldCheck, CheckCircle2, User as UserIcon, FileDown, Loader2 } from 'lucide-react';
 import type { Collector, Packer } from '@/lib/types';
 import { saveOrSharePdf } from '@/lib/pdf-generator';
 import { useToast } from '@/hooks/use-toast';
@@ -98,13 +98,13 @@ export function WorkerQRCardDialog({
       const y = 35; // Posición superior equilibrada
 
       // 1. Recuadro exterior con línea punteada para recortar
-      doc.setDrawColor(5, 150, 105);
+      doc.setDrawColor(13, 38, 24);
       doc.setLineDashPattern([2, 2], 0);
       doc.roundedRect(x, y, cardWidth, cardHeight, 3, 3, 'S');
       doc.setLineDashPattern([], 0);
 
-      // 2. Encabezado de la credencial (barra verde superior)
-      doc.setFillColor(6, 78, 59);
+      // 2. Encabezado de la credencial (verde bosque corporativo AgroVista)
+      doc.setFillColor(13, 38, 24);
       doc.roundedRect(x, y, cardWidth, 14, 3, 3, 'F');
       doc.rect(x, y + 10, cardWidth, 4, 'F');
 
@@ -118,9 +118,9 @@ export function WorkerQRCardDialog({
       doc.text(establishmentName.substring(0, 24), x + cardWidth - 5, y + 8, { align: 'right' });
 
       // 3. Sub-barra con rol del trabajador
-      doc.setFillColor(240, 253, 244);
+      doc.setFillColor(245, 245, 244);
       doc.rect(x, y + 14, cardWidth, 7, 'F');
-      doc.setTextColor(5, 150, 105);
+      doc.setTextColor(68, 64, 60);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.5);
       doc.text(roleLabel.toUpperCase(), x + cardWidth / 2, y + 18.5, { align: 'center' });
@@ -253,22 +253,22 @@ export function WorkerQRCardDialog({
               width: 85mm;
               height: 125mm;
               max-height: 125mm;
-              border: 2px dashed #059669;
-              border-radius: 12px;
+              border: 1.5px dashed #0D2618;
+              border-radius: 8px;
               padding: 12px;
               box-sizing: border-box;
               display: flex;
               flex-direction: column;
               justify-content: space-between;
               text-align: center;
-              background: #fafaf9;
+              background: #ffffff;
               page-break-inside: avoid !important;
               break-inside: avoid !important;
             }
-            .header { border-bottom: 2px solid #059669; padding-bottom: 6px; }
-            .header h2 { margin: 0; color: #065f46; font-size: 15px; font-weight: 800; letter-spacing: 0.5px; }
-            .header p { margin: 2px 0 0; color: #64748b; font-size: 10px; }
-            .role-badge { display: inline-block; background: #059669; color: white; padding: 2px 8px; border-radius: 999px; font-size: 9px; font-weight: 700; text-transform: uppercase; margin: 6px 0; }
+            .header { border-bottom: 1.5px solid #0D2618; padding-bottom: 6px; }
+            .header h2 { margin: 0; color: #0D2618; font-size: 14px; font-weight: 800; letter-spacing: 0.5px; }
+            .header p { margin: 2px 0 0; color: #78716c; font-size: 10px; }
+            .role-badge { display: inline-block; background: #f5f5f4; color: #44403c; border: 1px solid #e7e5e4; padding: 2px 8px; border-radius: 4px; font-size: 8.5px; font-weight: 700; text-transform: uppercase; margin: 6px 0; }
             .name { font-size: 16px; font-weight: 800; color: #0f172a; margin: 4px 0; }
             .dni { font-size: 11px; color: #475569; margin-bottom: 6px; }
             .qr-container { background: white; padding: 8px; border-radius: 8px; border: 1px solid #e2e8f0; display: inline-block; margin: 0 auto; }
@@ -315,71 +315,73 @@ export function WorkerQRCardDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] sm:max-w-xl md:max-w-2xl p-0 overflow-hidden border-emerald-500/30 rounded-2xl max-h-[92vh] flex flex-col">
-        <DialogHeader className="p-3.5 sm:p-4 pb-2.5 sm:pb-3 pr-12 bg-gradient-to-r from-emerald-700 to-emerald-900 text-white shrink-0">
+      <DialogContent className="w-[95vw] sm:max-w-xl md:max-w-2xl p-0 overflow-hidden border border-stone-200 dark:border-stone-800 rounded-2xl max-h-[92vh] flex flex-col bg-card shadow-sm">
+        <DialogHeader className="p-4 sm:p-5 pb-3.5 pr-12 bg-[#0D2618] text-white shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="h-4 w-4 text-emerald-300 shrink-0" />
-              <DialogTitle className="text-white text-sm sm:text-base font-bold truncate">
+              <ShieldCheck className="h-4.5 w-4.5 text-emerald-400 shrink-0" />
+              <DialogTitle className="text-white text-sm sm:text-base font-semibold tracking-tight truncate">
                 Credencial Digital del Empleado
               </DialogTitle>
             </div>
-            <Badge variant="outline" className="text-white border-white/40 text-xs font-normal shrink-0">
+            <Badge variant="outline" className="text-white/90 border-white/20 bg-white/5 text-[11px] font-medium shrink-0">
               {establishmentName}
             </Badge>
           </div>
-          <DialogDescription className="text-emerald-100/80 text-[11px] sm:text-xs mt-0.5">
-            Identificación oficial para registro automático de pesadas mediante código QR.
+          <DialogDescription className="text-stone-300 text-[11px] sm:text-xs mt-1">
+            Identificación oficial para registro operativo de pesadas y trazabilidad mediante código QR.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-3.5 sm:p-5 overflow-y-auto space-y-3">
-          {/* Tarjeta Visual de Credencial (Diseño equilibrado: horizontal en PC, apilado en móvil) */}
+        <div className="p-4 sm:p-5 overflow-y-auto space-y-3.5">
+          {/* Tarjeta Visual de Credencial (Diseño AgTech B2B Sobrio) */}
           <div 
             ref={cardRef}
-            className="p-3.5 sm:p-5 rounded-2xl border-2 border-emerald-500/20 bg-gradient-to-br from-emerald-50/50 via-white to-stone-50 dark:from-stone-900 dark:via-stone-900 dark:to-emerald-950/20 shadow-sm relative overflow-hidden"
+            className="p-4 sm:p-5 rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
+            {/* Banda superior institucional */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#0D2618]" />
 
             {/* Cabecera interna de la Credencial */}
-            <div className="flex items-center justify-between pb-2 mb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-stone-200/80 dark:border-stone-800">
               <div>
-                <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase">
-                  AgroVista Oficial
+                <span className="text-[10px] font-bold text-stone-900 dark:text-stone-100 tracking-wider uppercase font-mono">
+                  AGROVISTA
                 </span>
-                <p className="text-xs font-semibold text-foreground truncate max-w-[170px] sm:max-w-xs">
+                <p className="text-xs text-stone-500 font-medium truncate max-w-[170px] sm:max-w-xs">
                   {establishmentName}
                 </p>
               </div>
-              <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white text-[10px] font-bold">
+              <Badge variant="outline" className="bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border-stone-200 dark:border-stone-700 text-[10px] font-medium">
                 {roleLabel}
               </Badge>
             </div>
 
-            {/* Grid responsivo: 2 columnas en PC/Tablet para evitar que se vea alargada */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 sm:gap-5 items-center">
+            {/* Grid responsivo: 2 columnas en PC/Tablet */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-center">
               
               {/* Columna Izquierda: Perfil, Contacto y Estadísticas */}
-              <div className="sm:col-span-7 flex flex-col items-center sm:items-start text-center sm:text-left space-y-2.5">
+              <div className="sm:col-span-7 flex flex-col items-center sm:items-start text-center sm:text-left space-y-3">
                 <div className="flex items-center gap-3">
-                  <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border-2 border-emerald-500 shadow-sm shrink-0">
+                  <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border border-stone-200 dark:border-stone-700 shadow-none shrink-0 bg-stone-100 dark:bg-stone-800">
                     <AvatarImage src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${worker.avatar || worker.name}`} />
-                    <AvatarFallback><UserIcon className="h-7 w-7 text-emerald-600" /></AvatarFallback>
+                    <AvatarFallback><UserIcon className="h-7 w-7 text-stone-500" /></AvatarFallback>
                   </Avatar>
                   <div className="text-left min-w-0">
                     <h3 className="text-base sm:text-lg font-bold text-foreground leading-tight truncate max-w-[190px] sm:max-w-[240px]">
                       {worker.name}
                     </h3>
-                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                       {worker.dni && (
-                        <span className="text-[11px] font-semibold text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md">
-                          DNI: {worker.dni}
+                        <span className="text-[11px] font-mono tabular-nums text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800/80 px-2 py-0.5 rounded border border-stone-200/80 dark:border-stone-700">
+                          DNI {worker.dni}
                         </span>
                       )}
                       {worker.status && (
-                        <Badge variant={worker.status === 'active' ? 'default' : 'secondary'} className="text-[9px] h-5">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                          <span className={`h-1.5 w-1.5 rounded-full ${worker.status === 'active' ? 'bg-emerald-500' : 'bg-stone-400'}`} />
                           {worker.status === 'active' ? 'Activo' : 'Inactivo'}
-                        </Badge>
+                        </span>
                       )}
                     </div>
                   </div>
@@ -387,17 +389,17 @@ export function WorkerQRCardDialog({
 
                 {/* Datos de contacto y emergencia */}
                 {(worker.phone || worker.emergencyContactPhone) && (
-                  <div className="w-full text-left text-xs space-y-1 bg-muted/40 p-2.5 rounded-xl border border-border/50">
+                  <div className="w-full text-left text-xs space-y-1 bg-background p-2.5 rounded-xl border border-stone-200/80 dark:border-stone-800">
                     {worker.phone && (
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Teléfono:</span>
+                        <span className="text-stone-500 text-[11px]">Teléfono:</span>
                         <a 
                           href={`https://wa.me/${cleanPhone}`} 
                           target="_blank" 
                           rel="noopener noreferrer"
-                          className="font-medium text-emerald-600 hover:underline flex items-center gap-1"
+                          className="font-mono text-xs text-foreground hover:underline flex items-center gap-1"
                         >
-                          <Phone className="h-3 w-3" /> {worker.phone}
+                          <Phone className="h-3 w-3 text-stone-400" /> {worker.phone}
                         </a>
                       </div>
                     )}
@@ -406,7 +408,7 @@ export function WorkerQRCardDialog({
                         <span className="flex items-center gap-1 text-[11px]">
                           <AlertCircle className="h-3 w-3 shrink-0" /> Emergencia:
                         </span>
-                        <span className="font-semibold text-[11px] truncate max-w-[160px]">
+                        <span className="font-medium text-[11px] font-mono tabular-nums truncate max-w-[160px]">
                           {worker.emergencyContactName || 'Familiar'}: {worker.emergencyContactPhone}
                         </span>
                       </div>
@@ -415,25 +417,25 @@ export function WorkerQRCardDialog({
                 )}
 
                 {/* Estadísticas de campo compactas */}
-                <div className="grid grid-cols-3 gap-1.5 w-full text-center text-xs">
-                  <div className="bg-muted/40 p-1.5 rounded-lg border border-border/40">
-                    <div className="text-[9px] text-muted-foreground font-medium uppercase">Total</div>
-                    <div className="font-bold text-foreground text-xs sm:text-sm">{(totalKg || 0).toLocaleString('es-AR')} kg</div>
+                <div className="grid grid-cols-3 gap-2 w-full text-center text-xs">
+                  <div className="bg-background p-2 rounded-lg border border-stone-200/80 dark:border-stone-800">
+                    <div className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Total</div>
+                    <div className="font-mono tabular-nums font-bold text-foreground text-xs sm:text-sm mt-0.5">{(totalKg || 0).toLocaleString('es-AR')} kg</div>
                   </div>
-                  <div className="bg-muted/40 p-1.5 rounded-lg border border-border/40">
-                    <div className="text-[9px] text-muted-foreground font-medium uppercase">Horas</div>
-                    <div className="font-bold text-foreground text-xs sm:text-sm">{worker.hoursWorked || 0} hs</div>
+                  <div className="bg-background p-2 rounded-lg border border-stone-200/80 dark:border-stone-800">
+                    <div className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Horas</div>
+                    <div className="font-mono tabular-nums font-bold text-foreground text-xs sm:text-sm mt-0.5">{worker.hoursWorked || 0} hs</div>
                   </div>
-                  <div className="bg-muted/40 p-1.5 rounded-lg border border-border/40">
-                    <div className="text-[9px] text-muted-foreground font-medium uppercase">Rendimiento</div>
-                    <div className="font-bold text-emerald-600 text-xs sm:text-sm">{Number((rate || 0).toFixed(1))} kg/h</div>
+                  <div className="bg-background p-2 rounded-lg border border-stone-200/80 dark:border-stone-800">
+                    <div className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Rendimiento</div>
+                    <div className="font-mono tabular-nums font-bold text-stone-800 dark:text-stone-200 text-xs sm:text-sm mt-0.5">{Number((rate || 0).toFixed(1))} kg/h</div>
                   </div>
                 </div>
               </div>
 
               {/* Columna Derecha: Código QR Central */}
-              <div className="sm:col-span-5 flex flex-col items-center justify-center p-3 rounded-xl bg-white/70 dark:bg-stone-900/50 border border-border/50 text-center">
-                <div ref={qrCodeContainerRef} className="bg-white p-2.5 rounded-xl border border-stone-200 shadow-xs inline-block mx-auto mb-1.5">
+              <div className="sm:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl bg-background border border-stone-200/80 dark:border-stone-800 text-center">
+                <div ref={qrCodeContainerRef} className="bg-white p-2.5 rounded-lg border border-stone-200 inline-block mx-auto mb-2">
                   <QRCode
                     id="worker-qr-code-svg"
                     value={qrPayload}
@@ -442,21 +444,21 @@ export function WorkerQRCardDialog({
                     viewBox={`0 0 256 256`}
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground leading-tight max-w-[170px]">
-                  Apunte la cámara en la balanza para registrar cosecha al instante.
+                <p className="text-[10px] text-stone-400 leading-tight max-w-[170px]">
+                  Alinear ante la balanza para registrar cosecha al instante.
                 </p>
               </div>
 
             </div>
           </div>
 
-          {/* Botones de acción */}
+          {/* Botones de acción AgTech B2B */}
           <div className="flex flex-col sm:flex-row items-center gap-2 pt-1">
             <Button 
               type="button" 
               onClick={handleDownloadPdf}
               disabled={isGeneratingPdf}
-              className="w-full sm:flex-1 bg-emerald-600 hover:bg-emerald-700 text-white gap-2 shadow-xs h-9 sm:h-10 text-xs sm:text-sm font-semibold"
+              className="w-full sm:flex-1 bg-[#0D2618] hover:bg-[#153e27] text-white gap-2 shadow-none rounded-lg h-9 sm:h-10 text-xs sm:text-sm font-medium transition-colors"
             >
               {isGeneratingPdf ? (
                 <>
@@ -472,19 +474,19 @@ export function WorkerQRCardDialog({
               type="button" 
               variant="outline"
               onClick={handlePrint}
-              className="w-full sm:w-auto gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 h-9 sm:h-10 text-xs sm:text-sm"
+              className="w-full sm:w-auto gap-1.5 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg h-9 sm:h-10 text-xs sm:text-sm font-medium"
               title="Imprimir directamente"
             >
-              <Printer className="h-4 w-4" /> Imprimir
+              <Printer className="h-4 w-4 text-stone-500" /> Imprimir
             </Button>
             {cleanPhone && (
               <Button 
                 type="button" 
                 variant="outline"
-                className="w-full sm:w-auto gap-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 h-9 sm:h-10 text-xs sm:text-sm"
+                className="w-full sm:w-auto gap-1.5 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-lg h-9 sm:h-10 text-xs sm:text-sm font-medium"
                 onClick={() => window.open(`https://wa.me/${cleanPhone}`, '_blank')}
               >
-                <Phone className="h-4 w-4" /> WhatsApp
+                <Phone className="h-4 w-4 text-stone-500" /> WhatsApp
               </Button>
             )}
           </div>

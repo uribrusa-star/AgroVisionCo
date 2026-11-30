@@ -10,7 +10,7 @@ import {
   ScanLine, AlertCircle, Sparkles, Building2, ChevronRight
 } from 'lucide-react';
 
-import { AppDataContext } from '@/context/app-data-context.tsx';
+import { AppDataContext } from '@/context/app-data-context';
 import type { User, AttendanceLog } from '@/lib/types';
 import { buildDynamicUserQRPayload } from '@/lib/qr-security';
 import { saveOrSharePdf } from '@/lib/pdf-generator';
@@ -52,6 +52,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
   const [phoneInput, setPhoneInput] = useState(user?.phone || '');
   const [isEditingPhone, setIsEditingPhone] = useState(false);
   const [isSavingPhone, setIsSavingPhone] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const qrContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -161,7 +162,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       rawActions.push({
         id: `audit_${log.id}`,
         action: log.action || 'Acción en Sistema',
-        description: log.details || '',
+        description: (log as any).details || '',
         category: log.category || 'general',
         timestamp: log.timestamp || new Date().toISOString()
       });
@@ -173,7 +174,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       rawActions.push({
         id: `agro_${log.id}`,
         action: 'Aplicación Fitosanitaria',
-        description: `Recetó ${log.product} (${log.targetPest}) en Lote ${log.batchId}`,
+        description: `Recetó ${log.product} (${(log as any).targetPest || ''}) en Lote ${(log as any).batchId || (log as any).batchIds?.[0] || ''}`,
         category: 'agronomist',
         timestamp: log.date
       });
@@ -182,7 +183,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       rawActions.push({
         id: `pheno_${log.id}`,
         action: 'Muestreo Fenológico',
-        description: `Etapa: ${log.stage} en Lote ${log.batchId}`,
+        description: `Etapa: ${(log as any).stage || ''} en Lote ${(log as any).batchId || (log as any).batchIds?.[0] || ''}`,
         category: 'agronomist',
         timestamp: log.date
       });
@@ -191,9 +192,9 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       rawActions.push({
         id: `diag_${log.id}`,
         action: 'Diagnóstico IA',
-        description: `Diagnóstico: ${log.diagnosisResult?.title || 'Análisis foliar'}`,
+        description: `Diagnóstico: ${(log as any).diagnosisResult?.title || (log as any).title || 'Análisis foliar'}`,
         category: 'agronomist',
-        timestamp: log.createdAt || log.date || new Date().toISOString()
+        timestamp: (log as any).createdAt || log.date || new Date().toISOString()
       });
     });
   }
@@ -203,7 +204,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       rawActions.push({
         id: `pack_${log.id}`,
         action: 'Supervisión de Embalaje',
-        description: `Registró ${log.boxesPackaged} cajas embaladas para ${log.packerName}`,
+        description: `Registró ${(log as any).boxesPackaged || (log as any).boxesCount || ''} cajas embaladas para ${log.packerName}`,
         category: 'packaging',
         timestamp: log.date
       });
@@ -373,9 +374,8 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
 
       const safeName = user.name.replace(/[^a-zA-Z0-9]/g, '_');
       const filename = `Credencial_${safeName}.pdf`;
-      const pdfBlob = doc.output('blob');
 
-      await saveOrSharePdf(pdfBlob, filename, `Credencial de ${user.name}`);
+      await saveOrSharePdf(doc, filename, `Credencial de ${user.name}`);
       toast({ title: 'Credencial Descargada', description: `Se generó el carnet de ${user.name} en 1 hoja.` });
     } catch (err) {
       console.error('Error generating user card pdf:', err);
@@ -392,42 +392,44 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
       {/* Banner de Estado de Asistencia en Tiempo Real */}
       <div className={`p-4 rounded-2xl border transition-all ${
         currentOpenSession 
-          ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 shadow-sm' 
-          : 'bg-muted/40 border-border text-muted-foreground'
+          ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-200' 
+          : 'bg-stone-50/60 dark:bg-stone-900/40 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300'
       }`}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className={`h-11 w-11 rounded-2xl flex items-center justify-center shrink-0 ${
+            <div className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
               currentOpenSession 
-                ? 'bg-emerald-600 text-white shadow-xs' 
-                : 'bg-muted text-muted-foreground border'
+                ? 'bg-[#0D2618] text-white' 
+                : 'bg-stone-100 dark:bg-stone-800 text-stone-500 border border-stone-200 dark:border-stone-700'
             }`}>
               {currentOpenSession ? (
-                <UserCheck className="h-6 w-6 animate-pulse" />
+                <UserCheck className="h-5 w-5" />
               ) : (
-                <Clock className="h-6 w-6" />
+                <Clock className="h-5 w-5" />
               )}
             </div>
             <div>
               <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${
-                  currentOpenSession ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'
+                <span className={`h-2 w-2 rounded-full shrink-0 ${
+                  currentOpenSession ? 'bg-emerald-500 ring-2 ring-emerald-100 dark:ring-emerald-950' : 'bg-stone-400'
                 }`} />
-                <h3 className="font-bold text-base text-foreground">
-                  {currentOpenSession ? 'Presente en la Quinta' : 'Fuera del Establecimiento'}
+                <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight">
+                  {currentOpenSession ? 'Presente en el Establecimiento' : 'Fuera del Establecimiento'}
                 </h3>
-                <Badge variant={currentOpenSession ? 'default' : 'secondary'} className={`text-[10px] uppercase font-semibold tracking-wide shrink-0 ${
-                  currentOpenSession ? 'bg-emerald-600 hover:bg-emerald-600 text-white' : ''
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide uppercase ${
+                  currentOpenSession 
+                    ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' 
+                    : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 border border-stone-200 dark:border-stone-700'
                 }`}>
-                  {currentOpenSession ? 'Activo' : 'Inactivo'}
-                </Badge>
+                  {currentOpenSession ? 'Jornada Activa' : 'Sin Registro Hoy'}
+                </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {currentOpenSession 
-                  ? `Ingreso registrado hoy a las ${format(new Date(currentOpenSession.checkIn), 'HH:mm')} hs (hace ${formatDistanceToNow(new Date(currentOpenSession.checkIn), { locale: es })})`
+                  ? `Ingreso registrado a las ${format(new Date(currentOpenSession.checkIn), 'HH:mm')} hs (hace ${formatDistanceToNow(new Date(currentOpenSession.checkIn), { locale: es })})`
                   : userAttendanceLogs.length > 0 && userAttendanceLogs[0].checkOut
                     ? `Última salida registrada: ${format(new Date(userAttendanceLogs[0].checkOut!), "dd/MM/yyyy 'a las' HH:mm")} hs`
-                    : 'Presente su credencial en el escáner de asistencia para iniciar su jornada.'}
+                    : 'Presente su credencial digital en el escáner para registrar ingreso.'}
               </p>
             </div>
           </div>
@@ -437,9 +439,9 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
             <Button 
               onClick={onOpenScanner}
               size="sm"
-              className="w-full sm:w-auto h-9 font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
+              className="w-full sm:w-auto h-8.5 font-medium text-xs gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-none rounded-lg"
             >
-              <ScanLine className="h-4 w-4" />
+              <ScanLine className="h-3.5 w-3.5" />
               Abrir Escáner de Asistencia
             </Button>
           )}
@@ -448,62 +450,62 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
 
       {/* Grid Principal: Credencial Dinámica + Métricas de Asistencia */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Tarjeta Visual de Credencial (Diseño Tarjeta de Acceso) */}
+        {/* Tarjeta Visual de Credencial (Diseño AgTech B2B Sobrio) */}
         <div className="md:col-span-6 flex flex-col items-center">
-          <div className="w-full max-w-sm rounded-3xl border-2 border-emerald-500/30 bg-gradient-to-b from-card to-muted/30 p-5 shadow-lg relative overflow-hidden">
+          <div className="w-full max-w-sm rounded-2xl border border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 p-5 relative overflow-hidden">
+            {/* Banda superior institucional */}
+            <div className="absolute top-0 left-0 right-0 h-1 bg-[#0D2618]" />
+
             {/* Cabecera de la credencial */}
-            <div className="flex items-center justify-between border-b border-border/80 pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">
-                  AV
-                </div>
-                <div>
-                  <h4 className="font-extrabold text-xs tracking-wider uppercase text-foreground">AGROVISTA</h4>
-                  <p className="text-[9px] text-muted-foreground leading-none">{establishmentData?.producer || 'Establecimiento'}</p>
-                </div>
+            <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800 pb-3 mb-4">
+              <div>
+                <span className="text-[10px] font-bold text-stone-900 dark:text-stone-100 tracking-wider uppercase font-mono">
+                  AGROVISTA
+                </span>
+                <p className="text-xs text-stone-500 font-medium leading-none mt-0.5">{establishmentData?.producer || 'Establecimiento'}</p>
               </div>
-              <Badge variant="outline" className="text-[10px] font-semibold border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/40">
+              <Badge variant="outline" className="text-[10px] font-medium border-stone-200 dark:border-stone-700 text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-800">
                 {user.role}
               </Badge>
             </div>
 
             {/* Datos del Usuario y Avatar */}
             <div className="flex items-center gap-3.5 mb-4">
-              <Avatar className="h-16 w-16 border-2 border-emerald-500/30 shadow-md shrink-0">
+              <Avatar className="h-14 w-14 sm:h-16 sm:w-16 border border-stone-200 dark:border-stone-700 shrink-0 bg-stone-100 dark:bg-stone-800">
                 <AvatarImage src={getRoleAvatar(user.role)} />
-                <AvatarFallback className="bg-primary/10 text-primary font-bold text-xl">
+                <AvatarFallback className="bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-lg">
                   {user.name.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-lg text-foreground truncate leading-snug">{user.name}</h3>
+                <h3 className="font-bold text-base sm:text-lg text-foreground truncate leading-snug">{user.name}</h3>
                 <p className="text-xs text-muted-foreground truncate">{user.email || 'Acceso por credencial'}</p>
                 {user.dni && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    DNI: <span className="font-mono font-medium text-foreground">{user.dni}</span>
+                  <p className="text-xs text-muted-foreground mt-0.5 font-mono tabular-nums">
+                    DNI: <span className="font-medium text-foreground">{user.dni}</span>
                   </p>
                 )}
               </div>
             </div>
 
             {/* Código QR Dinámico de Alto Contraste */}
-            <div className="flex flex-col items-center justify-center bg-white p-4 rounded-2xl border border-slate-200 shadow-inner my-2" ref={qrContainerRef}>
+            <div className="flex flex-col items-center justify-center bg-white p-4 rounded-xl border border-stone-200 dark:border-stone-800 my-2" ref={qrContainerRef}>
               <div className="p-1 bg-white">
                 <QRCode
                   value={dynamicQrPayload}
-                  size={190}
+                  size={180}
                   style={{ height: "auto", maxWidth: "100%", width: "100%" }}
                   viewBox="0 0 256 256"
                 />
               </div>
 
               {/* Indicador de Antifraude y Contador de Renovación */}
-              <div className="w-full mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <div className="flex items-center gap-1.5 text-emerald-700 font-semibold font-mono">
+              <div className="w-full mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-[11px]">
+                <div className="flex items-center gap-1.5 text-stone-700 dark:text-stone-300 font-medium font-mono text-[10px]">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                   <span>TOKEN SEGURO (60s)</span>
                 </div>
-                <div className="flex items-center gap-1 text-slate-500 font-mono text-[10px]">
+                <div className="flex items-center gap-1 text-stone-500 font-mono text-[10px] tabular-nums">
                   <Clock className="h-3 w-3" />
                   <span>Renueva en {secondsRemaining}s</span>
                 </div>
@@ -511,9 +513,9 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
             </div>
 
             {/* Barra de progreso de renovación de 60s */}
-            <div className="w-full bg-slate-200 dark:bg-slate-800 h-1 rounded-full overflow-hidden mt-1 mb-4">
+            <div className="w-full bg-stone-200 dark:bg-stone-800 h-1 rounded-full overflow-hidden mt-1 mb-4">
               <div 
-                className="bg-emerald-500 h-full transition-all duration-1000 ease-linear"
+                className="bg-[#0D2618] dark:bg-emerald-600 h-full transition-all duration-1000 ease-linear"
                 style={{ width: `${(secondsRemaining / 60) * 100}%` }}
               />
             </div>
@@ -521,25 +523,25 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
             {/* Botón de Actualizar Manual y Recomendación */}
             <div className="flex items-center justify-between gap-2 text-xs">
               <p className="text-[10px] text-muted-foreground leading-tight flex-1">
-                Muestre este QR al registrar asistencia. Brillo recomendado al 80%.
+                Alinee este código ante el escáner de acceso de la finca.
               </p>
               <Button 
                 type="button" 
                 variant="outline" 
                 size="sm" 
                 onClick={handleManualRefresh}
-                className="h-7 px-2.5 text-[11px] gap-1 shrink-0 hover:border-emerald-500 hover:text-emerald-700"
+                className="h-7 px-2.5 text-[11px] gap-1 shrink-0 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800"
               >
                 <RefreshCw className="h-3 w-3" />
                 Renovar
               </Button>
             </div>
 
-            {/* Sección de WhatsApp y Contacto (reemplaza descarga PDF) */}
-            <div className="mt-4 pt-3 border-t border-border/60 space-y-2">
+            {/* Sección de WhatsApp y Contacto */}
+            <div className="mt-4 pt-3 border-t border-stone-200/80 dark:border-stone-800 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-foreground flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="font-medium text-foreground flex items-center gap-1.5 text-[11px]">
+                  <Phone className="h-3.5 w-3.5 text-stone-400" />
                   WhatsApp de Contacto:
                 </span>
                 {!isEditingPhone ? (
@@ -548,7 +550,7 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsEditingPhone(true)}
-                    className="h-6 px-2 text-[11px] text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                    className="h-6 px-2 text-[11px] text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100"
                   >
                     {phoneInput ? 'Editar número' : '+ Cargar número'}
                   </Button>
@@ -562,14 +564,14 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
                     placeholder="Ej: +54 9 11 1234 5678"
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
-                    className="flex-1 h-8 text-xs px-2.5 rounded-lg border border-input bg-background focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
+                    className="flex-1 h-8 text-xs px-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-background focus:outline-none focus:ring-1 focus:ring-stone-400 font-mono tabular-nums"
                   />
                   <Button
                     type="button"
                     size="sm"
                     onClick={handleSavePhone}
                     disabled={isSavingPhone}
-                    className="h-8 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                    className="h-8 px-3 text-xs bg-[#0D2618] hover:bg-[#153e27] text-white font-medium rounded-lg"
                   >
                     {isSavingPhone ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Guardar'}
                   </Button>
@@ -587,16 +589,16 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
                   </Button>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-muted/40 border border-border/40">
-                  <span className="text-xs font-mono text-muted-foreground truncate">
-                    {phoneInput ? phoneInput : <span className="italic text-muted-foreground/60">Sin WhatsApp cargado</span>}
+                <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-background border border-stone-200/80 dark:border-stone-800">
+                  <span className="text-xs font-mono tabular-nums text-muted-foreground truncate">
+                    {phoneInput ? phoneInput : <span className="italic text-muted-foreground/60 text-[11px]">Sin WhatsApp cargado</span>}
                   </span>
 
                   <Button
                     type="button"
                     size="sm"
                     onClick={handleOpenWhatsApp}
-                    className="h-7 text-xs font-semibold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs shrink-0"
+                    className="h-7 text-xs font-medium gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-none rounded-lg shrink-0"
                   >
                     <Share2 className="h-3 w-3" />
                     Abrir WhatsApp
@@ -609,57 +611,57 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
 
         {/* Panel Lateral: Métricas de Horas y Accesos */}
         <div className="md:col-span-6 space-y-4">
-          <Card>
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
+          <Card className="border border-stone-200/80 dark:border-stone-800 shadow-none">
+            <CardHeader className="p-4 pb-2 bg-stone-50/50 dark:bg-stone-900/40 border-b border-border/50">
+              <CardTitle className="text-xs font-semibold flex items-center gap-2 text-foreground uppercase tracking-wider">
+                <Clock className="h-3.5 w-3.5 text-stone-500" />
                 Resumen de Asistencia Personal
               </CardTitle>
               <CardDescription className="text-xs">
-                Cálculo automático de horas en base a ingresos y salidas registradas.
+                Cómputo en base a registros de ingreso y salida en el establecimiento.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-4 pt-2">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="bg-muted/30 border rounded-xl p-3 text-center">
-                  <p className="text-[10px] text-muted-foreground font-medium uppercase">Hoy</p>
-                  <p className="text-lg sm:text-xl font-extrabold text-foreground mt-0.5">
+            <CardContent className="p-4 pt-3">
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="bg-background border border-stone-200/80 dark:border-stone-800 rounded-xl p-2.5 text-center">
+                  <p className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Hoy</p>
+                  <p className="text-base sm:text-lg font-bold font-mono tabular-nums text-foreground mt-0.5">
                     {hoursWorkedToday.toFixed(1)} <span className="text-xs font-normal text-muted-foreground">hs</span>
                   </p>
-                  <p className="text-[9px] text-muted-foreground mt-0.5">
-                    {currentOpenSession ? '🟢 En curso' : 'Jornada lista'}
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    {currentOpenSession ? 'En curso' : 'Completado'}
                   </p>
                 </div>
 
-                <div className="bg-muted/30 border rounded-xl p-3 text-center">
-                  <p className="text-[10px] text-muted-foreground font-medium uppercase">Esta Semana</p>
-                  <p className="text-lg sm:text-xl font-extrabold text-foreground mt-0.5">
+                <div className="bg-background border border-stone-200/80 dark:border-stone-800 rounded-xl p-2.5 text-center">
+                  <p className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Semana</p>
+                  <p className="text-base sm:text-lg font-bold font-mono tabular-nums text-foreground mt-0.5">
                     {hoursWorkedWeek.toFixed(1)} <span className="text-xs font-normal text-muted-foreground">hs</span>
                   </p>
-                  <p className="text-[9px] text-muted-foreground mt-0.5">Acumulado lun-dom</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Acumulado</p>
                 </div>
 
-                <div className="bg-muted/30 border rounded-xl p-3 text-center">
-                  <p className="text-[10px] text-muted-foreground font-medium uppercase">Este Mes</p>
-                  <p className="text-lg sm:text-xl font-extrabold text-foreground mt-0.5">
+                <div className="bg-background border border-stone-200/80 dark:border-stone-800 rounded-xl p-2.5 text-center">
+                  <p className="text-[9px] text-stone-400 font-semibold uppercase tracking-wider">Mes</p>
+                  <p className="text-base sm:text-lg font-bold font-mono tabular-nums text-foreground mt-0.5">
                     {daysPresentMonth} <span className="text-xs font-normal text-muted-foreground">días</span>
                   </p>
-                  <p className="text-[9px] text-muted-foreground mt-0.5">Presentes</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Presentes</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Pestañas: Historial de Asistencias vs Ficha de Actividades */}
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden border border-stone-200/80 dark:border-stone-800 shadow-none">
             <Tabs defaultValue="attendance" className="w-full">
-              <div className="border-b px-4 pt-2 bg-muted/20">
-                <TabsList className="grid grid-cols-2 w-full max-w-xs h-8">
-                  <TabsTrigger value="attendance" className="text-xs">
+              <div className="border-b px-4 pt-2 bg-stone-50/50 dark:bg-stone-900/40">
+                <TabsList className="grid grid-cols-2 w-full max-w-xs h-8 bg-stone-100 dark:bg-stone-800">
+                  <TabsTrigger value="attendance" className="text-xs font-medium">
                     <Clock className="h-3 w-3 mr-1.5" />
                     Asistencias
                   </TabsTrigger>
-                  <TabsTrigger value="activities" className="text-xs">
+                  <TabsTrigger value="activities" className="text-xs font-medium">
                     <Activity className="h-3 w-3 mr-1.5" />
                     Ficha de Acciones
                   </TabsTrigger>
@@ -670,58 +672,49 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
               <TabsContent value="attendance" className="p-4 m-0 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold text-xs text-foreground">Últimos Movimientos de Asistencia</h4>
-                  <span className="text-[10px] text-muted-foreground font-mono">{userAttendanceLogs.length} registros</span>
+                  <span className="text-[10px] text-muted-foreground font-mono tabular-nums">{userAttendanceLogs.length} registros</span>
                 </div>
 
                 {userAttendanceLogs.length === 0 ? (
                   <div className="py-8 text-center text-xs text-muted-foreground">
-                    <Clock className="h-7 w-7 mx-auto mb-1.5 text-muted-foreground/50" />
+                    <Clock className="h-7 w-7 mx-auto mb-1.5 text-muted-foreground/40" />
                     Aún no hay registros de asistencia para este usuario.
                   </div>
                 ) : (
-                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1 divide-y divide-border/50">
                     {userAttendanceLogs.slice(0, 15).map(log => {
                       const isInProgress = log.status === 'in_progress';
                       return (
                         <div 
                           key={log.id} 
-                          className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition-colors ${
-                            isInProgress 
-                              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800' 
-                              : 'bg-card border-border/80'
-                          }`}
+                          className="pt-2 first:pt-0 flex items-center justify-between text-xs"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${
-                              isInProgress ? 'bg-emerald-600 text-white' : 'bg-muted text-muted-foreground'
+                            <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 ${
+                              isInProgress ? 'bg-[#0D2618] text-white' : 'bg-stone-100 dark:bg-stone-800 text-stone-500'
                             }`}>
-                              {isInProgress ? <UserCheck className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
+                              {isInProgress ? <UserCheck className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
                             </div>
                             <div className="truncate">
-                              <p className="font-bold text-foreground truncate">
+                              <p className="font-semibold text-xs text-foreground truncate">
                                 {format(new Date(log.date), "EEEE d 'de' MMMM", { locale: es })}
                               </p>
-                              <p className="text-[10px] text-muted-foreground">
-                                Entrada: <span className="font-medium text-foreground">{format(new Date(log.checkIn), 'HH:mm')} hs</span>
-                                {log.checkOut && (
-                                  <> • Salida: <span className="font-medium text-foreground">{format(new Date(log.checkOut), 'HH:mm')} hs</span></>
-                                )}
+                              <p className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                                {format(new Date(log.checkIn), 'HH:mm')} hs {log.checkOut ? `→ ${format(new Date(log.checkOut), 'HH:mm')} hs` : '→ En finca'}
                               </p>
                             </div>
                           </div>
 
                           <div className="text-right shrink-0">
                             {isInProgress ? (
-                              <Badge variant="outline" className="text-[9px] bg-emerald-100 dark:bg-emerald-900 border-emerald-300 text-emerald-800 dark:text-emerald-300 animate-pulse">
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
                                 En curso
-                              </Badge>
+                              </span>
                             ) : (
-                              <div className="text-right">
-                                <span className="font-mono font-bold text-xs text-foreground">
-                                  {(log.totalHoursWorked || 0).toFixed(2)} hs
-                                </span>
-                                <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold">Completado</p>
-                              </div>
+                              <span className="font-mono tabular-nums font-semibold text-xs text-foreground">
+                                {(log.totalHoursWorked || 0).toFixed(1)} hs
+                              </span>
                             )}
                           </div>
                         </div>
@@ -735,21 +728,21 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
               <TabsContent value="activities" className="p-4 m-0 space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold text-xs text-foreground">Últimas 10 Acciones Registradas</h4>
-                  <span className="text-[10px] text-muted-foreground font-mono">{userActions.length} actividades</span>
+                  <span className="text-[10px] text-muted-foreground font-mono tabular-nums">{userActions.length} actividades</span>
                 </div>
 
                 {userActions.length === 0 ? (
                   <div className="py-8 text-center text-xs text-muted-foreground">
-                    <Activity className="h-7 w-7 mx-auto mb-1.5 text-muted-foreground/50" />
+                    <Activity className="h-7 w-7 mx-auto mb-1.5 text-muted-foreground/40" />
                     Sin actividad reciente registrada en el sistema.
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                     {userActions.map(act => (
-                      <div key={act.id} className="p-2.5 rounded-xl border bg-card border-border/80 text-xs">
+                      <div key={act.id} className="p-2.5 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-background text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-foreground text-xs">{act.action}</span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="font-semibold text-foreground text-xs">{act.action}</span>
+                          <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
                             {formatDistanceToNow(new Date(act.timestamp), { addSuffix: true, locale: es })}
                           </span>
                         </div>

@@ -20,13 +20,13 @@ export function UserCredentialDialog({
 }: UserCredentialDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-2xl">
-        <DialogHeader className="mb-2">
-          <DialogTitle className="text-center font-bold text-lg sm:text-xl">
-            Credencial Oficial y Control de Asistencia
+      <DialogContent className="sm:max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 rounded-2xl border border-stone-200 dark:border-stone-800 shadow-sm">
+        <DialogHeader className="mb-3 text-left sm:text-center">
+          <DialogTitle className="font-semibold text-lg sm:text-xl tracking-tight text-foreground">
+            Credencial Digital de Acceso
           </DialogTitle>
-          <DialogDescription className="text-center text-xs">
-            Presente este código QR en el escáner para registrar su ingreso y salida.
+          <DialogDescription className="text-xs text-muted-foreground">
+            Presente este código QR ante el escáner de la finca para registrar su ingreso y salida.
           </DialogDescription>
         </DialogHeader>
 
