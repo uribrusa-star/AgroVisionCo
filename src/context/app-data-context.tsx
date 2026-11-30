@@ -3,7 +3,7 @@
 
 import React, { ReactNode, useState, useCallback, useEffect } from 'react';
 import type { AppData, User, Harvest, Collector, AgronomistLog, PhenologyLog, Batch, CollectorPaymentLog, EstablishmentData, ProducerLog, Transaction, Packer, PackagingLog, CulturalPracticeLog, Supply, PredictionLog, DiagnosisLog, Task, TaskStatus, KnowledgeItem, ContactRequest, ContactRequestStatus, AuditLog, AuditLogCategory, AttendanceLog } from '@/lib/types';
-import { initialEstablishmentData, users as availableUsers } from '@/lib/data';
+import { initialEstablishmentData } from '@/lib/data';
 import { useToast } from "@/hooks/use-toast";
 import { sendPushNotification } from "@/lib/send-push";
 import { db } from '@/lib/firebase';
@@ -286,43 +286,26 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
 
         if (usersSnapshot.empty) {
           if (estId === 'main') {
-            // Solo para el establecimiento 'main': revisar documentos base legacy
-            const existingDocs = await Promise.all(
-              availableUsers.map(async u => {
-                try {
-                  const s = await getDoc(doc(db, 'users', u.id));
-                  return s.exists() ? { id: s.id, ...s.data() } as User : null;
-                } catch {
-                  return null;
-                }
-              })
-            );
-            const foundLegacyUsers = existingDocs.filter(Boolean) as User[];
-
-            if (foundLegacyUsers.length > 0) {
-              const batch = writeBatch(db);
-              foundLegacyUsers.forEach(u => {
-                batch.set(doc(db, 'users', u.id), { establishmentId: 'main' }, { merge: true });
-              });
-              await batch.commit();
-
-              const normalized = foundLegacyUsers.map(u => ({
-                ...u,
-                establishmentId: 'main',
-                avatar: getRoleAvatar(u.role || 'Productor')
-              }));
-              setUsers(normalized);
+            // Solo para el establecimiento 'main': sincronizar únicamente la cuenta base del productor si no existe
+            const producerDocSnap = await getDoc(doc(db, 'users', 'user-productor'));
+            if (!producerDocSnap.exists()) {
+              const baseProducer: User = {
+                id: 'user-productor',
+                name: 'Productor',
+                email: 'productor@agrovista.co',
+                role: 'Productor',
+                avatar: 'https://i.imgur.com/IwHcGqs.png',
+                password: 'uribrusa',
+                notificationEmail: 'productor@agrovista.co',
+                establishmentId: 'main'
+              };
+              await setDoc(doc(db, 'users', 'user-productor'), baseProducer, { merge: true });
+              setUsers([baseProducer]);
             } else {
-              const batch = writeBatch(db);
-              availableUsers.forEach(user => {
-                const userRef = doc(db, 'users', user.id);
-                batch.set(userRef, { ...user, establishmentId: 'main' }, { merge: true });
-              });
-              await batch.commit();
-              setUsers(availableUsers.map(u => ({ ...u, establishmentId: 'main' })));
+              setUsers([{ id: producerDocSnap.id, ...producerDocSnap.data(), avatar: getRoleAvatar('Productor') } as User]);
             }
           } else {
-            // Para otros establecimientos (ej. EST-003, Est-004), no heredar ni pisar usuarios base
+            // Para otros establecimientos (ej. EST-003, EST-004), no heredar ni pisar usuarios base
             setUsers([]);
           }
         } else {

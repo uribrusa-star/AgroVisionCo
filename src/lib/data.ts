@@ -4,8 +4,6 @@ import type { Collector, Harvest, MonthlyData, AgronomistLog, Batch, CollectorPa
 
 export const users: User[] = [
   { id: 'user-productor', name: 'Productor', email: 'productor@agrovista.co', role: 'Productor', avatar: 'https://i.imgur.com/IwHcGqs.png', password: 'uribrusa', notificationEmail: 'productor@agrovista.co', establishmentId: 'main' },
-  { id: 'user-agronomo', name: 'Ingeniero', email: 'agronomo@agrovista.co', role: 'Ingeniero Agronomo', avatar: 'user-2', password: 'Ingeniero123', notificationEmail: 'agronomo@agrovista.co', establishmentId: 'main' },
-  { id: 'user-encargado', name: 'Encargado', email: 'encargado@agrovista.co', role: 'Encargado', avatar: 'user-3', password: 'Encargado123', notificationEmail: 'encargado@agrovista.co', establishmentId: 'main' },
   { id: 'user-admin', name: 'Admin', email: 'admin@agrovista.ubrs', role: 'SuperAdmin', avatar: 'user-4', password: 'uribrusa', establishmentId: 'main' },
 ];
 
