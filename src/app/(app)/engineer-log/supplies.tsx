@@ -149,8 +149,7 @@ const SupplyDialog = ({
                       onImageUploaded={(url) => field.onChange(url)}
                       disabled={isPending}
                       label="Tomar / Subir Foto"
-                      size="sm"
-                      className="h-8 border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200"
+                      className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
                     />
                   </div>
                   <div className="flex gap-2 items-center">

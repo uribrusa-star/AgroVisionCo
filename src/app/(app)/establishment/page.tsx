@@ -1108,9 +1108,8 @@ function GalleryEditModal({
                       multiple={true}
                       maxFiles={10}
                       onImagesUploaded={(newUrls) => setImages(newUrls.slice(0, 10))}
-                      label="Subir primeras fotos"
-                      variant="outline"
-                      size="sm"
+                      label="Tomar / Subir Fotos"
+                      className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
                     />
                   )}
                 </div>
