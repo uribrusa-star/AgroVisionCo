@@ -90,9 +90,9 @@ export function ImageUploadButton({
   onImagesUploaded,
   disabled = false,
   className = '',
-  variant = 'outline',
+  variant,
   size = 'sm',
-  label = 'Subir Foto',
+  label = 'Tomar / Subir Foto',
   icon = 'camera',
   multiple = false,
   maxFiles = 10,
@@ -206,6 +206,15 @@ export function ImageUploadButton({
 
   const showLabel = size !== 'icon' && Boolean(label);
 
+  // Si no es un botón de icono o secundario explícito, usar verde bosque corporativo por defecto
+  const isCustomOrIcon = size === 'icon' || variant === 'ghost' || variant === 'outline';
+  const defaultDarkForestClass = "bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8 border-0";
+  const finalClassName = cn(
+    !isCustomOrIcon && defaultDarkForestClass,
+    className
+  );
+  const isDarkForest = finalClassName.includes('bg-[#0D2618]');
+
   return (
     <>
       <input
@@ -219,24 +228,24 @@ export function ImageUploadButton({
       />
       <Button
         type="button"
-        variant={variant}
+        variant={variant || (isCustomOrIcon ? 'outline' : 'default')}
         size={size}
         onClick={handleButtonClick}
         disabled={disabled || isUploading}
-        className={className}
+        className={finalClassName}
         title={label || 'Subir foto'}
       >
         {isUploading ? (
           <>
-            <Loader2 className={cn("h-4 w-4 animate-spin text-primary", showLabel && "mr-1.5")} />
+            <Loader2 className={cn("h-4 w-4 animate-spin", isDarkForest ? "text-white" : "text-primary", showLabel && "mr-1.5")} />
             {showLabel && <span>{uploadProgress || 'Subiendo...'}</span>}
           </>
         ) : (
           <>
             {icon === 'camera' ? (
-              <Camera className={cn("h-4 w-4 text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
+              <Camera className={cn("h-4 w-4", isDarkForest ? "text-white" : "text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
             ) : (
-              <Upload className={cn("h-4 w-4 text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
+              <Upload className={cn("h-4 w-4", isDarkForest ? "text-white" : "text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
             )}
             {showLabel && <span>{label}</span>}
           </>
