@@ -277,10 +277,20 @@ export type Task = {
 };
 
 
+export interface EstablishmentFeatures {
+  traceabilityQr?: boolean;       // Pasaporte público y QR de lotes
+  collectorsPackers?: boolean;    // Cosecheros y embaladores
+  attendance?: boolean;           // Control de asistencia de personal
+  engineerLog?: boolean;          // Bitácora del ingeniero agrónomo y técnico
+  aiPredictions?: boolean;        // Predicciones y Asistente IA
+  exportReports?: boolean;        // Exportación de informes PDF y Excel
+}
+
 export type EstablishmentData = {
   id: string;
   isActive?: boolean;
   hasGoodPracticesSeal?: boolean;
+  features?: EstablishmentFeatures;
   producer: string;
   technicalManager: string;
   attendanceManagerId?: string;
@@ -512,4 +522,21 @@ export function canUserManageAttendance(
   if (establishment?.attendanceManagerId && user.id && establishment.attendanceManagerId === user.id) return true;
   if (user.canManageAttendance) return true;
   return false;
+}
+
+export const ROUTE_FEATURE_MAP: Record<string, keyof EstablishmentFeatures> = {
+  '/traceability': 'traceabilityQr',
+  '/collectors': 'collectorsPackers',
+  '/packers': 'collectorsPackers',
+  '/attendance': 'attendance',
+  '/engineer-log': 'engineerLog',
+  '/predictions': 'aiPredictions',
+};
+
+export function isFeatureEnabled(
+  establishment: EstablishmentData | null | undefined,
+  feature: keyof EstablishmentFeatures
+): boolean {
+  if (!establishment || !establishment.features) return true; // Retrocompatibilidad: activado por defecto
+  return establishment.features[feature] !== false;
 }

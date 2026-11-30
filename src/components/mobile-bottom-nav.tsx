@@ -4,7 +4,7 @@ import React, { useContext } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, getDefaultBottomNavItems } from '@/lib/navigation-config';
-import { User, canUserManageAttendance } from '@/lib/types';
+import { User, canUserManageAttendance, isFeatureEnabled, ROUTE_FEATURE_MAP } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 
@@ -29,7 +29,13 @@ export function MobileBottomNav({ user }: { user: User }) {
     .filter((item): item is typeof NAV_ITEMS[number] => {
       if (!item) return false;
       if (item.href === '/attendance') {
-        return canAccessAttendance;
+        if (!canAccessAttendance) return false;
+        if (!isFeatureEnabled(establishmentData, 'attendance')) return false;
+        return true;
+      }
+      const featureKey = ROUTE_FEATURE_MAP[item.href];
+      if (featureKey && !isFeatureEnabled(establishmentData, featureKey)) {
+        return false;
       }
       return item.roles.includes(user.role);
     })

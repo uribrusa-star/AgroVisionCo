@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { HardHat, Leaf, LayoutDashboard, Check, Loader2, PackageSearch, Menu, Building, LogOut, LineChart, Map, KeyRound, Package, BookUser, ClipboardCheck, User as UserIcon, Mail, QrCode } from 'lucide-react';
+import { HardHat, Leaf, LayoutDashboard, Check, Loader2, PackageSearch, Menu, Building, LogOut, LineChart, Map, KeyRound, Package, BookUser, ClipboardCheck, User as UserIcon, Mail, QrCode, ShieldAlert } from 'lucide-react';
 import React, { useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useForm } from 'react-hook-form';
@@ -12,7 +12,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { cn, getRoleAvatar } from '@/lib/utils';
-import { canUserManageAttendance } from '@/lib/types';
+import { canUserManageAttendance, isFeatureEnabled, ROUTE_FEATURE_MAP } from '@/lib/types';
 import { UserCredentialDialog } from '@/components/user-credential-dialog';
 
 
@@ -229,11 +229,15 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  const canAccessAttendance = canUserManageAttendance(currentUser, establishmentData);
+  const canAccessAttendance = canUserManageAttendance(currentUser, establishmentData) && isFeatureEnabled(establishmentData, 'attendance');
 
   const navItems = allNavItems.filter(item => {
     if (item.href === '/attendance') {
       return canAccessAttendance;
+    }
+    const featureKey = ROUTE_FEATURE_MAP[item.href];
+    if (featureKey && !isFeatureEnabled(establishmentData, featureKey)) {
+      return false;
     }
     return item.roles.includes(currentUser.role);
   });
@@ -242,6 +246,10 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const isPaywalled = isProductor && (currentUser.subscriptionStatus === 'past_due' || currentUser.subscriptionStatus === 'canceled');
   const allowedPaywallRoutes = ['/profile', '/establishment'];
   const showPaywallBlocker = isPaywalled && !allowedPaywallRoutes.includes(pathname);
+
+  // Verificación de acceso a módulo SaaS
+  const currentRouteFeature = ROUTE_FEATURE_MAP[pathname];
+  const isFeatureBlocked = currentUser.role !== 'SuperAdmin' && currentRouteFeature && !isFeatureEnabled(establishmentData, currentRouteFeature);
 
   return (
       <SidebarProvider defaultOpen={true} className="flex-col">
@@ -303,6 +311,27 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
                         </p>
                         <Button asChild className="w-full">
                           <Link href="/profile">Ir a Mi Suscripción</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : isFeatureBlocked ? (
+                    <div className="flex flex-col items-center justify-center min-h-[55vh] text-center px-4">
+                      <div className="bg-background p-8 rounded-2xl shadow-xl max-w-md border border-emerald-200/80 dark:border-emerald-800/60 space-y-4">
+                        <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/70 flex items-center justify-center mx-auto text-emerald-700 dark:text-emerald-400">
+                          <ShieldAlert className="w-7 h-7" />
+                        </div>
+                        <div>
+                          <h2 className="text-xl font-bold text-foreground">Módulo no disponible</h2>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Este módulo no está habilitado actualmente en el plan de su establecimiento.
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-xl bg-muted/40 border border-border/50 text-xs text-muted-foreground text-left space-y-1">
+                          <p className="font-semibold text-foreground">¿Querés activar este módulo?</p>
+                          <p>Comunicate con el equipo de soporte o administración de AgroVista para solicitar la activación en tu cuenta.</p>
+                        </div>
+                        <Button asChild className="w-full bg-[#0D2618] hover:bg-[#153E26] text-white">
+                          <Link href="/dashboard">Volver al Panel Principal</Link>
                         </Button>
                       </div>
                     </div>

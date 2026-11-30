@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, getDocs, query, where } from 'firebase/firestore';
 import type { EstablishmentData, User, DiagnosisLog } from '@/lib/types';
+import { isFeatureEnabled } from '@/lib/types';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
@@ -673,6 +674,13 @@ export default function AdminDashboardPage() {
                             <MapPin className="h-3.5 w-3.5" />
                             {est.location?.locality}, {est.location?.province}
                           </span>
+                          <span className="flex items-center gap-1 mt-1 flex-wrap">
+                            {isFeatureEnabled(est, 'traceabilityQr') && <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-medium">QR</span>}
+                            {isFeatureEnabled(est, 'collectorsPackers') && <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-medium">Cuadrillas</span>}
+                            {isFeatureEnabled(est, 'attendance') && <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-medium">Asistencia</span>}
+                            {isFeatureEnabled(est, 'engineerLog') && <span className="text-[9px] px-1.5 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 font-medium">Agrónomo</span>}
+                            {isFeatureEnabled(est, 'aiPredictions') && <span className="text-[9px] px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 font-medium">IA</span>}
+                          </span>
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="pb-4 pt-2">
@@ -726,6 +734,13 @@ export default function AdminDashboardPage() {
                         }}>
                           <TableCell className="pl-6 py-4">
                             <div className="font-headline font-semibold text-stone-900 dark:text-stone-100">{est.producer}</div>
+                            <div className="flex items-center gap-1 mt-1 flex-wrap">
+                              {isFeatureEnabled(est, 'traceabilityQr') && <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-medium">QR</span>}
+                              {isFeatureEnabled(est, 'collectorsPackers') && <span className="text-[9px] px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-medium">Cuadrillas</span>}
+                              {isFeatureEnabled(est, 'attendance') && <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-medium">Asistencia</span>}
+                              {isFeatureEnabled(est, 'engineerLog') && <span className="text-[9px] px-1.5 py-0.2 rounded bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 font-medium">Agrónomo</span>}
+                              {isFeatureEnabled(est, 'aiPredictions') && <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 font-medium">IA</span>}
+                            </div>
                             <div className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity">ID: {est.id}</div>
                           </TableCell>
                           <TableCell className="py-4">

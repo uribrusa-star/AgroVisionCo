@@ -3,13 +3,15 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { db } from '@/lib/firebase';
-import { doc, getDoc, collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, getDocs, orderBy, updateDoc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Users, Tractor, Sprout, Building, ShieldCheck, MapPin, Pickaxe, Package, Activity, Clock, CreditCard, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
-import type { EstablishmentData, User, Collector, Packer, Harvest } from '@/lib/types';
+import { Switch } from '@/components/ui/switch';
+import { ArrowLeft, Users, Tractor, Sprout, Building, ShieldCheck, MapPin, Pickaxe, Package, Activity, Clock, CreditCard, AlertTriangle, CheckCircle2, Trash2, QrCode, Leaf, LineChart, FileSpreadsheet, Sparkles, Layers } from 'lucide-react';
+import type { EstablishmentData, User, Collector, Packer, Harvest, EstablishmentFeatures } from '@/lib/types';
+import { isFeatureEnabled } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -170,6 +172,92 @@ export default function AdminEstablishmentDetail() {
     }
   };
 
+  const handleToggleFeature = async (featureKey: keyof EstablishmentFeatures) => {
+    if (!establishment) return;
+    const currentVal = isFeatureEnabled(establishment, featureKey);
+    const newVal = !currentVal;
+
+    try {
+      const estRef = doc(db, 'establishment', id);
+      await updateDoc(estRef, {
+        [`features.${featureKey}`]: newVal
+      });
+      setEstablishment(prev => prev ? ({
+        ...prev,
+        features: {
+          ...(prev.features || {}),
+          [featureKey]: newVal
+        }
+      }) : null);
+      toast({
+        title: newVal ? "Módulo Activado" : "Módulo Desactivado",
+        description: `El módulo ahora está ${newVal ? 'HABILITADO' : 'DESHABILITADO'} para este productor.`
+      });
+    } catch (error: any) {
+      console.error("Error toggling feature:", error);
+      toast({
+        title: "Error al actualizar módulo",
+        description: error.message || "No se pudo actualizar el estado.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleApplyPreset = async (preset: 'basic' | 'teams' | 'full') => {
+    if (!establishment) return;
+    let targetFeatures: EstablishmentFeatures;
+    let presetName = '';
+
+    if (preset === 'basic') {
+      presetName = 'Plan Trazabilidad';
+      targetFeatures = {
+        traceabilityQr: true,
+        collectorsPackers: false,
+        attendance: false,
+        engineerLog: false,
+        aiPredictions: false,
+        exportReports: false,
+      };
+    } else if (preset === 'teams') {
+      presetName = 'Plan Cuadrillas y Cosecha';
+      targetFeatures = {
+        traceabilityQr: true,
+        collectorsPackers: true,
+        attendance: true,
+        engineerLog: false,
+        aiPredictions: false,
+        exportReports: true,
+      };
+    } else {
+      presetName = 'Plan Full AgTech';
+      targetFeatures = {
+        traceabilityQr: true,
+        collectorsPackers: true,
+        attendance: true,
+        engineerLog: true,
+        aiPredictions: true,
+        exportReports: true,
+      };
+    }
+
+    try {
+      const estRef = doc(db, 'establishment', id);
+      await updateDoc(estRef, { features: targetFeatures });
+      setEstablishment(prev => prev ? ({ ...prev, features: targetFeatures }) : null);
+      toast({
+        title: "Plan aplicado con éxito",
+        description: `Se han configurado todos los módulos según el ${presetName}.`
+      });
+    } catch (error: any) {
+      console.error("Error applying preset:", error);
+      toast({
+        title: "Error al aplicar plan",
+        description: error.message || "No se pudo actualizar el plan.",
+        variant: "destructive"
+      });
+    }
+  };
+
   if (loading) {
     return <div className="p-8 text-center text-stone-500 animate-pulse">Cargando perfil del cliente...</div>;
   }
@@ -314,6 +402,285 @@ export default function AdminEstablishmentDetail() {
           </CardHeader>
         </Card>
       </div>
+
+      {/* Tarjeta de Gestión de Módulos SaaS */}
+      <Card className="border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-sm overflow-hidden">
+        <CardHeader className="bg-gradient-to-r from-emerald-50/70 via-stone-50 to-stone-50 dark:from-emerald-950/20 dark:via-stone-850 dark:to-stone-900 border-b border-stone-100 dark:border-stone-800 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-xl font-bold text-stone-900 dark:text-stone-100">
+                <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                Módulos y Licencia SaaS
+              </CardTitle>
+              <CardDescription className="dark:text-stone-400 mt-1">
+                Active o desactive los módulos habilitados para este productor. Los cambios se sincronizan en vivo en su cuenta.
+              </CardDescription>
+            </div>
+
+            {/* Presets de planes */}
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span className="text-xs text-muted-foreground mr-1 flex items-center gap-1">
+                <Layers className="h-3.5 w-3.5" /> Aplicar Plan:
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleApplyPreset('basic')}
+                className="h-7 text-xs px-2.5 font-medium hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300"
+              >
+                Trazabilidad
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleApplyPreset('teams')}
+                className="h-7 text-xs px-2.5 font-medium hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-300"
+              >
+                Cuadrillas
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleApplyPreset('full')}
+                className="h-7 text-xs px-2.5 font-semibold bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+              >
+                Full AgTech
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-4 sm:p-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            
+            {/* 1. Trazabilidad QR */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'traceabilityQr');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <QrCode className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Trazabilidad & QR</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Generación de QR y pasaporte público de trazabilidad de lotes.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('traceabilityQr')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 2. Cosecheros y Embaladores */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'collectorsPackers');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <Pickaxe className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Cosecheros y Embaladores</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Gestión de cuadrillas, pesaje por cajón y liquidación a destajo.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('collectorsPackers')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 3. Control de Asistencia */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'attendance');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <Clock className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Control de Asistencia</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Fichaje diario por QR / GPS y credenciales de personal.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('attendance')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 4. Bitácora del Agrónomo */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'engineerLog');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <Leaf className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Bitácora del Agrónomo</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Recetas técnicas, sanidad vegetal, monitoreo y fenología.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('engineerLog')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 5. Predicciones e IA */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'aiPredictions');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <Sparkles className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Predicciones e IA</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Asesor bot agronómico con IA y proyección de rindes climáticos.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('aiPredictions')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* 6. Exportación de Informes */}
+            {(() => {
+              const isEnabled = isFeatureEnabled(establishment, 'exportReports');
+              return (
+                <div className={`flex flex-col justify-between p-4 rounded-xl border transition-all ${
+                  isEnabled 
+                    ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/10' 
+                    : 'border-stone-200 dark:border-stone-800 bg-stone-50/50 dark:bg-stone-900/40 opacity-75'
+                }`}>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`p-2 rounded-lg ${isEnabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-400'}`}>
+                          <FileSpreadsheet className="h-4 w-4" />
+                        </div>
+                        <span className="font-semibold text-sm text-stone-800 dark:text-stone-200">Exportación PDF / Excel</span>
+                      </div>
+                      <Badge variant={isEnabled ? "default" : "outline"} className={`text-[10px] px-2 py-0.5 ${isEnabled ? 'bg-emerald-600 text-white' : 'text-stone-400 border-stone-300 dark:border-stone-700'}`}>
+                        {isEnabled ? 'Activo' : 'Bloqueado'}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground pt-1">
+                      Descarga de informes ejecutivos, planillas y certificaciones.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 mt-2 border-t border-border/50">
+                    <span className="text-xs font-medium text-stone-600 dark:text-stone-400">Acceso Productor</span>
+                    <Switch
+                      checked={isEnabled}
+                      onCheckedChange={() => handleToggleFeature('exportReports')}
+                      className="data-[state=checked]:bg-emerald-600"
+                    />
+                  </div>
+                </div>
+              );
+            })()}
+
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
