@@ -436,35 +436,39 @@ export function AttendanceScannerDialog({ isOpen, onOpenChange }: AttendanceScan
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto p-0 rounded-2xl border-none shadow-2xl">
-        <DialogHeader className="p-4 pb-2 bg-stone-900 text-white rounded-t-2xl">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
-                <QrCode className="h-5 w-5" />
+        <DialogHeader className="p-3 sm:p-5 pb-3 bg-stone-900 text-white rounded-t-2xl">
+          {/* Fila 1: Título e ícono a la izquierda, badges y botón cerrar a la derecha */}
+          <div className="flex items-center justify-between gap-2 pr-9">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs">
+                <QrCode className="h-4 w-4" />
               </div>
-              <div>
-                <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
-                  Control de Asistencia
-                  <span className="text-xs font-normal text-stone-400">
-                    Punto de Acceso
-                  </span>
-                </DialogTitle>
-                <DialogDescription className="text-xs text-stone-400">
-                  Escanee el QR. El encargado aprueba el movimiento y continúa.
-                </DialogDescription>
-              </div>
+              <DialogTitle className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                Control de Asistencia
+              </DialogTitle>
             </div>
+
             <div className="flex items-center gap-1.5 shrink-0">
-              <Badge variant="outline" className="border-stone-700 text-emerald-400 bg-stone-800 text-xs">
-                <Users className="h-3.5 w-3.5 mr-1" />
+              <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-950/40 text-[11px] sm:text-xs px-2 py-0.5 font-semibold">
+                <Users className="h-3 w-3 mr-1" />
                 {currentlyPresent.length} en finca
               </Badge>
               {!isOnline && (
-                <Badge variant="outline" className="border-amber-600/50 text-amber-300 bg-amber-950/60 text-[10px] px-1.5 py-0 font-medium">
-                  Modo Offline
+                <Badge variant="outline" className="border-amber-600/50 text-amber-300 bg-amber-950/60 text-[10px] px-1.5 py-0.2 font-medium">
+                  Offline
                 </Badge>
               )}
             </div>
+          </div>
+
+          {/* Fila 2: Subtítulo limpio y ordenado sin encimarse */}
+          <div className="flex items-center gap-2 mt-1 pl-9 text-xs text-stone-400">
+            <span className="text-[10px] font-medium text-stone-300 bg-stone-800/90 px-1.5 py-0.2 rounded border border-stone-700/60 shrink-0">
+              Punto de Acceso
+            </span>
+            <span className="truncate text-[11px] sm:text-xs text-stone-400">
+              Apunta la credencial QR para registrar ingreso o salida
+            </span>
           </div>
         </DialogHeader>
 
