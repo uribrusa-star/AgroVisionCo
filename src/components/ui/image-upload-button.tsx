@@ -17,11 +17,19 @@ interface ImageUploadButtonProps {
 
 // Compresión en el cliente para evitar el error 413 (Content Too Large) de Nginx/servidor
 // y hacer que la subida sea instantánea incluso en conexiones rurales lentas.
-async function compressImageClient(file: File, maxWidth = 1920, maxHeight = 1920, quality = 0.82): Promise<Blob> {
+async function compressImageClient(
+  file: File,
+  maxWidth = 1920,
+  maxHeight = 1920,
+  quality = 0.82
+): Promise<{ blob: Blob; isJpeg: boolean }> {
   return new Promise((resolve) => {
-    // Si no es un formato raster común, retornar archivo original
-    if (!file.type.match(/^image\/(jpeg|jpg|png|webp)$/i)) {
-      resolve(file);
+    const isStandardRaster = file.type.match(/^image\/(jpeg|jpg|png|webp)$/i);
+    const isHeic = /\.(heic|heif)$/i.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif';
+
+    // Si no es un formato raster común ni HEIC, retornar archivo original
+    if (!isStandardRaster && !isHeic) {
+      resolve({ blob: file, isJpeg: false });
       return;
     }
 
@@ -47,27 +55,28 @@ async function compressImageClient(file: File, maxWidth = 1920, maxHeight = 1920
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(file);
+          resolve({ blob: file, isJpeg: false });
           return;
         }
 
         ctx.drawImage(img, 0, 0, width, height);
         canvas.toBlob(
           (blob) => {
-            if (blob && blob.size < file.size) {
-              resolve(blob);
+            if (blob && (isHeic || blob.size < file.size)) {
+              resolve({ blob, isJpeg: true });
             } else {
-              resolve(file);
+              resolve({ blob: file, isJpeg: false });
             }
           },
           'image/jpeg',
           quality
         );
       };
-      img.onerror = () => resolve(file);
+      // Si el navegador no puede decodificarlo directamente (ej. HEIC en Chrome Windows), enviar archivo original
+      img.onerror = () => resolve({ blob: file, isJpeg: false });
       img.src = e.target?.result as string;
     };
-    reader.onerror = () => resolve(file);
+    reader.onerror = () => resolve({ blob: file, isJpeg: false });
     reader.readAsDataURL(file);
   });
 }
@@ -94,10 +103,11 @@ export function ImageUploadButton({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
+    const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+    if (!isImage) {
       toast({
         title: 'Formato inválido',
-        description: 'Por favor seleccione un archivo de imagen válido (JPG, PNG, WebP).',
+        description: 'Por favor seleccione un archivo de imagen válido (JPG, PNG, WebP, HEIC).',
         variant: 'destructive',
       });
       return;
@@ -118,10 +128,13 @@ export function ImageUploadButton({
     try {
       // Comprimir la imagen antes de enviarla (reduce de 4-8 MB a ~200 KB)
       // Evita el error 413 de Nginx y asegura subida inmediata
-      const compressedBlob = await compressImageClient(file);
-      const cleanFileName = file.name.replace(/\.[^/.]+$/, "") + ".jpg";
-      const uploadFile = new File([compressedBlob], cleanFileName, {
-        type: 'image/jpeg',
+      const { blob, isJpeg } = await compressImageClient(file);
+      const cleanFileName = isJpeg
+        ? file.name.replace(/\.[^/.]+$/, '') + '.jpg'
+        : file.name;
+
+      const uploadFile = new File([blob], cleanFileName, {
+        type: isJpeg ? 'image/jpeg' : (file.type || 'image/heic'),
       });
 
       const formData = new FormData();
@@ -165,7 +178,7 @@ export function ImageUploadButton({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif,.HEIC,.HEIF"
         className="hidden"
         onChange={handleFileChange}
         disabled={disabled || isUploading}
