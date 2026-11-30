@@ -22,7 +22,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { ContactModal } from '@/components/contact-modal';
-import { WebAnalyticsTracker, trackUserInteraction } from '@/components/web-analytics-tracker';
+import { WebAnalyticsTracker } from '@/components/web-analytics-tracker';
 import { HeroMusicPlayer } from '@/components/home/hero-music-player';
 import { FeatureMockupDialog } from '@/components/home/feature-mockup-dialog';
 import { CoreFeaturesShowcase } from '@/components/home/core-features-showcase';
@@ -77,7 +77,7 @@ export default function Home() {
         <HeroMusicPlayer />
 
         <nav>
-          <Link href="/login" aria-label="Iniciar Sesión" title="Iniciar Sesión" onClick={() => trackUserInteraction('Boton_Iniciar_Sesion')}>
+          <Link href="/login" aria-label="Iniciar Sesión" title="Iniciar Sesión">
             <Button
               variant="outline"
               size="icon"
@@ -433,7 +433,7 @@ export default function Home() {
                     <span>Tus clientes ven la historia de tu fruta sin descargar ninguna aplicación.</span>
                   </div>
 
-                  <Link href="/trace/DEMO-2026" target="_blank" className="w-full sm:w-auto" onClick={() => trackUserInteraction('Boton_Ejemplo_Trazabilidad')}>
+                  <Link href="/trace/DEMO-2026" target="_blank" className="w-full sm:w-auto">
                     <Button variant="outline" size="sm" className="w-full sm:w-auto border-[#196F3D] text-[#196F3D] hover:bg-emerald-50/70 font-bold text-xs gap-1.5 rounded-xl h-10 px-4 transition-colors">
                       <span>Ver ejemplo de Historial</span>
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -475,7 +475,6 @@ export default function Home() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram de AgroVista"
-                onClick={() => trackUserInteraction('Enlace_Instagram')}
                 className="inline-flex items-center align-middle ml-2 text-gray-500 hover:text-gray-900 dark:text-green-200/60 dark:hover:text-green-50 transition-colors"
               >
                 <svg
