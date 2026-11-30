@@ -15,6 +15,63 @@ interface ImageUploadButtonProps {
   icon?: 'camera' | 'upload';
 }
 
+// Compresión en el cliente para evitar el error 413 (Content Too Large) de Nginx/servidor
+// y hacer que la subida sea instantánea incluso en conexiones rurales lentas.
+async function compressImageClient(file: File, maxWidth = 1920, maxHeight = 1920, quality = 0.82): Promise<Blob> {
+  return new Promise((resolve) => {
+    // Si no es un formato raster común, retornar archivo original
+    if (!file.type.match(/^image\/(jpeg|jpg|png|webp)$/i)) {
+      resolve(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width > height) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (blob && blob.size < file.size) {
+              resolve(blob);
+            } else {
+              resolve(file);
+            }
+          },
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => resolve(file);
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => resolve(file);
+    reader.readAsDataURL(file);
+  });
+}
+
 export function ImageUploadButton({
   onImageUploaded,
   disabled = false,
@@ -59,8 +116,16 @@ export function ImageUploadButton({
     setIsUploading(true);
 
     try {
+      // Comprimir la imagen antes de enviarla (reduce de 4-8 MB a ~200 KB)
+      // Evita el error 413 de Nginx y asegura subida inmediata
+      const compressedBlob = await compressImageClient(file);
+      const cleanFileName = file.name.replace(/\.[^/.]+$/, "") + ".jpg";
+      const uploadFile = new File([compressedBlob], cleanFileName, {
+        type: 'image/jpeg',
+      });
+
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', uploadFile);
 
       const response = await fetch('/api/upload', {
         method: 'POST',
