@@ -62,10 +62,21 @@ export default function AttendancePage() {
     l.date === todayStr || (l.checkIn && l.checkIn.startsWith(todayStr))
   );
 
-  // Total horas trabajadas hoy
+  // Total horas trabajadas hoy (soporta totalHoursWorked canónico y hoursWorked legacy)
   const totalHoursWorkedToday = todayLogs
-    .filter(l => l.status === 'completed' && l.hoursWorked)
-    .reduce((sum, l) => sum + (l.hoursWorked || 0), 0);
+    .filter(l => l.status === 'completed')
+    .reduce((sum, l) => {
+      const hrs = l.totalHoursWorked ?? (l as any).hoursWorked;
+      if (typeof hrs === 'number' && !isNaN(hrs)) {
+        return sum + hrs;
+      }
+      // Si por alguna razón no se guardó el número pero hay checkIn y checkOut
+      if (l.checkIn && l.checkOut) {
+        const diff = (new Date(l.checkOut).getTime() - new Date(l.checkIn).getTime()) / (1000 * 60 * 60);
+        return sum + Math.max(0, diff);
+      }
+      return sum;
+    }, 0);
 
   // Historial filtrado de asistencias
   const filteredHistoryLogs = useMemo(() => {
@@ -694,7 +705,19 @@ export default function AttendancePage() {
                             </span>
                           ) : (
                             <span className="text-muted-foreground">
-                              Jornada: <strong className="text-foreground font-mono">{log.hoursWorked || 0} hs</strong>
+                              Jornada: <strong className="text-foreground font-mono">
+                                {(() => {
+                                  const hrs = log.totalHoursWorked ?? (log as any).hoursWorked;
+                                  if (typeof hrs === 'number' && !isNaN(hrs)) {
+                                    return `${Math.round(hrs * 10) / 10} hs`;
+                                  }
+                                  if (log.checkIn && log.checkOut) {
+                                    const diff = (new Date(log.checkOut).getTime() - new Date(log.checkIn).getTime()) / (1000 * 60 * 60);
+                                    return `${Math.round(Math.max(0, diff) * 10) / 10} hs`;
+                                  }
+                                  return '0 hs';
+                                })()}
+                              </strong>
                             </span>
                           )}
                         </div>
