@@ -358,12 +358,23 @@ export function Supplies() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <div>
-            <CardTitle>Insumos del Establecimiento</CardTitle>
-            <CardDescription>Inventario de fertilizantes, fungicidas, insecticidas y acaricidas.</CardDescription>
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-6 pb-3 sm:pb-6">
+        <div className="space-y-1">
+          <CardTitle className="text-lg sm:text-xl font-bold tracking-tight">Insumos del Establecimiento</CardTitle>
+          <CardDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            Inventario de fertilizantes, fungicidas, insecticidas y acaricidas.
+          </CardDescription>
         </div>
-        {canManage && <Button size="sm" onClick={handleAddNew}><PlusCircle className="mr-2 h-4 w-4" />Agregar</Button>}
+        {canManage && (
+          <Button 
+            size="sm" 
+            onClick={handleAddNew} 
+            className="w-full sm:w-auto h-9 font-semibold shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs gap-1.5"
+          >
+            <PlusCircle className="h-4 w-4" />
+            <span>Agregar Insumo</span>
+          </Button>
+        )}
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="Fertilizante">

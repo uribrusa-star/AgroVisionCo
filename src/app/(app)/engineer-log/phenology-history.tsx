@@ -418,58 +418,71 @@ export function PhenologyHistory() {
                 )}
                 />
                 <div className="space-y-4">
-                  <FormLabel>Imágenes</FormLabel>
-                  {fields.map((item, index) => (
-                    <div key={item.id} className="flex items-center gap-2">
-                      <FormField
-                        control={form.control}
-                        name={`images.${index}.url`}
-                        render={({ field }) => (
-                          <FormItem className="flex-grow">
-                            <FormControl>
-                              <Input placeholder={`https://ejemplo.com/imagen-${index + 1}.jpg`} {...field} disabled={!canManage || isPending} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        disabled={!canManage || isPending || fields.length <= 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Imágenes (Opcional - máx 4)</FormLabel>
                     <ImageUploadButton
                       onImageUploaded={(url) => {
                         const emptyIndex = fields.findIndex(f => !form.getValues(`images.${fields.indexOf(f)}.url`));
                         if (emptyIndex !== -1) {
                           form.setValue(`images.${emptyIndex}.url`, url);
-                        } else if (fields.length < 5) {
+                        } else if (fields.length < 4) {
                           append({ url });
                         }
                       }}
-                      disabled={!canManage || isPending || fields.filter(f => form.getValues(`images.${fields.indexOf(f)}.url`)).length >= 5}
+                      disabled={!canManage || isPending || fields.filter(f => form.getValues(`images.${fields.indexOf(f)}.url`)).length >= 4}
                       label="Tomar / Subir Foto"
                       className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
                     />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => append({ url: '' })}
-                      disabled={!canManage || isPending || fields.length >= 5}
-                      className="h-8 text-xs"
-                    >
-                      <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                      Añadir URL manual
-                    </Button>
                   </div>
+
+                  {fields.map((item, index) => {
+                    const currentUrl = form.watch(`images.${index}.url`);
+                    return (
+                      <div key={item.id} className="space-y-2 p-2.5 rounded-lg border bg-muted/20">
+                        <div className="flex items-center gap-2">
+                          <FormField
+                            control={form.control}
+                            name={`images.${index}.url`}
+                            render={({ field }) => (
+                              <FormItem className="flex-grow">
+                                <FormControl>
+                                  <Input placeholder={`Foto ${index + 1}`} {...field} disabled={!canManage || isPending} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <ImageUploadButton
+                            onImageUploaded={(url) => form.setValue(`images.${index}.url`, url)}
+                            disabled={!canManage || isPending}
+                            label="Subir"
+                            size="sm"
+                            variant="outline"
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            onClick={() => remove(index)}
+                            disabled={!canManage || isPending || fields.length <= 1}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+
+                        {currentUrl && (
+                          <div className="flex items-center gap-2 pt-1">
+                            <div className="relative w-14 h-14 rounded border overflow-hidden bg-background shrink-0">
+                              <img src={currentUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
+                            </div>
+                            <span className="text-[11px] text-muted-foreground truncate font-mono">
+                              {currentUrl}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
                 <DialogFooter className="pt-4">
                 <DialogClose asChild>

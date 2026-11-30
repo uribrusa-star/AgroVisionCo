@@ -617,25 +617,56 @@ export default function EstablishmentPage() {
             </InfoCard>
         </div>
 
-        <InfoCard title="Datos Generales" icon={Briefcase} onEdit={() => handleEdit('general')} editableBy={producerAccess}>
-            <InfoItem label="Establecimiento" value={establishmentData.producer} icon={User} />
-            <InfoItem label="Responsable" value={establishmentData.technicalManager} icon={User} />
-            <InfoItem label="Localidad" value={`${establishmentData.location.locality}, ${establishmentData.location.province}`} icon={MapPin}/>
-            <InfoItem
-                label="Coordenadas"
-                icon={MapPin}
-                value={
-                <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${establishmentData.location.coordinates}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                >
-                    {establishmentData.location.coordinates}
-                </a>
-                }
-            />
-        </InfoCard>
+        {/* Columna Derecha: Datos Generales y Fotos del Establecimiento en 2 filas */}
+        <div className="space-y-6 lg:col-span-1">
+          <InfoCard title="Datos Generales" icon={Briefcase} onEdit={() => handleEdit('general')} editableBy={producerAccess}>
+              <InfoItem label="Establecimiento" value={establishmentData.producer} icon={User} />
+              <InfoItem label="Responsable" value={establishmentData.technicalManager} icon={User} />
+              <InfoItem label="Localidad" value={`${establishmentData.location.locality}, ${establishmentData.location.province}`} icon={MapPin}/>
+              <InfoItem
+                  label="Coordenadas"
+                  icon={MapPin}
+                  value={
+                  <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${establishmentData.location.coordinates}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                  >
+                      {establishmentData.location.coordinates}
+                  </a>
+                  }
+              />
+          </InfoCard>
+
+          <InfoCard title="Fotos del Establecimiento" icon={ImageIcon} onEdit={() => handleEdit('gallery')} editableBy={producerAccess}>
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">Imágenes cargadas para la ficha técnica y la historia de trazabilidad pública.</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {(establishmentData.images && establishmentData.images.length > 0 ? establishmentData.images : [
+                    'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
+                    'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80',
+                    'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80'
+                  ]).slice(0, 3).map((url, idx) => (
+                    <div key={idx} className="relative aspect-video rounded-md overflow-hidden bg-muted border">
+                      <img src={getOptimizedImageUrl(url, { width: 250, quality: 60 })} alt={`Establecimiento ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" size="sm" onClick={() => handleEdit('gallery')} className="w-full text-xs font-semibold gap-1.5 mt-2">
+                  {isProducer ? (
+                    <>
+                      <Pencil className="h-3.5 w-3.5" /> Administrar y Previsualizar ({establishmentData.images?.length || 3})
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-3.5 w-3.5" /> Ver Galería de Fotos ({establishmentData.images?.length || 3})
+                    </>
+                  )}
+                </Button>
+              </div>
+          </InfoCard>
+        </div>
 
         <InfoCard title="Implantación del Cultivo" icon={Sprout} onEdit={() => handleEdit('planting')} editableBy={agronomistAccess}>
             <InfoItem 
@@ -699,34 +730,6 @@ export default function EstablishmentPage() {
         <InfoCard title="Comercialización" icon={TrendingUp} onEdit={() => handleEdit('commercialization')} editableBy={producerAccess}>
              <InfoItem label="Destino Principal" value={establishmentData.harvest.destination} />
              <InfoItem label="Objetivo Económico" value={establishmentData.economics.objective} />
-        </InfoCard>
-
-        <InfoCard title="Fotos del Establecimiento" icon={ImageIcon} onEdit={() => handleEdit('gallery')} editableBy={producerAccess}>
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Imágenes cargadas para la ficha técnica y la historia de trazabilidad pública.</p>
-              <div className="grid grid-cols-3 gap-2">
-                {(establishmentData.images && establishmentData.images.length > 0 ? establishmentData.images : [
-                  'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
-                  'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80',
-                  'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80'
-                ]).slice(0, 3).map((url, idx) => (
-                  <div key={idx} className="relative aspect-video rounded-md overflow-hidden bg-muted border">
-                    <img src={getOptimizedImageUrl(url, { width: 250, quality: 60 })} alt={`Establecimiento ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                  </div>
-                ))}
-              </div>
-              <Button variant="outline" size="sm" onClick={() => handleEdit('gallery')} className="w-full text-xs font-semibold gap-1.5 mt-2">
-                {isProducer ? (
-                  <>
-                    <Pencil className="h-3.5 w-3.5" /> Administrar y Previsualizar ({establishmentData.images?.length || 3})
-                  </>
-                ) : (
-                  <>
-                    <Eye className="h-3.5 w-3.5" /> Ver Galería de Fotos ({establishmentData.images?.length || 3})
-                  </>
-                )}
-              </Button>
-            </div>
         </InfoCard>
 
       </div>
@@ -1007,31 +1010,14 @@ function GalleryEditModal({
   isReadOnly?: boolean;
 }) {
   const [images, setImages] = useState<string[]>(initialImages);
-  const [newUrlInput, setNewUrlInput] = useState('');
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
 
   React.useEffect(() => {
     if (open) {
       setImages(initialImages.length > 0 ? initialImages : []);
-      setNewUrlInput('');
       setActivePreviewIdx(0);
     }
   }, [open, initialImages]);
-
-  const handleAddUrl = () => {
-    const trimmed = newUrlInput.trim();
-    if (!trimmed) return;
-    if (images.length >= 10) {
-      alert('Se permite un máximo de 10 imágenes para el establecimiento.');
-      return;
-    }
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      alert('Por favor ingrese una URL válida que comience con http:// o https://');
-      return;
-    }
-    setImages(prev => [...prev, trimmed].slice(0, 10));
-    setNewUrlInput('');
-  };
 
   const handleRemoveUrl = (index: number) => {
     setImages(prev => prev.filter((_, i) => i !== index));
@@ -1059,76 +1045,46 @@ function GalleryEditModal({
           <DialogDescription>
             {isReadOnly 
               ? 'Visualización de las imágenes del establecimiento cargadas para la historia de trazabilidad pública.'
-              : 'Suba fotos directamente desde su dispositivo (cámara o galería) o ingrese enlaces web. Se mostrarán a los clientes en la historia de trazabilidad (hasta 10 fotos).'}
+              : 'Suba fotos directamente desde su dispositivo (cámara o galería). Se mostrarán a los clientes en la historia de trazabilidad (hasta 10 fotos).'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 my-2">
-          {/* Columna Izquierda: Administración de URLs */}
+          {/* Columna Izquierda: Administración de Fotos */}
           <div className="space-y-4">
             {!isReadOnly && (
-              <div className="bg-muted/30 p-3 rounded-lg border space-y-3">
-                {/* Opción 1: Subida Directa desde Celular o PC con soporte múltiple */}
-                <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
-                      <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
-                      Subir fotos ({images.length}/10)
-                    </span>
-                    <ImageUploadButton
-                      multiple={true}
-                      maxFiles={10 - images.length}
-                      onImagesUploaded={(newUrls) => {
-                        setImages(prev => {
-                          const updated = [...prev, ...newUrls].slice(0, 10);
-                          setActivePreviewIdx(updated.length - 1);
-                          return updated;
-                        });
-                      }}
-                      onImageUploaded={(url) => {
-                        setImages(prev => {
-                          if (prev.length >= 10) return prev;
-                          const updated = [...prev, url];
-                          setActivePreviewIdx(updated.length - 1);
-                          return updated;
-                        });
-                      }}
-                      disabled={images.length >= 10}
-                      label={images.length >= 10 ? 'Límite (10/10)' : 'Elegir / Tomar Fotos'}
-                      className="bg-[#0D2618] hover:bg-[#153E26] text-white shrink-0 font-medium text-xs shadow-sm h-8"
-                    />
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Podés seleccionar una o varias fotos a la vez de tu galería o sacarlas con la cámara. Se optimizan y suben automáticamente.
-                  </p>
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/40 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-emerald-950 dark:text-emerald-100 flex items-center gap-1.5">
+                    <Camera className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    Subir fotos ({images.length}/10)
+                  </span>
+                  <ImageUploadButton
+                    multiple={true}
+                    maxFiles={10 - images.length}
+                    onImagesUploaded={(newUrls) => {
+                      setImages(prev => {
+                        const updated = [...prev, ...newUrls].slice(0, 10);
+                        setActivePreviewIdx(updated.length - 1);
+                        return updated;
+                      });
+                    }}
+                    onImageUploaded={(url) => {
+                      setImages(prev => {
+                        if (prev.length >= 10) return prev;
+                        const updated = [...prev, url];
+                        setActivePreviewIdx(updated.length - 1);
+                        return updated;
+                      });
+                    }}
+                    disabled={images.length >= 10}
+                    label={images.length >= 10 ? 'Límite (10/10)' : 'Elegir / Tomar Fotos'}
+                    className="bg-[#0D2618] hover:bg-[#153E26] text-white shrink-0 font-medium text-xs shadow-sm h-8"
+                  />
                 </div>
-
-                {/* Opción 2: Ingreso de URL manual */}
-                <div className="space-y-1.5 pt-1 border-t border-border/50">
-                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                    <Plus className="h-3 w-3" /> O ingresar enlace URL manual
-                  </label>
-                  <div className="flex gap-2">
-                    <Input
-                      value={newUrlInput}
-                      onChange={(e) => setNewUrlInput(e.target.value)}
-                      placeholder="https://ejemplo.com/foto.jpg"
-                      className="text-xs font-mono"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddUrl();
-                        }
-                      }}
-                    />
-                    <Button size="sm" variant="outline" onClick={handleAddUrl} disabled={images.length >= 10} className="shrink-0 text-xs">
-                      {images.length >= 10 ? 'Máximo alcanzado' : 'Agregar'}
-                    </Button>
-                  </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    Máximo 10 imágenes permitidas.
-                  </p>
-                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Podés seleccionar una o varias fotos a la vez de tu galería o sacarlas con la cámara. Se optimizan y suben automáticamente.
+                </p>
               </div>
             )}
 

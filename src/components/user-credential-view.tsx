@@ -409,17 +409,17 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
               )}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className={`h-2.5 w-2.5 rounded-full ${
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${
                   currentOpenSession ? 'bg-emerald-500 animate-ping' : 'bg-slate-400'
                 }`} />
                 <h3 className="font-bold text-base text-foreground">
                   {currentOpenSession ? 'Presente en la Quinta' : 'Fuera del Establecimiento'}
                 </h3>
-                <Badge variant={currentOpenSession ? 'default' : 'secondary'} className={`text-[10px] ${
-                  currentOpenSession ? 'bg-emerald-600 hover:bg-emerald-600' : ''
+                <Badge variant={currentOpenSession ? 'default' : 'secondary'} className={`text-[10px] uppercase font-semibold tracking-wide shrink-0 ${
+                  currentOpenSession ? 'bg-emerald-600 hover:bg-emerald-600 text-white' : ''
                 }`}>
-                  {currentOpenSession ? 'Turno en curso' : 'Sin ingreso activo'}
+                  {currentOpenSession ? 'Activo' : 'Inactivo'}
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">

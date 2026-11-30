@@ -251,17 +251,6 @@ export function ActivityOmissionLogForm() {
                   </div>
                 );
               })}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => append({ url: '' })}
-                disabled={!canManage || isPending || fields.length >= 5}
-              >
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Añadir Espacio para Imagen
-              </Button>
             </div>
           </CardContent>
           {canManage && (
