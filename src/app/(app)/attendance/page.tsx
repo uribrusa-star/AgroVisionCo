@@ -2,7 +2,7 @@
 
 import React, { useState, useContext, useMemo } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { AppDataContext } from '@/context/app-data-context.tsx';
+import { AppDataContext } from '@/context/app-data-context';
 import { UserCredentialView } from '@/components/user-credential-view';
 import { AttendanceScannerDialog } from '@/components/attendance-scanner-dialog';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,14 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -137,9 +145,31 @@ export default function AttendancePage() {
       });
   }, [attendanceLogs, historyPeriod, customStartDate, customEndDate, historyRoleFilter, historySearch]);
 
+  // Roles disponibles para filtrar en el historial
+  const availableRoles = useMemo(() => {
+    const rolesSet = new Set<string>();
+    (attendanceLogs || []).forEach(log => {
+      const r = (log as any).personnelRole || log.role;
+      if (r) rolesSet.add(r);
+    });
+    ['Recolector', 'Embalador', 'Encargado', 'Ingeniero Agronomo', 'Productor', 'Personal'].forEach(r => rolesSet.add(r));
+    return Array.from(rolesSet);
+  }, [attendanceLogs]);
+
   const historyMetrics = useMemo(() => {
     const uniqueCollaborators = new Set(filteredHistoryLogs.map(l => l.personnelName.trim().toLowerCase())).size;
-    const totalHours = filteredHistoryLogs.reduce((acc, l) => acc + ((l as any).hoursWorked ?? l.totalHoursWorked ?? 0), 0);
+    const totalHours = filteredHistoryLogs.reduce((acc, l) => {
+      let hrs = l.totalHoursWorked ?? (l as any).hoursWorked;
+      if (typeof hrs !== 'number' || isNaN(hrs)) {
+        if (l.checkIn && l.checkOut) {
+          const diffMs = new Date(l.checkOut).getTime() - new Date(l.checkIn).getTime();
+          hrs = diffMs > 0 ? Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10 : 0;
+        } else {
+          hrs = 0;
+        }
+      }
+      return acc + hrs;
+    }, 0);
     const completed = filteredHistoryLogs.filter(l => l.status === 'completed').length;
     const inProgress = filteredHistoryLogs.filter(l => l.status === 'in_progress').length;
     return {
@@ -754,26 +784,33 @@ export default function AttendancePage() {
 
       {/* CONTENIDO DE PESTAÑA 3: HISTORIAL Y PLANILLAS */}
       {activeTab === 'history' && (
-        <Card className="rounded-2xl shadow-xs">
-          <CardHeader className="p-4 sm:p-6 pb-3">
+        <Card className="rounded-2xl shadow-xs overflow-hidden">
+          <CardHeader className="p-4 sm:p-5 pb-3 bg-muted/10 border-b">
+            {/* Fila 1: Título, Métricas y Botones de Exportar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-base font-bold flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <FileSpreadsheet className="h-5 w-5 text-primary" />
-                  Historial y Planillas de Asistencia
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Consulta registros anteriores, filtra por semanas o meses y descarga planillas consolidadas.
+                  <CardTitle className="text-base font-bold">
+                    Historial de Asistencia
+                  </CardTitle>
+                </div>
+                <CardDescription className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
+                  <span>{filteredHistoryLogs.length} {filteredHistoryLogs.length === 1 ? 'registro' : 'registros'}</span>
+                  <span>•</span>
+                  <span>{historyMetrics.uniqueCollaborators} {historyMetrics.uniqueCollaborators === 1 ? 'colaborador' : 'colaboradores'}</span>
+                  <span>•</span>
+                  <span className="font-semibold text-foreground">{historyMetrics.totalHours} hs totales</span>
                 </CardDescription>
               </div>
 
               {/* Botones de Exportación */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <Button
                   size="sm"
                   onClick={handleExportExcel}
                   disabled={isExportingExcel || filteredHistoryLogs.length === 0}
-                  className="h-8 text-xs font-semibold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
+                  className="h-8 text-xs font-semibold gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-xs"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{isExportingExcel ? 'Generando...' : 'Exportar Excel'}</span>
@@ -783,166 +820,264 @@ export default function AttendancePage() {
                   variant="outline"
                   onClick={handleExportPDF}
                   disabled={isExportingPDF || filteredHistoryLogs.length === 0}
-                  className="h-8 text-xs font-semibold gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                  className="h-8 text-xs font-semibold gap-1.5 border-border hover:bg-muted"
                 >
-                  <FileText className="h-3.5 w-3.5" />
+                  <FileText className="h-3.5 w-3.5 text-rose-600" />
                   <span>{isExportingPDF ? 'Generando...' : 'Exportar PDF'}</span>
                 </Button>
               </div>
             </div>
 
-            {/* Barra de Filtros de Período y Búsqueda */}
-            <div className="mt-4 pt-3 border-t space-y-3">
-              {/* Pills de Período Rápido */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs">
-                {[
-                  { id: 'this-week', label: 'Esta Semana' },
-                  { id: 'last-week', label: 'Semana Anterior' },
-                  { id: 'this-month', label: 'Este Mes' },
-                  { id: 'last-month', label: 'Mes Anterior' },
-                  { id: 'all', label: 'Todo el Historial' },
-                  { id: 'custom', label: 'Personalizado' },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setHistoryPeriod(item.id as any)}
-                    className={`px-3 py-1 rounded-full font-medium transition-all shrink-0 text-xs ${
-                      historyPeriod === item.id
-                        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
-                        : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Selector de Rango Personalizado si aplica */}
-              {historyPeriod === 'custom' && (
-                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-muted/30 border text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-muted-foreground">Desde:</span>
-                    <input
-                      type="date"
-                      value={customStartDate}
-                      onChange={(e) => setCustomStartDate(e.target.value)}
-                      className="h-7 px-2 rounded-lg border bg-background text-xs"
-                    />
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-muted-foreground">Hasta:</span>
-                    <input
-                      type="date"
-                      value={customEndDate}
-                      onChange={(e) => setCustomEndDate(e.target.value)}
-                      className="h-7 px-2 rounded-lg border bg-background text-xs"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Filtros secundarios: Rol y Buscador */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                  <Input
-                    placeholder="Buscar por colaborador o DNI..."
-                    value={historySearch}
-                    onChange={(e) => setHistorySearch(e.target.value)}
-                    className="h-8 pl-8 text-xs bg-muted/20"
-                  />
-                </div>
-
-                <Select value={historyRoleFilter} onValueChange={setHistoryRoleFilter}>
-                  <SelectTrigger className="h-8 text-xs bg-muted/20">
-                    <SelectValue placeholder="Filtrar por rol..." />
+            {/* Fila 2: Filtros Integrados (Período, Rol y Buscador) */}
+            <div className="mt-3 pt-3 border-t border-border/60 grid grid-cols-1 sm:grid-cols-12 gap-2">
+              {/* Selector de Período */}
+              <div className="sm:col-span-4">
+                <Select value={historyPeriod} onValueChange={(val) => setHistoryPeriod(val as any)}>
+                  <SelectTrigger className="h-8 text-xs bg-background">
+                    <Calendar className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
+                    <SelectValue placeholder="Período..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Todos los roles</SelectItem>
-                    <SelectItem value="Recolector">Recolectores</SelectItem>
-                    <SelectItem value="Encargado">Encargados</SelectItem>
-                    <SelectItem value="Ingeniero Agronomo">Ingenieros Agrónomos</SelectItem>
-                    <SelectItem value="Productor">Productores</SelectItem>
-                    <SelectItem value="Personal">Personal General</SelectItem>
+                    <SelectItem value="this-week">Esta Semana</SelectItem>
+                    <SelectItem value="last-week">Semana Anterior</SelectItem>
+                    <SelectItem value="this-month">Este Mes</SelectItem>
+                    <SelectItem value="last-month">Mes Anterior</SelectItem>
+                    <SelectItem value="all">Todo el Historial</SelectItem>
+                    <SelectItem value="custom">Rango Personalizado...</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              {/* Tarjetas de Métricas del Período Filtrado */}
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-500/20">
-                  <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Colaboradores</p>
-                  <p className="text-sm sm:text-base font-bold text-emerald-800 dark:text-emerald-300">
-                    {historyMetrics.uniqueCollaborators}
-                  </p>
-                </div>
-                <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-500/20">
-                  <p className="text-[10px] text-blue-700 dark:text-blue-400 font-medium">Jornadas Totales</p>
-                  <p className="text-sm sm:text-base font-bold text-blue-800 dark:text-blue-300">
-                    {historyMetrics.totalLogs}
-                  </p>
-                </div>
-                <div className="p-2 sm:p-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-500/20">
-                  <p className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">Horas Acumuladas</p>
-                  <p className="text-sm sm:text-base font-bold text-amber-800 dark:text-amber-300">
-                    {historyMetrics.totalHours} hs
-                  </p>
-                </div>
+              {/* Selector de Rol */}
+              <div className="sm:col-span-3">
+                <Select value={historyRoleFilter} onValueChange={setHistoryRoleFilter}>
+                  <SelectTrigger className="h-8 text-xs bg-background">
+                    <Users className="h-3.5 w-3.5 mr-1.5 text-muted-foreground shrink-0" />
+                    <SelectValue placeholder="Filtrar por rol..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos los roles</SelectItem>
+                    {availableRoles.map(role => (
+                      <SelectItem key={role} value={role}>{role}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Buscador */}
+              <div className="sm:col-span-5 relative">
+                <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar colaborador o DNI..."
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  className="h-8 pl-8 text-xs bg-background"
+                />
               </div>
             </div>
+
+            {/* Selector de Rango Personalizado condicional */}
+            {historyPeriod === 'custom' && (
+              <div className="flex flex-wrap items-center gap-3 p-2.5 mt-2 rounded-xl bg-muted/40 border text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground font-medium">Desde:</span>
+                  <input
+                    type="date"
+                    value={customStartDate}
+                    onChange={(e) => setCustomStartDate(e.target.value)}
+                    className="h-7 px-2 rounded-lg border bg-background text-xs"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground font-medium">Hasta:</span>
+                  <input
+                    type="date"
+                    value={customEndDate}
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    className="h-7 px-2 rounded-lg border bg-background text-xs"
+                  />
+                </div>
+              </div>
+            )}
           </CardHeader>
 
-          <CardContent className="p-3 sm:p-6 pt-2">
+          <CardContent className="p-0 sm:p-0">
             {filteredHistoryLogs.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground text-xs">
-                <FileSpreadsheet className="h-10 w-10 mx-auto mb-2 text-muted-foreground/40" />
-                <p className="font-semibold text-sm">No se encontraron asistencias en este período.</p>
-                <p className="mt-1">Intenta seleccionar otro rango de fechas o limpiar los filtros.</p>
+              <div className="py-12 text-center text-muted-foreground text-xs px-4">
+                <FileSpreadsheet className="h-10 w-10 mx-auto mb-2 text-muted-foreground/30" />
+                <p className="font-semibold text-sm text-foreground/80">No se encontraron registros de asistencia</p>
+                <p className="mt-1">Probá cambiando el período, seleccionando otro rol o limpiando la búsqueda.</p>
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {filteredHistoryLogs.map((log) => {
-                  const isPresent = log.status === 'in_progress';
-                  const checkInDate = log.checkIn ? new Date(log.checkIn) : null;
-                  const checkOutDate = log.checkOut ? new Date(log.checkOut) : null;
-                  const checkInTime = checkInDate ? format(checkInDate, 'HH:mm') : '--:--';
-                  const checkOutTime = checkOutDate ? format(checkOutDate, 'HH:mm') : null;
-                  const hours = (log as any).hoursWorked ?? log.totalHoursWorked ?? 0;
+              <>
+                {/* 1. VISTA TABLA PARA ESCRITORIO (PC / TABLET: hidden md:block) */}
+                <div className="hidden md:block overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="text-xs font-semibold w-[280px]">Colaborador</TableHead>
+                        <TableHead className="text-xs font-semibold">Fecha</TableHead>
+                        <TableHead className="text-xs font-semibold">Ingreso</TableHead>
+                        <TableHead className="text-xs font-semibold">Egreso</TableHead>
+                        <TableHead className="text-xs font-semibold text-right">Horas</TableHead>
+                        <TableHead className="text-xs font-semibold text-center">Estado</TableHead>
+                        {isProductor && <TableHead className="text-xs font-semibold text-right w-[60px]"></TableHead>}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredHistoryLogs.map((log) => {
+                        const isPresent = log.status === 'in_progress';
+                        const checkInDate = log.checkIn ? new Date(log.checkIn) : null;
+                        const checkOutDate = log.checkOut ? new Date(log.checkOut) : null;
+                        const checkInTime = checkInDate ? format(checkInDate, 'HH:mm') : '--:--';
+                        const checkOutTime = checkOutDate ? format(checkOutDate, 'HH:mm') : null;
+                        let hours = log.totalHoursWorked ?? (log as any).hoursWorked;
+                        if (typeof hours !== 'number' || isNaN(hours)) {
+                          if (checkInDate && checkOutDate) {
+                            const diff = checkOutDate.getTime() - checkInDate.getTime();
+                            hours = diff > 0 ? Math.round((diff / (1000 * 60 * 60)) * 10) / 10 : 0;
+                          } else {
+                            hours = 0;
+                          }
+                        }
+                        const role = (log as any).personnelRole || log.role || 'Personal';
 
-                  return (
-                    <div
-                      key={log.id}
-                      className="p-3 sm:p-3.5 rounded-2xl border bg-card hover:bg-muted/20 transition-all shadow-xs flex flex-col gap-2.5 text-xs"
-                    >
-                      {/* Cabecera */}
-                      <div className="flex items-center justify-between gap-2">
+                        return (
+                          <TableRow key={log.id} className="hover:bg-muted/30 transition-colors">
+                            <TableCell className="py-2.5">
+                              <div className="flex items-center gap-2.5">
+                                <Avatar className="h-8 w-8 border border-border shrink-0">
+                                  <AvatarImage src={getRoleAvatar(role as any)} />
+                                  <AvatarFallback className="font-bold text-[11px] bg-primary/10 text-primary">
+                                    {log.personnelName.charAt(0)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-xs text-foreground truncate">{log.personnelName}</p>
+                                  <p className="text-[11px] text-muted-foreground truncate">
+                                    {role} {log.dni ? `• DNI ${log.dni}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+
+                            <TableCell className="py-2.5 text-xs text-muted-foreground whitespace-nowrap font-medium">
+                              {log.date}
+                            </TableCell>
+
+                            <TableCell className="py-2.5 text-xs font-mono whitespace-nowrap">
+                              <span className="text-foreground font-semibold">{checkInTime} hs</span>
+                            </TableCell>
+
+                            <TableCell className="py-2.5 text-xs font-mono whitespace-nowrap">
+                              {checkOutTime ? (
+                                <span className="text-foreground font-semibold">{checkOutTime} hs</span>
+                              ) : (
+                                <span className="text-emerald-600 font-sans font-medium">En finca</span>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="py-2.5 text-xs font-mono font-bold text-right whitespace-nowrap">
+                              {isPresent ? (
+                                <span className="text-muted-foreground font-normal">--</span>
+                              ) : (
+                                <span>{hours} hs</span>
+                              )}
+                            </TableCell>
+
+                            <TableCell className="py-2.5 text-center whitespace-nowrap">
+                              {isPresent ? (
+                                <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] px-2 py-0.5 font-medium border-none shadow-none">
+                                  🟢 Presente
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="border-border text-muted-foreground text-[10px] px-2 py-0.5 font-medium bg-muted/30">
+                                  ✓ Completado
+                                </Badge>
+                              )}
+                            </TableCell>
+
+                            {isProductor && (
+                              <TableCell className="py-2.5 text-right">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setDeleteTargetLog(log)}
+                                  className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                                  title="Eliminar registro"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                {/* 2. VISTA MÓVIL OPTIMIZADA: Filas limpias de 1 toque (block md:hidden) */}
+                <div className="block md:hidden divide-y divide-border/60">
+                  {filteredHistoryLogs.map((log) => {
+                    const isPresent = log.status === 'in_progress';
+                    const checkInDate = log.checkIn ? new Date(log.checkIn) : null;
+                    const checkOutDate = log.checkOut ? new Date(log.checkOut) : null;
+                    const checkInTime = checkInDate ? format(checkInDate, 'HH:mm') : '--:--';
+                    const checkOutTime = checkOutDate ? format(checkOutDate, 'HH:mm') : null;
+                    let hours = log.totalHoursWorked ?? (log as any).hoursWorked;
+                    if (typeof hours !== 'number' || isNaN(hours)) {
+                      if (checkInDate && checkOutDate) {
+                        const diff = checkOutDate.getTime() - checkInDate.getTime();
+                        hours = diff > 0 ? Math.round((diff / (1000 * 60 * 60)) * 10) / 10 : 0;
+                      } else {
+                        hours = 0;
+                      }
+                    }
+                    const role = (log as any).personnelRole || log.role || 'Personal';
+
+                    return (
+                      <div
+                        key={log.id}
+                        className="p-3 hover:bg-muted/20 transition-colors flex items-center justify-between gap-3 text-xs"
+                      >
+                        {/* Colaborador + Rol + Fecha */}
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Avatar className="h-10 w-10 border border-border shrink-0">
-                            <AvatarImage src={getRoleAvatar(((log as any).personnelRole || log.role || 'Personal') as any)} />
+                          <Avatar className="h-9 w-9 border border-border shrink-0">
+                            <AvatarImage src={getRoleAvatar(role as any)} />
                             <AvatarFallback className="font-bold text-xs bg-primary/10 text-primary">
                               {log.personnelName.charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <h4 className="font-bold text-sm text-foreground truncate">{log.personnelName}</h4>
-                            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground truncate">
-                              <span>{(log as any).personnelRole || log.role || 'Personal'}</span>
-                              {log.dni && <span>• DNI: {log.dni}</span>}
-                              <span>• {log.date}</span>
-                            </div>
+                            <h4 className="font-bold text-xs text-foreground truncate">{log.personnelName}</h4>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {role} • <span className="text-foreground/70">{log.date}</span>
+                            </p>
                           </div>
                         </div>
 
-                        {/* Estado y eliminar */}
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        {/* Horario + Badge Horas + Botón Borrar */}
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right">
+                            <div className="text-[11px] font-mono font-semibold text-foreground">
+                              {checkInTime} → {checkOutTime ? checkOutTime : 'Finca'}
+                            </div>
+                            <div className="text-[10px] text-muted-foreground">
+                              {isPresent ? (
+                                <span className="text-emerald-600 font-semibold">En curso</span>
+                              ) : (
+                                <span className="font-semibold text-foreground/80">{hours} hs</span>
+                              )}
+                            </div>
+                          </div>
+
                           {isPresent ? (
-                            <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 font-medium">
-                              🟢 Presente
-                            </Badge>
+                            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" title="Presente" />
                           ) : (
-                            <Badge variant="outline" className="border-blue-400 text-blue-700 bg-blue-50 dark:bg-blue-950/40 text-[10px] px-2 py-0.5 font-medium">
-                              ✓ {hours} hs
+                            <Badge variant="outline" className="px-1.5 py-0.5 text-[10px] font-semibold border-border bg-muted/30">
+                              {hours}h
                             </Badge>
                           )}
 
@@ -952,54 +1087,18 @@ export default function AttendancePage() {
                               variant="ghost"
                               size="icon"
                               onClick={() => setDeleteTargetLog(log)}
-                              className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
-                              title="Eliminar registro de asistencia"
+                              className="h-7 w-7 text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg shrink-0"
+                              title="Eliminar"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
                         </div>
                       </div>
-
-                      {/* Horarios */}
-                      <div className="p-2 sm:p-2.5 rounded-xl bg-muted/40 border border-border/40 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 font-mono text-xs">
-                          <div className="flex items-center gap-1 text-foreground font-semibold">
-                            <LogIn className="h-3.5 w-3.5 text-emerald-600" />
-                            <span>{checkInTime} hs</span>
-                          </div>
-                          <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                          <div className="flex items-center gap-1 font-semibold">
-                            <LogOut className="h-3.5 w-3.5 text-blue-600" />
-                            <span className={isPresent ? 'text-emerald-600 font-sans text-xs' : 'text-foreground'}>
-                              {checkOutTime ? `${checkOutTime} hs` : 'En finca'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-right text-[11px] text-muted-foreground">
-                          {isPresent ? (
-                            <span className="text-emerald-600 font-semibold">En curso</span>
-                          ) : (
-                            <span>Jornada: <strong className="text-foreground font-mono">{hours} hs</strong></span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Pie */}
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-                        <span className="flex items-center gap-1">
-                          <ScanLine className="h-3 w-3 text-muted-foreground/70" />
-                          {log.method === 'scan_gate' ? 'Escáner QR Asistencia' : 'Manual'}
-                        </span>
-                        {log.registeredBy?.name && (
-                          <span className="text-[10px]">Por: {log.registeredBy.name}</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
