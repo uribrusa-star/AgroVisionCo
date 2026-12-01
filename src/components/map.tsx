@@ -4,12 +4,14 @@ import React, { useContext, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { GoogleMap, useJsApiLoader, Polygon, Marker, InfoWindow, Circle, OverlayView } from '@react-google-maps/api';
 import { AppDataContext } from '@/context/app-data-context';
-import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar, CheckCircle2, MapPin, ArrowUpRight } from 'lucide-react';
+import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar, CheckCircle2, MapPin, ArrowUpRight, Clock } from 'lucide-react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
+import { getSanitaryStatus, type SanitaryStatus } from '@/lib/types';
+import { SanitaryStatusControl } from '@/components/sanitary-status-control';
 import {
   computeMapLotAnalytics,
   extractGeoJsonLotId,
@@ -195,8 +197,9 @@ const MapComponent = ({
     }
   };
 
-  const getHotspotColor = (type: string, resolved?: boolean) => {
-    if (resolved) return '#FFFFFF';
+  const getHotspotColor = (type: string, status: SanitaryStatus) => {
+    if (status === 'resolved') return '#FFFFFF';
+    if (status === 'monitoring') return '#F59E0B';
     if (type.includes('Plaga')) return '#EF4444';
     if (type.includes('Enfermedad')) return '#F97316';
     if (type.includes('Deficiencia')) return '#EAB308';
@@ -238,23 +241,27 @@ const MapComponent = ({
     return (agronomistLogs || [])
       .filter((log) => {
         if (log.type !== 'Sanidad' || !log.latitude || !log.longitude) return false;
-        if (onlyActiveHotspots && log.resolved) return false;
+        const status = getSanitaryStatus(log);
+        if (onlyActiveHotspots && status === 'resolved') return false;
         return true;
       })
       .map((log, index) => {
-        const color = getHotspotColor(log.product || '', log.resolved);
+        const status = getSanitaryStatus(log);
+        const color = getHotspotColor(log.product || '', status);
+        const isResolved = status === 'resolved';
+        const isMonitoring = status === 'monitoring';
         return (
           <Circle
             key={`hotspot-${log.id || index}`}
             center={{ lat: log.latitude!, lng: log.longitude! }}
-            radius={log.resolved ? 4 : 4.8}
+            radius={isResolved ? 4 : isMonitoring ? 4.5 : 4.8}
             options={{
               fillColor: color,
-              fillOpacity: log.resolved ? 0.88 : 0.78,
-              strokeColor: log.resolved ? '#10B981' : '#FFFFFF',
+              fillOpacity: isResolved ? 0.88 : isMonitoring ? 0.85 : 0.78,
+              strokeColor: isResolved ? '#10B981' : '#FFFFFF',
               strokeOpacity: 1,
-              strokeWeight: log.resolved ? 2.2 : 1.75,
-              zIndex: log.resolved ? 5 : 9,
+              strokeWeight: isResolved ? 2.2 : 1.75,
+              zIndex: isResolved ? 5 : isMonitoring ? 7 : 9,
             }}
             onClick={() => setActiveInfoWindow(`hotspot-${log.id || index}`)}
           />
@@ -315,38 +322,49 @@ const MapComponent = ({
     if (!log || !log.latitude || !log.longitude) return null;
 
     const legacyBatchId = (log as any).batchId as string | undefined;
+    const status = getSanitaryStatus(log);
+    const isResolved = status === 'resolved';
+    const isMonitoring = status === 'monitoring';
 
     return (
       <InfoWindow
         position={{ lat: log.latitude, lng: log.longitude }}
         onCloseClick={() => setActiveInfoWindow(null)}
       >
-        <div className="p-1.5 min-w-[215px] max-w-[255px] text-stone-900">
+        <div className="p-1.5 min-w-[215px] max-w-[260px] text-stone-900">
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-stone-200">
             <div className="flex items-center gap-1.5 min-w-0">
               <div
                 className={`p-1 rounded-md shrink-0 ${
-                  log.resolved ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                  isResolved
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : isMonitoring
+                      ? 'bg-amber-50 text-amber-700'
+                      : 'bg-red-50 text-red-600'
                 }`}
               >
-                {log.resolved ? (
+                {isResolved ? (
                   <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : isMonitoring ? (
+                  <Clock className="h-3.5 w-3.5" />
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5" />
                 )}
               </div>
               <h4 className="font-bold text-xs text-[#0D2618] truncate">
-                {log.resolved ? 'Foco Resuelto' : 'Foco Sanitario Activo'}
+                {isResolved ? 'Foco Solucionado' : isMonitoring ? 'En Evaluación' : 'Foco Sanitario Activo'}
               </h4>
             </div>
             <span
               className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full border shrink-0 ${
-                log.resolved
+                isResolved
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-red-50 text-red-700 border-red-200'
+                  : isMonitoring
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
               }`}
             >
-              {log.resolved ? 'Resuelto' : 'Activo'}
+              {isResolved ? 'Solucionado' : isMonitoring ? 'Evaluando' : 'Activo'}
             </span>
           </div>
 
@@ -377,6 +395,12 @@ const MapComponent = ({
               <p className="text-[11px] text-stone-600 bg-stone-50 border border-stone-200/70 p-2 rounded-lg leading-snug">
                 {log.notes}
               </p>
+            )}
+            {log.resolutionNotes && (
+              <div className="bg-emerald-50/70 border border-emerald-200/80 p-2 rounded-lg">
+                <p className="text-[9px] uppercase tracking-wider text-emerald-800 font-semibold">Seguimiento</p>
+                <p className="text-[11px] text-emerald-950 leading-snug mt-0.5">{log.resolutionNotes}</p>
+              </div>
             )}
           </div>
         </div>
@@ -453,12 +477,15 @@ const MapComponent = ({
           )}
 
           {!onlyActiveHotspots && (
-            <div className="flex items-center gap-3 pt-1.5 mt-1.5 border-t border-stone-200/80 dark:border-stone-700/80 text-[10px] text-stone-600 dark:text-stone-300 font-medium">
+            <div className="flex items-center gap-2.5 flex-wrap pt-1.5 mt-1.5 border-t border-stone-200/80 dark:border-stone-700/80 text-[10px] text-stone-600 dark:text-stone-300 font-medium">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-orange-500 border border-white shadow-2xs" /> Foco activo
+                <span className="h-2.5 w-2.5 rounded-full bg-orange-500 border border-white shadow-2xs" /> Activo
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-white border-2 border-emerald-500" /> Foco resuelto
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 border border-white shadow-2xs" /> En evaluación
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-white border-2 border-emerald-500" /> Solucionado
               </span>
             </div>
           )}
@@ -626,178 +653,213 @@ const MapComponent = ({
                   </span>
                 </h4>
                 <div className="space-y-1.5">
-                  {sanityToDisplay.map((log, idx) => (
-                    <Dialog key={log.id || idx}>
-                      <DialogTrigger asChild>
-                        <div
-                          className={`p-2 rounded-lg cursor-pointer transition-colors pointer-events-auto border ${
-                            log.resolved
-                              ? 'bg-stone-50/90 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700 hover:bg-stone-100/80 dark:hover:bg-stone-800'
-                              : 'bg-red-50/75 dark:bg-red-950/35 border-red-200/80 dark:border-red-900/60 hover:bg-red-100/60 dark:hover:bg-red-950/50'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-1.5">
-                            <p
-                              className={`text-[10px] sm:text-xs font-semibold truncate ${
-                                log.resolved
-                                  ? 'text-stone-800 dark:text-stone-200'
-                                  : 'text-red-900 dark:text-red-300'
-                              }`}
-                            >
-                              {log.product || 'Observación'}
-                            </p>
-                            {log.resolved && (
-                              <span className="text-[8.5px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.2 rounded-full shrink-0">
-                                Resuelto
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex justify-between items-center mt-0.5 gap-1">
-                            <p className="text-[8.5px] sm:text-[10px] text-stone-600 dark:text-stone-400 line-clamp-1 flex-1" title={log.notes}>
-                              {log.notes}
-                            </p>
-                            <p className="text-[8.5px] sm:text-[10px] text-stone-500 dark:text-stone-400 font-mono tabular-nums shrink-0">
-                              {format(new Date(log.date), 'dd/MM')}
-                            </p>
-                          </div>
-                        </div>
-                      </DialogTrigger>
-                      <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000] flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
-                        {/* Cabecera formal AgTech B2B (fija arriba) */}
-                        <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 shrink-0">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
-                              {log.resolved ? (
-                                <CheckCircle2 className="h-4 w-4" />
-                              ) : (
-                                <AlertTriangle className="h-4 w-4" />
+                  {sanityToDisplay.map((log, idx) => {
+                    const status = getSanitaryStatus(log);
+                    const isResolved = status === 'resolved';
+                    const isMonitoring = status === 'monitoring';
+
+                    return (
+                      <Dialog key={log.id || idx}>
+                        <DialogTrigger asChild>
+                          <div
+                            className={`p-2 rounded-lg cursor-pointer transition-colors pointer-events-auto border ${
+                              isResolved
+                                ? 'bg-stone-50/90 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700 hover:bg-stone-100/80 dark:hover:bg-stone-800'
+                                : isMonitoring
+                                  ? 'bg-amber-50/80 dark:bg-amber-950/35 border-amber-200/90 dark:border-amber-800/70 hover:bg-amber-100/60 dark:hover:bg-amber-950/50'
+                                  : 'bg-red-50/75 dark:bg-red-950/35 border-red-200/80 dark:border-red-900/60 hover:bg-red-100/60 dark:hover:bg-red-950/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <p
+                                className={`text-[10px] sm:text-xs font-semibold truncate ${
+                                  isResolved
+                                    ? 'text-stone-800 dark:text-stone-200'
+                                    : isMonitoring
+                                      ? 'text-amber-900 dark:text-amber-300'
+                                      : 'text-red-900 dark:text-red-300'
+                                }`}
+                              >
+                                {log.product || 'Observación'}
+                              </p>
+                              {isResolved && (
+                                <span className="text-[8.5px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.2 rounded-full shrink-0">
+                                  Solucionado
+                                </span>
+                              )}
+                              {isMonitoring && (
+                                <span className="text-[8.5px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 px-1.5 py-0.2 rounded-full shrink-0">
+                                  Evaluando
+                                </span>
                               )}
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
-                                  {log.resolved ? 'Foco Sanitario Resuelto' : 'Alerta Sanitaria Activa'}
-                                </DialogTitle>
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                                    log.resolved
-                                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
-                                      : 'bg-red-500/20 text-red-200 border-red-400/40'
-                                  }`}
-                                >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${log.resolved ? 'bg-emerald-400' : 'bg-red-400'}`} />
-                                  {log.resolved ? 'Resuelto' : 'Activo'}
-                                </span>
-                              </div>
-                              <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate">
-                                Lote {lot.label} • {lot.variety}
-                              </DialogDescription>
-                            </div>
-                          </div>
-                        </DialogHeader>
-
-                        {/* Cuerpo estructurado con scroll interno limpio */}
-                        <div className="p-4 sm:p-5 space-y-3 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
-                          {/* Diagnóstico + Fecha + Seguimiento en fila superior compacta */}
-                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                            <div className="sm:col-span-6 p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                Observación Detectada
-                              </p>
-                              <p className="text-sm font-bold text-foreground mt-1 leading-snug">
-                                {log.product || 'Observación sanitaria'}
-                              </p>
-                            </div>
-
-                            <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                Registro
-                              </p>
-                              <p className="text-xs font-mono tabular-nums font-semibold text-foreground mt-1">
-                                {format(new Date(log.date), 'dd/MM/yyyy')}
-                              </p>
-                              <p className="text-[10px] font-mono tabular-nums text-stone-500 mt-0.5">
-                                {format(new Date(log.date), 'HH:mm')} hs
-                              </p>
-                            </div>
-
-                            <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                Seguimiento
-                              </p>
-                              <div className="mt-1">
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
-                                    log.resolved
-                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                      : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
-                                  }`}
-                                >
-                                  <span className={`h-1.5 w-1.5 rounded-full ${log.resolved ? 'bg-emerald-600' : 'bg-red-600'}`} />
-                                  {log.resolved ? 'Controlado' : 'Activo'}
-                                </span>
-                              </div>
-                              {log.resolved && log.resolvedAt && (
-                                <p className="text-[9.5px] font-mono tabular-nums text-stone-500 mt-1">
-                                  {format(new Date(log.resolvedAt), 'dd/MM/yy')}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Notas técnicas */}
-                          {log.notes && (
-                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                Detalle e Incidencia
-                              </p>
-                              <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
+                            <div className="flex justify-between items-center mt-0.5 gap-1">
+                              <p className="text-[8.5px] sm:text-[10px] text-stone-600 dark:text-stone-400 line-clamp-1 flex-1" title={log.notes}>
                                 {log.notes}
                               </p>
-                            </div>
-                          )}
-
-                          {/* Evidencia fotográfica si existe */}
-                          {log.images && log.images.length > 0 && (
-                            <div>
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
-                                Evidencia Fotográfica
+                              <p className="text-[8.5px] sm:text-[10px] text-stone-500 dark:text-stone-400 font-mono tabular-nums shrink-0">
+                                {format(new Date(log.date), 'dd/MM')}
                               </p>
-                              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                {log.images.slice(0, 4).map((img, i) => (
-                                  <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() =>
-                                      setLightboxImage({
-                                        url: img.url,
-                                        title: log.product || `Evidencia — Lote ${lot.label}`,
-                                        date: format(new Date(log.date), 'dd/MM/yyyy HH:mm'),
-                                      })
-                                    }
-                                    className="relative h-20 sm:h-24 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                            </div>
+                          </div>
+                        </DialogTrigger>
+                        <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000] flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+                          {/* Cabecera formal AgTech B2B (fija arriba) */}
+                          <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 shrink-0">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                                {isResolved ? (
+                                  <CheckCircle2 className="h-4 w-4" />
+                                ) : isMonitoring ? (
+                                  <Clock className="h-4 w-4" />
+                                ) : (
+                                  <AlertTriangle className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                                    {isResolved
+                                      ? 'Foco Sanitario Solucionado'
+                                      : isMonitoring
+                                        ? 'Foco Sanitario en Evaluación'
+                                        : 'Alerta Sanitaria Activa'}
+                                  </DialogTitle>
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                      isResolved
+                                        ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                                        : isMonitoring
+                                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                                          : 'bg-red-500/20 text-red-200 border-red-400/40'
+                                    }`}
                                   >
-                                    <img
-                                      src={getOptimizedImageUrl(img.url, { width: 320, quality: 75 })}
-                                      alt={`Evidencia ${i + 1}`}
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                      loading="lazy"
-                                      onError={(e) => {
-                                        const target = e.target as HTMLImageElement;
-                                        if (target.src !== img.url) target.src = img.url;
-                                      }}
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full ${
+                                        isResolved ? 'bg-emerald-400' : isMonitoring ? 'bg-amber-400' : 'bg-red-400'
+                                      }`}
                                     />
-                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-                                      <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-[10px] font-medium px-2 py-0.5 rounded">
-                                        Ampliar
-                                      </span>
-                                    </div>
-                                  </button>
-                                ))}
+                                    {isResolved ? 'Solucionado' : isMonitoring ? 'En evaluación' : 'Activo'}
+                                  </span>
+                                </div>
+                                <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate">
+                                  Lote {lot.label} • {lot.variety}
+                                </DialogDescription>
                               </div>
                             </div>
-                          )}
-                        </div>
+                          </DialogHeader>
+
+                          {/* Cuerpo estructurado con scroll interno limpio */}
+                          <div className="p-4 sm:p-5 space-y-3 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
+                            {/* Diagnóstico + Fecha + Seguimiento en fila superior compacta */}
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                              <div className="sm:col-span-6 p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Observación Detectada
+                                </p>
+                                <p className="text-sm font-bold text-foreground mt-1 leading-snug">
+                                  {log.product || 'Observación sanitaria'}
+                                </p>
+                              </div>
+
+                              <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Registro
+                                </p>
+                                <p className="text-xs font-mono tabular-nums font-semibold text-foreground mt-1">
+                                  {format(new Date(log.date), 'dd/MM/yyyy')}
+                                </p>
+                                <p className="text-[10px] font-mono tabular-nums text-stone-500 mt-0.5">
+                                  {format(new Date(log.date), 'HH:mm')} hs
+                                </p>
+                              </div>
+
+                              <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Seguimiento
+                                </p>
+                                <div className="mt-1">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
+                                      isResolved
+                                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                        : isMonitoring
+                                          ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                          : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full ${
+                                        isResolved ? 'bg-emerald-600' : isMonitoring ? 'bg-amber-500' : 'bg-red-600'
+                                      }`}
+                                    />
+                                    {isResolved ? 'Solucionado' : isMonitoring ? 'Evaluando' : 'Activo'}
+                                  </span>
+                                </div>
+                                {isResolved && log.resolvedAt && (
+                                  <p className="text-[9.5px] font-mono tabular-nums text-stone-500 mt-1">
+                                    {format(new Date(log.resolvedAt), 'dd/MM/yy')}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Notas técnicas */}
+                            {log.notes && (
+                              <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Detalle e Incidencia
+                                </p>
+                                <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
+                                  {log.notes}
+                                </p>
+                              </div>
+                            )}
+
+                            {/* Evidencia fotográfica si existe */}
+                            {log.images && log.images.length > 0 && (
+                              <div>
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+                                  Evidencia Fotográfica
+                                </p>
+                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                  {log.images.slice(0, 4).map((img, i) => (
+                                    <button
+                                      key={i}
+                                      type="button"
+                                      onClick={() =>
+                                        setLightboxImage({
+                                          url: img.url,
+                                          title: log.product || `Evidencia — Lote ${lot.label}`,
+                                          date: format(new Date(log.date), 'dd/MM/yyyy HH:mm'),
+                                        })
+                                      }
+                                      className="relative h-20 sm:h-24 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                                    >
+                                      <img
+                                        src={getOptimizedImageUrl(img.url, { width: 320, quality: 75 })}
+                                        alt={`Evidencia ${i + 1}`}
+                                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                        loading="lazy"
+                                        onError={(e) => {
+                                          const target = e.target as HTMLImageElement;
+                                          if (target.src !== img.url) target.src = img.url;
+                                        }}
+                                      />
+                                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                        <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-[10px] font-medium px-2 py-0.5 rounded">
+                                          Ampliar
+                                        </span>
+                                      </div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Control de estado y seguimiento sanitario (Ingeniero Agrónomo y Productor) */}
+                            <SanitaryStatusControl log={log} />
+                          </div>
 
                         {/* Pie fijo abajo con coordenadas GPS y acceso a Bitácora */}
                         <div className="px-4 sm:px-5 py-3 bg-stone-50/80 dark:bg-stone-900/60 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 shrink-0">
@@ -825,7 +887,8 @@ const MapComponent = ({
                         </div>
                       </DialogContent>
                     </Dialog>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

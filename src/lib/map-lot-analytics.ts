@@ -1,4 +1,5 @@
 import type { AgronomistLog, Batch, Harvest, PhenologyLog, Task } from '@/lib/types';
+import { getSanitaryStatus } from '@/lib/types';
 import { getBatchPhiStatus } from '@/lib/phi-utils';
 
 export type MapLayerMode = 'status' | 'yield' | 'phenology' | 'alerts';
@@ -166,7 +167,7 @@ export function computeMapLotAnalytics(params: {
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     const allSanityLogs = lotAgroLogs.filter((l) => l.type === 'Sanidad');
-    const activeSanityLogs = allSanityLogs.filter((l) => !l.resolved);
+    const activeSanityLogs = allSanityLogs.filter((l) => getSanitaryStatus(l) !== 'resolved');
 
     const lastIrrigOrAppLog = lotAgroLogs.find(
       (l) => l.type === 'Riego' || l.type === 'Fumigación' || l.type === 'Fertilización'
@@ -233,8 +234,10 @@ export function computeMapLotAnalytics(params: {
   const phiBlockedLots = lots.filter((l) => l.phiStatus.isBlocked).length;
   const enabledLots = lots.length - phiBlockedLots;
 
-  // Farm-wide unresolved sanity logs (both lot-bound and general GPS hotspots)
-  const activeSanityCount = agronomistLogs.filter((l) => l.type === 'Sanidad' && !l.resolved).length;
+  // Farm-wide unresolved sanity logs (both active and monitoring)
+  const activeSanityCount = agronomistLogs.filter(
+    (l) => l.type === 'Sanidad' && getSanitaryStatus(l) !== 'resolved'
+  ).length;
 
   // Deduplicated pending tasks linked to at least one lot
   const pendingTaskIds = new Set<string>();

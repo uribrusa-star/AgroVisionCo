@@ -14,6 +14,8 @@ import { MoreHorizontal, Bug, Hand, Leaf, SprayCan, Wind, Thermometer, Trash2, P
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import type { AgronomistLog, AgronomistLogType, ImageWithHint } from '@/lib/types';
+import { getSanitaryStatus } from '@/lib/types';
+import { SanitaryStatusControl } from '@/components/sanitary-status-control';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose, DialogTrigger } from '@/components/ui/dialog';
@@ -251,6 +253,31 @@ export function ApplicationHistory() {
                                     <div className="flex items-center justify-between gap-2 mb-0.5">
                                         <div className="flex items-center gap-2 min-w-0">
                                             <span className="font-semibold text-sm truncate leading-none">{typeInfo.label}</span>
+                                            {log.type === 'Sanidad' && (() => {
+                                                const st = getSanitaryStatus(log);
+                                                return (
+                                                    <span
+                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 leading-none ${
+                                                            st === 'resolved'
+                                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                                                                : st === 'monitoring'
+                                                                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                                                                    : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-900'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                                st === 'resolved'
+                                                                    ? 'bg-emerald-600'
+                                                                    : st === 'monitoring'
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-red-600'
+                                                            }`}
+                                                        />
+                                                        {st === 'resolved' ? 'Solucionado' : st === 'monitoring' ? 'En evaluación' : 'Activo'}
+                                                    </span>
+                                                );
+                                            })()}
                                             <span className="text-xs text-muted-foreground shrink-0 leading-none">{new Date(log.date).toLocaleDateString('es-AR')}</span>
                                             {log.images && log.images.length > 0 && (
                                                 <ImageIcon className="h-3 w-3 text-blue-500 shrink-0 ml-1" />
@@ -682,7 +709,34 @@ export function ApplicationHistory() {
                             <CardContent className="p-4 space-y-4">
                                 <div className="space-y-1">
                                     <p className="text-sm font-medium text-muted-foreground">Tipo de Actividad</p>
-                                    <Badge variant={typeInfo.variant as any}>{typeInfo.label}</Badge>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <Badge variant={typeInfo.variant as any}>{typeInfo.label}</Badge>
+                                        {selectedLog.type === 'Sanidad' && (() => {
+                                            const st = getSanitaryStatus(selectedLog);
+                                            return (
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                                                        st === 'resolved'
+                                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                                            : st === 'monitoring'
+                                                                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                                                : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`h-1.5 w-1.5 rounded-full ${
+                                                            st === 'resolved'
+                                                                ? 'bg-emerald-600'
+                                                                : st === 'monitoring'
+                                                                    ? 'bg-amber-500'
+                                                                    : 'bg-red-600'
+                                                        }`}
+                                                    />
+                                                    {st === 'resolved' ? 'Solucionado' : st === 'monitoring' ? 'En evaluación' : 'Activo'}
+                                                </span>
+                                            );
+                                        })()}
+                                    </div>
                                 </div>
                                 
                                 {(selectedLog.batchIds || selectedLog.batchId) && (
@@ -793,6 +847,13 @@ export function ApplicationHistory() {
                                 )}
                             </CardContent>
                         </Card>
+
+                        {selectedLog.type === 'Sanidad' && (
+                            <SanitaryStatusControl
+                                log={selectedLog}
+                                onUpdated={(updated) => setSelectedLog(updated)}
+                            />
+                        )}
                     </div>
                     <DialogFooter className="flex flex-row justify-between w-full pt-2">
                         {canManage ? (

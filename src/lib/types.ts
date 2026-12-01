@@ -141,6 +141,8 @@ export type ImageWithHint = {
     hint?: string;
 }
 
+export type SanitaryStatus = 'active' | 'monitoring' | 'resolved';
+
 export type AgronomistLog = {
     id: string;
     date: string;
@@ -158,6 +160,16 @@ export type AgronomistLog = {
     phiDays?: number; // Período de carencia en días (PHI)
     resolved?: boolean;
     resolvedAt?: string;
+    sanitaryStatus?: SanitaryStatus;
+    resolutionNotes?: string;
+    statusUpdatedAt?: string;
+    statusUpdatedBy?: string;
+}
+
+export function getSanitaryStatus(log?: Pick<AgronomistLog, 'sanitaryStatus' | 'resolved'> | null): SanitaryStatus {
+    if (!log) return 'active';
+    if (log.sanitaryStatus) return log.sanitaryStatus;
+    return log.resolved ? 'resolved' : 'active';
 }
 
 export type PhenologyLog = {

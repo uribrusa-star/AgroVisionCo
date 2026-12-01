@@ -5,6 +5,7 @@ import React, { useContext, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { getProtocolForSanitaryLog, TreatmentProtocol } from '@/lib/treatment-protocols';
+import { getSanitaryStatus } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, Beaker, ClipboardCheck, Clock, FlaskConical, Info, Stethoscope, CheckCircle2 } from 'lucide-react';
 import { format, isAfter, subDays } from 'date-fns';
@@ -24,7 +25,7 @@ export function RecommendedActionsPanel() {
         // Filter recent sanitary logs that are not resolved
         const recentSanitaryLogs = agronomistLogs.filter(log => 
             log.type === 'Sanidad' && 
-            !log.resolved &&
+            getSanitaryStatus(log) !== 'resolved' &&
             isAfter(new Date(log.date), thirtyDaysAgo)
         );
 
@@ -55,10 +56,13 @@ export function RecommendedActionsPanel() {
         const log = agronomistLogs.find(l => l.id === logId);
         if (log && editAgronomistLog) {
             try {
+                const nowIso = new Date().toISOString();
                 await editAgronomistLog({
                     ...log,
+                    sanitaryStatus: 'resolved',
                     resolved: true,
-                    resolvedAt: new Date().toISOString()
+                    resolvedAt: nowIso,
+                    statusUpdatedAt: nowIso,
                 });
                 toast({
                     title: "Protocolo Aplicado",
