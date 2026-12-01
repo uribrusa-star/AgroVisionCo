@@ -660,15 +660,15 @@ const MapComponent = ({
                           </div>
                         </div>
                       </DialogTrigger>
-                      <DialogContent className="w-[95vw] sm:max-w-md p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000]">
-                        {/* Cabecera formal AgTech B2B */}
-                        <DialogHeader className="p-4 sm:p-5 pb-3.5 pr-12 bg-[#0D2618] text-white space-y-0">
+                      <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000] flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+                        {/* Cabecera formal AgTech B2B (fija arriba) */}
+                        <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 shrink-0">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
                               {log.resolved ? (
-                                <CheckCircle2 className="h-4.5 w-4.5" />
+                                <CheckCircle2 className="h-4 w-4" />
                               ) : (
-                                <AlertTriangle className="h-4.5 w-4.5" />
+                                <AlertTriangle className="h-4 w-4" />
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -694,51 +694,50 @@ const MapComponent = ({
                           </div>
                         </DialogHeader>
 
-                        {/* Cuerpo estructurado */}
-                        <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-stone-950">
-                          {/* Diagnóstico / Problema */}
-                          <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
-                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                              Observación Detectada
-                            </p>
-                            <p className="text-sm sm:text-base font-bold text-foreground mt-1 leading-snug">
-                              {log.product || 'Observación sanitaria'}
-                            </p>
-                          </div>
-
-                          {/* Metadatos en grilla limpia */}
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                        {/* Cuerpo estructurado con scroll interno limpio */}
+                        <div className="p-4 sm:p-5 space-y-3 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
+                          {/* Diagnóstico + Fecha + Seguimiento en fila superior compacta */}
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                            <div className="sm:col-span-6 p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                Fecha de Registro
+                                Observación Detectada
                               </p>
-                              <p className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-foreground mt-1">
+                              <p className="text-sm font-bold text-foreground mt-1 leading-snug">
+                                {log.product || 'Observación sanitaria'}
+                              </p>
+                            </div>
+
+                            <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Registro
+                              </p>
+                              <p className="text-xs font-mono tabular-nums font-semibold text-foreground mt-1">
                                 {format(new Date(log.date), 'dd/MM/yyyy')}
                               </p>
-                              <p className="text-[10.5px] font-mono tabular-nums text-stone-500 mt-0.5">
+                              <p className="text-[10px] font-mono tabular-nums text-stone-500 mt-0.5">
                                 {format(new Date(log.date), 'HH:mm')} hs
                               </p>
                             </div>
 
-                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                            <div className="sm:col-span-3 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                 Seguimiento
                               </p>
                               <div className="mt-1">
                                 <span
-                                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${
                                     log.resolved
                                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
                                       : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
                                   }`}
                                 >
                                   <span className={`h-1.5 w-1.5 rounded-full ${log.resolved ? 'bg-emerald-600' : 'bg-red-600'}`} />
-                                  {log.resolved ? 'Controlado' : 'En seguimiento'}
+                                  {log.resolved ? 'Controlado' : 'Activo'}
                                 </span>
                               </div>
                               {log.resolved && log.resolvedAt && (
-                                <p className="text-[10px] font-mono tabular-nums text-stone-500 mt-1">
-                                  Cierre: {format(new Date(log.resolvedAt), 'dd/MM/yyyy')}
+                                <p className="text-[9.5px] font-mono tabular-nums text-stone-500 mt-1">
+                                  {format(new Date(log.resolvedAt), 'dd/MM/yy')}
                                 </p>
                               )}
                             </div>
@@ -746,11 +745,11 @@ const MapComponent = ({
 
                           {/* Notas técnicas */}
                           {log.notes && (
-                            <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                 Detalle e Incidencia
                               </p>
-                              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
+                              <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
                                 {log.notes}
                               </p>
                             </div>
@@ -762,14 +761,14 @@ const MapComponent = ({
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
                                 Evidencia Fotográfica
                               </p>
-                              <div className="grid grid-cols-3 gap-2">
-                                {log.images.slice(0, 3).map((img, i) => (
+                              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                {log.images.slice(0, 4).map((img, i) => (
                                   <a
                                     key={i}
                                     href={img.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="aspect-square rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block hover:opacity-90 transition-opacity"
+                                    className="h-20 sm:h-24 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block hover:opacity-90 transition-opacity"
                                   >
                                     <img src={img.url} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
                                   </a>
@@ -777,31 +776,31 @@ const MapComponent = ({
                               </div>
                             </div>
                           )}
+                        </div>
 
-                          {/* Pie con coordenadas GPS y acceso a Bitácora */}
-                          <div className="pt-2.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
-                            {log.latitude && log.longitude ? (
-                              <a
-                                href={`https://www.google.com/maps/search/?api=1&query=${log.latitude},${log.longitude}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-stone-500 hover:text-foreground transition-colors truncate"
-                              >
-                                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                                <span>{log.latitude.toFixed(5)}, {log.longitude.toFixed(5)}</span>
-                              </a>
-                            ) : (
-                              <span className="text-[11px] text-stone-400">Sin coordenadas GPS</span>
-                            )}
-
-                            <Link
-                              href="/engineer-log"
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white transition-colors shrink-0"
+                        {/* Pie fijo abajo con coordenadas GPS y acceso a Bitácora */}
+                        <div className="px-4 sm:px-5 py-3 bg-stone-50/80 dark:bg-stone-900/60 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 shrink-0">
+                          {log.latitude && log.longitude ? (
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${log.latitude},${log.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-stone-500 hover:text-foreground transition-colors truncate"
                             >
-                              <span>Ir a Bitácora</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" />
-                            </Link>
-                          </div>
+                              <MapPin className="h-3.5 w-3.5 shrink-0" />
+                              <span>{log.latitude.toFixed(5)}, {log.longitude.toFixed(5)}</span>
+                            </a>
+                          ) : (
+                            <span className="text-[11px] text-stone-400">Sin coordenadas GPS</span>
+                          )}
+
+                          <Link
+                            href="/engineer-log"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white transition-colors shrink-0"
+                          >
+                            <span>Ir a Bitácora</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
                         </div>
                       </DialogContent>
                     </Dialog>
