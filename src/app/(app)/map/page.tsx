@@ -1,11 +1,13 @@
 
 'use client';
-import React, { useContext, useMemo, useState, useTransition, useEffect } from "react";
+import React, { useContext, useMemo, useState, useTransition, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, BrainCircuit, Map as MapIcon, Sparkles, Milestone, Save } from 'lucide-react';
+import { AlertCircle, BrainCircuit, Map as MapIcon, Sparkles, Milestone, Save, Layers, Crosshair } from 'lucide-react';
+import { format, isToday, isYesterday } from "date-fns";
+import { es } from "date-fns/locale";
 
 import { PageHeader } from "@/components/page-header";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
@@ -13,6 +15,8 @@ import { AppDataContext } from "@/context/app-data-context";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { generateWeatherAlerts } from "@/ai/flows/generate-weather-alerts";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +24,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { AgronomistLog } from "@/lib/types";
+import { computeMapLotAnalytics, type MapLayerMode } from "@/lib/map-lot-analytics";
 
 const MapComponent = dynamic(() => import('@/components/map'), { ssr: false });
 
@@ -255,8 +260,27 @@ const AIAlertsPanel = ({
 }
 
 
+const LAYER_OPTIONS: { id: MapLayerMode; label: string }[] = [
+    { id: 'status', label: 'Estado Operativo' },
+    { id: 'yield', label: 'Rendimiento (kg/ha)' },
+    { id: 'phenology', label: 'Fenología' },
+    { id: 'alerts', label: 'Sanidad y Tareas' },
+];
+
+const formatHarvestDateLabel = (dateStr: string) => {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '—';
+    if (isToday(d)) return 'Hoy';
+    if (isYesterday(d)) return 'Ayer';
+    return format(d, 'dd/MM/yyyy', { locale: es });
+};
+
 export default function MapPage() {
-    const { establishmentData } = useContext(AppDataContext);
+    const { establishmentData, batches, harvests, agronomistLogs, phenologyLogs, tasks } = useContext(AppDataContext);
+    const [layerMode, setLayerMode] = useState<MapLayerMode>('status');
+    const [onlyActiveHotspots, setOnlyActiveHotspots] = useState<boolean>(true);
+    const [selectedLotId, setSelectedLotId] = useState<string | null>(null);
+    const mapCardRef = useRef<HTMLDivElement>(null);
 
     const parsedGeoJson = useMemo(() => {
         try {
@@ -265,6 +289,19 @@ export default function MapPage() {
             return null;
         }
     }, [establishmentData?.geoJsonData]);
+
+    const { lots, summary } = useMemo(
+        () =>
+            computeMapLotAnalytics({
+                geoJsonData: parsedGeoJson,
+                batches: batches || [],
+                harvests: harvests || [],
+                agronomistLogs: agronomistLogs || [],
+                phenologyLogs: phenologyLogs || [],
+                tasks: tasks || [],
+            }),
+        [parsedGeoJson, batches, harvests, agronomistLogs, phenologyLogs, tasks]
+    );
 
     const mapCenter = useMemo(() => {
         if (establishmentData?.location?.coordinates) {
@@ -317,33 +354,348 @@ export default function MapPage() {
         setWindyCoords({ lat: -31.953363, lng: -60.9346299 });
     };
 
+    const handleSelectLotFromTable = (lotId: string) => {
+        const nextId = selectedLotId === lotId ? null : lotId;
+        setSelectedLotId(nextId);
+        if (nextId && mapCardRef.current) {
+            mapCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    };
 
     return (
         <>
             <PageHeader
                 title="Mapa del Establecimiento"
-                description="Visualice la finca, sus lotes y genere alertas climáticas con IA."
+                description="Inteligencia geoespacial de lotes, rendimiento, sanidad, fenología y clima."
             />
-            <div className="flex flex-col w-full gap-6 mt-6 items-stretch">
-                <Card className="w-full">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <MapIcon className="h-6 w-6 text-primary" />
-                            Mapa Interactivo de Lotes
-                        </CardTitle>
-                        <CardDescription>
-                            Haga clic en un lote para ver un resumen de sus datos.
-                        </CardDescription>
+
+            <div className="flex flex-col w-full gap-5 mt-3 items-stretch">
+                {/* 1. Franja de KPIs Operativos de la Finca */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            Lotes Habilitados
+                        </p>
+                        <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+                            {summary.enabledLots} <span className="text-sm font-normal text-muted-foreground">/ {summary.totalLots}</span>
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                            {summary.phiBlockedLots > 0
+                                ? `${summary.phiBlockedLots} en carencia PHI`
+                                : 'Todos habilitados para cosecha'}
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            Focos Activos
+                        </p>
+                        <p className={`text-xl sm:text-2xl font-bold font-mono tabular-nums mt-1 ${summary.activeSanityCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-foreground'}`}>
+                            {summary.activeSanityCount}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                            {summary.activeSanityCount > 0 ? 'Sin resolver en sanidad' : 'Sin alertas sanitarias activas'}
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            Tareas en Lotes
+                        </p>
+                        <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+                            {summary.pendingLotTasksCount}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                            {summary.pendingLotTasksCount === 1 ? 'Pendiente asignada' : 'Pendientes asignadas'}
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+                        <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            Rinde Promedio
+                        </p>
+                        <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 truncate">
+                            {summary.avgKgPerHa !== null
+                                ? `${summary.avgKgPerHa.toLocaleString('es-AR')} kg/ha`
+                                : `${summary.totalKilos.toLocaleString('es-AR')} kg`}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5 truncate font-mono tabular-nums">
+                            {summary.totalKilosLast7Days.toLocaleString('es-AR')} kg últimos 7 días
+                        </p>
+                    </div>
+                </div>
+
+                {/* 2. Mapa Interactivo con Selector de Capas y Filtro de Focos */}
+                <Card ref={mapCardRef} className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
+                    <CardHeader className="p-4 sm:p-5 pb-3.5 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
+                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                                <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                                    <MapIcon className="h-4 w-4" />
+                                </div>
+                                <div>
+                                    <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                                        Mapa Interactivo de Lotes
+                                    </CardTitle>
+                                    <CardDescription className="text-xs mt-0.5">
+                                        Elegí una capa temática o hacé clic en un lote para inspeccionar su rendimiento y estado.
+                                    </CardDescription>
+                                </div>
+                            </div>
+
+                            {/* Selector de Capas + Toggle de Focos Activos */}
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 overflow-x-auto no-scrollbar">
+                                    {LAYER_OPTIONS.map((layer) => {
+                                        const isActive = layerMode === layer.id;
+                                        return (
+                                            <button
+                                                key={layer.id}
+                                                type="button"
+                                                onClick={() => setLayerMode(layer.id)}
+                                                className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all ${
+                                                    isActive
+                                                        ? 'bg-[#0D2618] text-white shadow-2xs'
+                                                        : 'text-stone-600 dark:text-stone-300 hover:text-foreground hover:bg-white/60 dark:hover:bg-stone-700/60'
+                                                }`}
+                                            >
+                                                {layer.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background border border-stone-200/80 dark:border-stone-700 cursor-pointer shrink-0 select-none">
+                                    <span className="text-xs font-medium text-stone-700 dark:text-stone-300">Solo focos activos</span>
+                                    <Switch
+                                        checked={onlyActiveHotspots}
+                                        onCheckedChange={setOnlyActiveHotspots}
+                                        className="data-[state=checked]:bg-[#0D2618] dark:data-[state=checked]:bg-emerald-600 scale-90"
+                                    />
+                                </label>
+                            </div>
+                        </div>
                     </CardHeader>
-                    <CardContent>
-                        <div className="h-[600px] w-full rounded-md overflow-hidden z-0 bg-muted">
-                            <MapComponent center={mapCenter} geoJsonData={parsedGeoJson} />
+
+                    <CardContent className="p-0">
+                        <div className="h-[520px] sm:h-[580px] w-full overflow-hidden z-0 bg-muted">
+                            <MapComponent
+                                center={mapCenter}
+                                geoJsonData={parsedGeoJson}
+                                layerMode={layerMode}
+                                onlyActiveHotspots={onlyActiveHotspots}
+                                selectedLotId={selectedLotId}
+                                onSelectLot={setSelectedLotId}
+                                showLegend
+                                showQuickActions
+                            />
                         </div>
                     </CardContent>
                 </Card>
-                <Card className="w-full">
+
+                {/* 3. Tabla Comparativa de Lotes Sincronizada con el Mapa */}
+                {lots.length > 0 && (
+                    <Card className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
+                        <CardHeader className="p-4 sm:p-5 pb-3 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                                        <Layers className="h-4 w-4" />
+                                    </div>
+                                    <div>
+                                        <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                                            Comparativa de Lotes
+                                        </CardTitle>
+                                        <CardDescription className="text-xs mt-0.5">
+                                            Seleccioná un lote de la tabla para enfocarlo y resaltarlo en el mapa.
+                                        </CardDescription>
+                                    </div>
+                                </div>
+                                {selectedLotId && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setSelectedLotId(null)}
+                                        className="h-7 text-xs gap-1.5 border-stone-300 dark:border-stone-700 self-start sm:self-auto"
+                                    >
+                                        <Crosshair className="h-3.5 w-3.5" />
+                                        Ver todos los lotes
+                                    </Button>
+                                )}
+                            </div>
+                        </CardHeader>
+
+                        <CardContent className="p-0">
+                            {/* Vista PC / Escritorio */}
+                            <div className="hidden md:block overflow-x-auto">
+                                <Table>
+                                    <TableHeader className="bg-stone-50/80 dark:bg-stone-900/50 border-b border-border/60">
+                                        <TableRow className="hover:bg-transparent">
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500">Lote / Variedad</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 text-right">Superficie</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 text-right">Rendimiento</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500">Última Cosecha</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500">Fenología</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 text-center">Estado PHI</TableHead>
+                                            <TableHead className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 text-right">Pendientes</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody className="divide-y divide-border/50">
+                                        {lots.map((lot) => {
+                                            const isSelected = selectedLotId === lot.id;
+                                            const activeAlerts = lot.activeSanityLogs.length;
+                                            const pendingTasks = lot.pendingTasks.length;
+
+                                            return (
+                                                <TableRow
+                                                    key={lot.id}
+                                                    onClick={() => handleSelectLotFromTable(lot.id)}
+                                                    className={`cursor-pointer transition-colors ${
+                                                        isSelected
+                                                            ? 'bg-amber-50/80 hover:bg-amber-50 dark:bg-amber-950/25 dark:hover:bg-amber-950/35'
+                                                            : 'hover:bg-stone-50/70 dark:hover:bg-stone-900/40'
+                                                    }`}
+                                                >
+                                                    <TableCell className="py-3">
+                                                        <div className="flex items-center gap-2">
+                                                            <span
+                                                                className={`h-2 w-2 rounded-full shrink-0 ${
+                                                                    isSelected
+                                                                        ? 'bg-amber-500'
+                                                                        : lot.phiStatus.isBlocked
+                                                                            ? 'bg-red-500'
+                                                                            : 'bg-emerald-600'
+                                                                }`}
+                                                            />
+                                                            <span className="font-semibold text-xs text-foreground">{lot.label}</span>
+                                                            <span className="text-xs text-muted-foreground">•</span>
+                                                            <span className="text-xs text-stone-600 dark:text-stone-400 truncate max-w-[180px]">
+                                                                {lot.variety}
+                                                            </span>
+                                                        </div>
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-xs font-mono tabular-nums text-right text-stone-700 dark:text-stone-300 whitespace-nowrap">
+                                                        {lot.areaHa > 0 ? `${lot.areaHa} ha` : '—'}
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-right whitespace-nowrap">
+                                                        <p className="text-xs font-mono tabular-nums font-semibold text-foreground">
+                                                            {lot.kgPerHa !== null
+                                                                ? `${lot.kgPerHa.toLocaleString('es-AR')} kg/ha`
+                                                                : `${lot.totalKilos.toLocaleString('es-AR')} kg`}
+                                                        </p>
+                                                        {lot.kgPerHa !== null && (
+                                                            <p className="text-[10.5px] font-mono tabular-nums text-muted-foreground">
+                                                                {lot.totalKilos.toLocaleString('es-AR')} kg totales
+                                                            </p>
+                                                        )}
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap font-mono tabular-nums">
+                                                        {lot.lastHarvest
+                                                            ? `${formatHarvestDateLabel(lot.lastHarvest.date)} (${lot.lastHarvest.kilograms} kg)`
+                                                            : <span className="font-sans text-muted-foreground">Sin cosechas</span>}
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-xs text-stone-700 dark:text-stone-300 max-w-[160px] truncate">
+                                                        {lot.latestPhenology
+                                                            ? lot.latestPhenology.developmentState
+                                                            : <span className="text-muted-foreground">Sin registro</span>}
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-center whitespace-nowrap">
+                                                        {lot.phiStatus.isBlocked ? (
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900">
+                                                                PHI hasta {lot.phiStatus.unlockDate ? format(lot.phiStatus.unlockDate, 'dd/MM') : '—'}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/80">
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                                                Habilitado
+                                                            </span>
+                                                        )}
+                                                    </TableCell>
+
+                                                    <TableCell className="py-3 text-xs text-right whitespace-nowrap">
+                                                        {activeAlerts > 0 || pendingTasks > 0 ? (
+                                                            <div className="inline-flex items-center justify-end gap-1.5 flex-wrap">
+                                                                {activeAlerts > 0 && (
+                                                                    <span className="text-[11px] font-medium text-red-700 dark:text-red-400">
+                                                                        {activeAlerts} {activeAlerts === 1 ? 'foco' : 'focos'}
+                                                                    </span>
+                                                                )}
+                                                                {activeAlerts > 0 && pendingTasks > 0 && (
+                                                                    <span className="text-stone-300">•</span>
+                                                                )}
+                                                                {pendingTasks > 0 && (
+                                                                    <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                                                        {pendingTasks} {pendingTasks === 1 ? 'tarea' : 'tareas'}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <span className="text-[11px] text-muted-foreground">Sin alertas</span>
+                                                        )}
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </div>
+
+                            {/* Vista Móvil Compacta */}
+                            <div className="block md:hidden divide-y divide-border/60">
+                                {lots.map((lot) => {
+                                    const isSelected = selectedLotId === lot.id;
+                                    return (
+                                        <div
+                                            key={lot.id}
+                                            onClick={() => handleSelectLotFromTable(lot.id)}
+                                            className={`p-3.5 cursor-pointer transition-colors flex items-center justify-between gap-3 ${
+                                                isSelected ? 'bg-amber-50/80 dark:bg-amber-950/25' : 'hover:bg-stone-50/50 dark:hover:bg-stone-900/30'
+                                            }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span
+                                                        className={`h-2 w-2 rounded-full shrink-0 ${
+                                                            isSelected ? 'bg-amber-500' : lot.phiStatus.isBlocked ? 'bg-red-500' : 'bg-emerald-600'
+                                                        }`}
+                                                    />
+                                                    <span className="font-semibold text-xs text-foreground">{lot.label}</span>
+                                                    <span className="text-[11px] text-muted-foreground truncate">• {lot.variety}</span>
+                                                </div>
+                                                <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                                                    {lot.latestPhenology ? lot.latestPhenology.developmentState : 'Sin fenología'}
+                                                    {lot.pendingTasks.length > 0 ? ` • ${lot.pendingTasks.length} tareas` : ''}
+                                                    {lot.activeSanityLogs.length > 0 ? ` • ${lot.activeSanityLogs.length} focos` : ''}
+                                                </p>
+                                            </div>
+
+                                            <div className="text-right shrink-0">
+                                                <p className="text-xs font-mono tabular-nums font-semibold text-foreground">
+                                                    {lot.kgPerHa !== null
+                                                        ? `${lot.kgPerHa.toLocaleString('es-AR')} kg/ha`
+                                                        : `${lot.totalKilos.toLocaleString('es-AR')} kg`}
+                                                </p>
+                                                <p className={`text-[10px] font-medium mt-0.5 ${lot.phiStatus.isBlocked ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                                                    {lot.phiStatus.isBlocked ? 'PHI bloqueado' : 'Habilitado'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+
+                <Card className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
+                        <CardTitle className="flex items-center gap-2 text-base">
                             Mapa del Clima
                         </CardTitle>
                         <CardDescription>
@@ -351,7 +703,7 @@ export default function MapPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="h-[600px] w-full rounded-md overflow-hidden z-0 bg-muted relative">
+                        <div className="h-[520px] sm:h-[600px] w-full rounded-xl overflow-hidden z-0 bg-muted relative border border-border/60">
                             <WindyMapEmbed lat={windyCoords.lat} lng={windyCoords.lng} />
                             <TooltipProvider>
                                 <Tooltip>
