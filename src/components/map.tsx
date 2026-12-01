@@ -142,7 +142,12 @@ const MapComponent = ({
       const isMobile = width < 640;
 
       const padding = isMobile
-        ? { top: 205, bottom: 80, left: 46, right: 46 }
+        ? {
+            top: 135,
+            bottom: 68,
+            left: Math.min(220, Math.round(width * 0.54)),
+            right: 14,
+          }
         : width >= 900
           ? {
               top: 48,
@@ -159,7 +164,7 @@ const MapComponent = ({
 
       mapInstance.fitBounds(lotBounds, padding);
 
-      const maxZoom = isMobile ? 17.8 : 19.3;
+      const maxZoom = isMobile ? 18 : 19.3;
       window.google.maps.event.addListenerOnce(mapInstance, 'idle', () => {
         const currentZoom = mapInstance.getZoom();
         if (currentZoom && currentZoom > maxZoom) {
