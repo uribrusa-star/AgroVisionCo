@@ -4,7 +4,7 @@ import React, { useContext, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { GoogleMap, useJsApiLoader, Polygon, Marker, InfoWindow, Circle, OverlayView } from '@react-google-maps/api';
 import { AppDataContext } from '@/context/app-data-context';
-import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar } from 'lucide-react';
+import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar, CheckCircle2, MapPin, ArrowUpRight } from 'lucide-react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useOnlineStatus } from '@/hooks/use-online-status';
@@ -194,12 +194,12 @@ const MapComponent = ({
   };
 
   const getHotspotColor = (type: string, resolved?: boolean) => {
-    if (resolved) return '#64748B';
+    if (resolved) return '#FFFFFF';
     if (type.includes('Plaga')) return '#EF4444';
     if (type.includes('Enfermedad')) return '#F97316';
     if (type.includes('Deficiencia')) return '#EAB308';
     if (type.includes('Exceso')) return '#A855F7';
-    return '#3B82F6';
+    return '#DC2626';
   };
 
   const renderPolygons = () => {
@@ -245,14 +245,14 @@ const MapComponent = ({
           <Circle
             key={`hotspot-${log.id || index}`}
             center={{ lat: log.latitude!, lng: log.longitude! }}
-            radius={log.resolved ? 3.5 : 4.5}
+            radius={log.resolved ? 4 : 4.8}
             options={{
               fillColor: color,
-              fillOpacity: log.resolved ? 0.35 : 0.7,
-              strokeColor: log.resolved ? '#94A3B8' : '#FFFFFF',
-              strokeOpacity: 0.95,
-              strokeWeight: 1.5,
-              zIndex: log.resolved ? 4 : 8,
+              fillOpacity: log.resolved ? 0.88 : 0.78,
+              strokeColor: log.resolved ? '#10B981' : '#FFFFFF',
+              strokeOpacity: 1,
+              strokeWeight: log.resolved ? 2.2 : 1.75,
+              zIndex: log.resolved ? 5 : 9,
             }}
             onClick={() => setActiveInfoWindow(`hotspot-${log.id || index}`)}
           />
@@ -319,38 +319,62 @@ const MapComponent = ({
         position={{ lat: log.latitude, lng: log.longitude }}
         onCloseClick={() => setActiveInfoWindow(null)}
       >
-        <div className="p-2 max-w-[240px] text-foreground">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-1.5">
-              <div className={`p-1 rounded ${log.resolved ? 'bg-stone-100 text-stone-600' : 'bg-destructive/10 text-destructive'}`}>
-                <AlertTriangle className="h-3.5 w-3.5" />
+        <div className="p-1.5 min-w-[215px] max-w-[255px] text-stone-900">
+          <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-stone-200">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <div
+                className={`p-1 rounded-md shrink-0 ${
+                  log.resolved ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                }`}
+              >
+                {log.resolved ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                )}
               </div>
-              <h4 className="font-bold text-xs">
-                {log.resolved ? 'Foco Resuelto' : 'Alerta Sanitaria Activa'}
+              <h4 className="font-bold text-xs text-[#0D2618] truncate">
+                {log.resolved ? 'Foco Resuelto' : 'Foco Sanitario Activo'}
               </h4>
             </div>
+            <span
+              className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full border shrink-0 ${
+                log.resolved
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-red-50 text-red-700 border-red-200'
+              }`}
+            >
+              {log.resolved ? 'Resuelto' : 'Activo'}
+            </span>
           </div>
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold">{log.product || 'Observación sanitaria'}</p>
-            <div className="grid grid-cols-2 gap-2">
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-stone-900 leading-snug">
+              {log.product || 'Observación sanitaria'}
+            </p>
+            <div className="grid grid-cols-2 gap-2 bg-stone-50 p-2 rounded-lg border border-stone-200/80">
               <div>
-                <p className="text-[9px] uppercase text-muted-foreground font-bold">Fecha</p>
-                <p className="text-[11px] font-mono">{format(new Date(log.date), 'dd/MM/yyyy')}</p>
+                <p className="text-[9px] uppercase tracking-wider text-stone-500 font-semibold">Fecha</p>
+                <p className="text-[11px] font-mono tabular-nums font-medium text-stone-800">
+                  {format(new Date(log.date), 'dd/MM/yyyy')}
+                </p>
               </div>
               {(log.batchIds && log.batchIds.length > 0) ? (
                 <div>
-                  <p className="text-[9px] uppercase text-muted-foreground font-bold">Lotes</p>
-                  <p className="text-[11px]">{log.batchIds.join(', ')}</p>
+                  <p className="text-[9px] uppercase tracking-wider text-stone-500 font-semibold">Lotes</p>
+                  <p className="text-[11px] font-semibold text-stone-800 truncate">{log.batchIds.join(', ')}</p>
                 </div>
               ) : legacyBatchId ? (
                 <div>
-                  <p className="text-[9px] uppercase text-muted-foreground font-bold">Lote</p>
-                  <p className="text-[11px]">{legacyBatchId}</p>
+                  <p className="text-[9px] uppercase tracking-wider text-stone-500 font-semibold">Lote</p>
+                  <p className="text-[11px] font-semibold text-stone-800 truncate">{legacyBatchId}</p>
                 </div>
               ) : null}
             </div>
             {log.notes && (
-              <p className="text-[11px] bg-muted p-2 rounded italic">&ldquo;{log.notes}&rdquo;</p>
+              <p className="text-[11px] text-stone-600 bg-stone-50 border border-stone-200/70 p-2 rounded-lg leading-snug">
+                {log.notes}
+              </p>
             )}
           </div>
         </div>
@@ -422,6 +446,17 @@ const MapComponent = ({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" /> Foco / PHI
+              </span>
+            </div>
+          )}
+
+          {!onlyActiveHotspots && (
+            <div className="flex items-center gap-3 pt-1.5 mt-1.5 border-t border-stone-200/80 dark:border-stone-700/80 text-[10px] text-stone-600 dark:text-stone-300 font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-orange-500 border border-white shadow-2xs" /> Foco activo
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-white border-2 border-emerald-500" /> Foco resuelto
               </span>
             </div>
           )}
@@ -582,8 +617,8 @@ const MapComponent = ({
 
             {sanityToDisplay.length > 0 && (
               <div className="bg-white/95 dark:bg-stone-900/95 backdrop-blur-md border border-stone-200 dark:border-stone-700 shadow-lg rounded-xl p-2.5 sm:p-3.5 transition-all animate-in slide-in-from-right overflow-y-auto max-h-36 sm:max-h-48 shrink-0">
-                <h4 className="text-[9.5px] sm:text-[11px] uppercase tracking-wider text-red-600 font-bold mb-1.5 sm:mb-2.5 flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <h4 className="text-[9.5px] sm:text-[11px] uppercase tracking-wider text-stone-700 dark:text-stone-300 font-bold mb-1.5 sm:mb-2.5 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-red-600 shrink-0" />
                   <span className="truncate">
                     {onlyActiveHotspots ? 'Focos Activos' : 'Historial Sanitario'} ({sanityToDisplay.length})
                   </span>
@@ -592,48 +627,181 @@ const MapComponent = ({
                   {sanityToDisplay.map((log, idx) => (
                     <Dialog key={log.id || idx}>
                       <DialogTrigger asChild>
-                        <div className="bg-red-50/70 dark:bg-red-950/40 border border-red-200/80 dark:border-red-900/50 p-1.5 sm:p-2 rounded-lg cursor-pointer hover:bg-red-100/60 dark:hover:bg-red-900/40 transition-colors pointer-events-auto">
-                          <p className="text-[10px] sm:text-xs font-semibold text-red-900 dark:text-red-300 truncate">
-                            {log.product || 'Observación'}
-                          </p>
+                        <div
+                          className={`p-2 rounded-lg cursor-pointer transition-colors pointer-events-auto border ${
+                            log.resolved
+                              ? 'bg-stone-50/90 dark:bg-stone-800/60 border-stone-200 dark:border-stone-700 hover:bg-stone-100/80 dark:hover:bg-stone-800'
+                              : 'bg-red-50/75 dark:bg-red-950/35 border-red-200/80 dark:border-red-900/60 hover:bg-red-100/60 dark:hover:bg-red-950/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <p
+                              className={`text-[10px] sm:text-xs font-semibold truncate ${
+                                log.resolved
+                                  ? 'text-stone-800 dark:text-stone-200'
+                                  : 'text-red-900 dark:text-red-300'
+                              }`}
+                            >
+                              {log.product || 'Observación'}
+                            </p>
+                            {log.resolved && (
+                              <span className="text-[8.5px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.2 rounded-full shrink-0">
+                                Resuelto
+                              </span>
+                            )}
+                          </div>
                           <div className="flex justify-between items-center mt-0.5 gap-1">
                             <p className="text-[8.5px] sm:text-[10px] text-stone-600 dark:text-stone-400 line-clamp-1 flex-1" title={log.notes}>
                               {log.notes}
                             </p>
-                            <p className="text-[8.5px] sm:text-[10px] text-red-700/80 dark:text-red-400 font-mono shrink-0">
+                            <p className="text-[8.5px] sm:text-[10px] text-stone-500 dark:text-stone-400 font-mono tabular-nums shrink-0">
                               {format(new Date(log.date), 'dd/MM')}
                             </p>
                           </div>
                         </div>
                       </DialogTrigger>
-                      <DialogContent className="max-w-md pointer-events-auto z-[1000]">
-                        <DialogHeader>
-                          <DialogTitle className="flex items-center gap-2 text-red-600">
-                            <AlertTriangle className="h-5 w-5" /> Alerta Sanitaria
-                          </DialogTitle>
-                          <DialogDescription>Detalles de la observación en el lote {lot.label}.</DialogDescription>
+                      <DialogContent className="w-[95vw] sm:max-w-md p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000]">
+                        {/* Cabecera formal AgTech B2B */}
+                        <DialogHeader className="p-4 sm:p-5 pb-3.5 pr-12 bg-[#0D2618] text-white space-y-0">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                              {log.resolved ? (
+                                <CheckCircle2 className="h-4.5 w-4.5" />
+                              ) : (
+                                <AlertTriangle className="h-4.5 w-4.5" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                                  {log.resolved ? 'Foco Sanitario Resuelto' : 'Alerta Sanitaria Activa'}
+                                </DialogTitle>
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                    log.resolved
+                                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                                      : 'bg-red-500/20 text-red-200 border-red-400/40'
+                                  }`}
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${log.resolved ? 'bg-emerald-400' : 'bg-red-400'}`} />
+                                  {log.resolved ? 'Resuelto' : 'Activo'}
+                                </span>
+                              </div>
+                              <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate">
+                                Lote {lot.label} • {lot.variety}
+                              </DialogDescription>
+                            </div>
+                          </div>
                         </DialogHeader>
-                        <div className="space-y-3 pt-2">
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Problema / Producto</p>
-                            <p className="text-base font-bold mt-0.5">{log.product || 'Observación sanitaria'}</p>
+
+                        {/* Cuerpo estructurado */}
+                        <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-stone-950">
+                          {/* Diagnóstico / Problema */}
+                          <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                              Observación Detectada
+                            </p>
+                            <p className="text-sm sm:text-base font-bold text-foreground mt-1 leading-snug">
+                              {log.product || 'Observación sanitaria'}
+                            </p>
                           </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Fecha</p>
-                              <p className="text-sm font-mono mt-0.5">{format(new Date(log.date), 'dd/MM/yyyy HH:mm')}</p>
+
+                          {/* Metadatos en grilla limpia */}
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Fecha de Registro
+                              </p>
+                              <p className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-foreground mt-1">
+                                {format(new Date(log.date), 'dd/MM/yyyy')}
+                              </p>
+                              <p className="text-[10.5px] font-mono tabular-nums text-stone-500 mt-0.5">
+                                {format(new Date(log.date), 'HH:mm')} hs
+                              </p>
                             </div>
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Estado</p>
-                              <p className="text-sm font-medium mt-0.5">{log.resolved ? 'Resuelto' : 'Activo'}</p>
+
+                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Seguimiento
+                              </p>
+                              <div className="mt-1">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                    log.resolved
+                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                      : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                  }`}
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${log.resolved ? 'bg-emerald-600' : 'bg-red-600'}`} />
+                                  {log.resolved ? 'Controlado' : 'En seguimiento'}
+                                </span>
+                              </div>
+                              {log.resolved && log.resolvedAt && (
+                                <p className="text-[10px] font-mono tabular-nums text-stone-500 mt-1">
+                                  Cierre: {format(new Date(log.resolvedAt), 'dd/MM/yyyy')}
+                                </p>
+                              )}
                             </div>
                           </div>
+
+                          {/* Notas técnicas */}
                           {log.notes && (
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Notas</p>
-                              <p className="text-sm bg-muted p-3 rounded-lg whitespace-pre-wrap mt-1">{log.notes}</p>
+                            <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Detalle e Incidencia
+                              </p>
+                              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
+                                {log.notes}
+                              </p>
                             </div>
                           )}
+
+                          {/* Evidencia fotográfica si existe */}
+                          {log.images && log.images.length > 0 && (
+                            <div>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">
+                                Evidencia Fotográfica
+                              </p>
+                              <div className="grid grid-cols-3 gap-2">
+                                {log.images.slice(0, 3).map((img, i) => (
+                                  <a
+                                    key={i}
+                                    href={img.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="aspect-square rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block hover:opacity-90 transition-opacity"
+                                  >
+                                    <img src={img.url} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Pie con coordenadas GPS y acceso a Bitácora */}
+                          <div className="pt-2.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2">
+                            {log.latitude && log.longitude ? (
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${log.latitude},${log.longitude}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[11px] font-mono tabular-nums text-stone-500 hover:text-foreground transition-colors truncate"
+                              >
+                                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                                <span>{log.latitude.toFixed(5)}, {log.longitude.toFixed(5)}</span>
+                              </a>
+                            ) : (
+                              <span className="text-[11px] text-stone-400">Sin coordenadas GPS</span>
+                            )}
+
+                            <Link
+                              href="/engineer-log"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white transition-colors shrink-0"
+                            >
+                              <span>Ir a Bitácora</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
                         </div>
                       </DialogContent>
                     </Dialog>
