@@ -1843,22 +1843,22 @@ export const generateA4TraceabilitySheetPDF = async (
         }
       }
 
-      // Header: AgroVista + Localidad
+      // Header: AgroVista + Localidad (espaciados)
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text("AgroVista", logoDataUri ? lx + 15 : lx + 6, ly + 9.5);
+      doc.text("AgroVista", logoDataUri ? lx + 15 : lx + 6, ly + 8.8);
 
       doc.setFontSize(5.5);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(120, 120, 120);
-      doc.text(displayLocality.toUpperCase(), logoDataUri ? lx + 15 : lx + 6, ly + 13);
+      doc.text(displayLocality.toUpperCase(), logoDataUri ? lx + 15 : lx + 6, ly + 13.4);
 
-      // Establishment & Producer Name (más grande)
+      // Establishment & Producer Name (más grande, sin ":")
       doc.setFontSize(7.2);
       doc.setFont("times", "normal");
       doc.setTextColor(100, 100, 100);
-      doc.text("Establecimiento:", lx + 6, ly + 19.5);
+      doc.text("Establecimiento", lx + 6, ly + 19.5);
 
       doc.setFontSize(14);
       doc.setFont("times", "bold");

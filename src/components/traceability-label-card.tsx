@@ -49,11 +49,12 @@ export const TraceabilityLabelCard = React.forwardRef<HTMLDivElement, Traceabili
           color: '#262626',
         }}
       >
-        {/* Fondo botánico de frutillas y hojas en gris suave, desplazado a la derecha para no pisar el texto */}
+        {/* Fondo botánico de frutillas y hojas en gris suave, centrado detrás del QR sin pisar el texto */}
         <img
           src="/botanical-strawberry.png"
           alt=""
-          className="absolute right-[-11%] top-0 h-full w-[57%] object-contain opacity-20 pointer-events-none z-0"
+          className="absolute top-0 h-full object-contain opacity-20 pointer-events-none z-0"
+          style={{ width: '276px', left: '248px' }}
           crossOrigin="anonymous"
         />
 
@@ -68,15 +69,15 @@ export const TraceabilityLabelCard = React.forwardRef<HTMLDivElement, Traceabili
                 className="w-10 h-10 object-contain shrink-0"
                 crossOrigin="anonymous"
               />
-              <div className="flex flex-col justify-center">
+              <div className="flex flex-col justify-center -mt-0.5">
                 <h2
-                  className="text-[22px] font-bold tracking-tight leading-none"
+                  className="text-[22px] font-bold tracking-tight leading-[1.15]"
                   style={{ fontFamily: "'Inter', sans-serif", color: BRAND_DARK_GREEN }}
                 >
                   AgroVista
                 </h2>
                 <p
-                  className="text-[10px] text-stone-500 tracking-[0.22em] uppercase mt-1 leading-none"
+                  className="text-[10px] text-stone-500 tracking-[0.22em] uppercase mt-1 leading-tight"
                   style={{ fontFamily: "'Inter', sans-serif" }}
                 >
                   {displayLocality}
@@ -84,13 +85,13 @@ export const TraceabilityLabelCard = React.forwardRef<HTMLDivElement, Traceabili
               </div>
             </div>
 
-            {/* 2. Establecimiento (más grande, sin truncate/overflow-hidden para evitar recorte al descargar) */}
+            {/* 2. Establecimiento (más grande, sin ":" y sin truncate/overflow-hidden para evitar recorte al descargar) */}
             <div className="mt-2.5">
               <p
                 className="text-[15px] text-stone-600 leading-snug"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                Establecimiento:
+                Establecimiento
               </p>
               <h3
                 className={`${establishmentNameSizeClass} font-bold leading-[1.18] mt-0.5 break-words`}
