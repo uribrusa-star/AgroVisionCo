@@ -358,7 +358,7 @@ export default function MapPage() {
         const nextId = selectedLotId === lotId ? null : lotId;
         setSelectedLotId(nextId);
         if (nextId && mapCardRef.current) {
-            mapCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            mapCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     };
 
@@ -426,26 +426,26 @@ export default function MapPage() {
                 </div>
 
                 {/* 2. Mapa Interactivo con Selector de Capas y Filtro de Focos */}
-                <Card ref={mapCardRef} className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
-                    <CardHeader className="p-4 sm:p-5 pb-3.5 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
-                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5">
+                <Card ref={mapCardRef} className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden scroll-mt-20">
+                    <CardHeader className="px-4 py-3 sm:px-5 sm:py-3 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
+                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                            <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
                                     <MapIcon className="h-4 w-4" />
                                 </div>
-                                <div>
-                                    <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                                <div className="min-w-0">
+                                    <CardTitle className="text-sm sm:text-base font-semibold tracking-tight truncate">
                                         Mapa Interactivo de Lotes
                                     </CardTitle>
-                                    <CardDescription className="text-xs mt-0.5">
-                                        Elegí una capa temática o hacé clic en un lote para inspeccionar su rendimiento y estado.
+                                    <CardDescription className="text-[11px] sm:text-xs mt-0.5 truncate">
+                                        Elegí una capa temática o hacé clic en un lote para inspeccionarlo.
                                     </CardDescription>
                                 </div>
                             </div>
 
                             {/* Selector de Capas + Toggle de Focos Activos */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 overflow-x-auto no-scrollbar">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+                                <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 overflow-x-auto no-scrollbar shrink-0">
                                     {LAYER_OPTIONS.map((layer) => {
                                         const isActive = layerMode === layer.id;
                                         return (
@@ -453,7 +453,7 @@ export default function MapPage() {
                                                 key={layer.id}
                                                 type="button"
                                                 onClick={() => setLayerMode(layer.id)}
-                                                className={`px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all ${
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
                                                     isActive
                                                         ? 'bg-[#0D2618] text-white shadow-2xs'
                                                         : 'text-stone-600 dark:text-stone-300 hover:text-foreground hover:bg-white/60 dark:hover:bg-stone-700/60'
@@ -465,8 +465,8 @@ export default function MapPage() {
                                     })}
                                 </div>
 
-                                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-background border border-stone-200/80 dark:border-stone-700 cursor-pointer shrink-0 select-none">
-                                    <span className="text-xs font-medium text-stone-700 dark:text-stone-300">Solo focos activos</span>
+                                <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-background border border-stone-200/80 dark:border-stone-700 cursor-pointer shrink-0 select-none">
+                                    <span className="text-[11px] font-medium text-stone-700 dark:text-stone-300 whitespace-nowrap">Solo focos activos</span>
                                     <Switch
                                         checked={onlyActiveHotspots}
                                         onCheckedChange={setOnlyActiveHotspots}
@@ -478,7 +478,7 @@ export default function MapPage() {
                     </CardHeader>
 
                     <CardContent className="p-0">
-                        <div className="h-[520px] sm:h-[580px] w-full overflow-hidden z-0 bg-muted">
+                        <div className="h-[460px] sm:h-[490px] lg:h-[clamp(420px,calc(100vh-190px),530px)] w-full overflow-hidden z-0 bg-muted">
                             <MapComponent
                                 center={mapCenter}
                                 geoJsonData={parsedGeoJson}
