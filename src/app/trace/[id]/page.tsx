@@ -169,7 +169,7 @@ export default function TracePage() {
             return {
                 label: 'Verificado',
                 cardClass: 'bg-[#FAF9F6] border-stone-200/90',
-                iconBoxClass: 'bg-[#0F2A1D] text-emerald-300',
+                iconBoxClass: 'bg-[#0F2A1D] text-white',
                 titleClass: 'text-[#0D2618]',
                 badgeClass: 'bg-emerald-50 text-[#196F3D] border-emerald-200/80',
                 statusIcon: <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />,
@@ -261,12 +261,12 @@ export default function TracePage() {
                         <CardHeader className="bg-[#0F2A1D] text-white px-4 py-3 sm:px-5 sm:py-3.5 lg:px-6 lg:py-4 border-b border-emerald-950 shrink-0">
                             <div className="flex items-center justify-between">
                                 <CardTitle className="flex items-center gap-2 lg:gap-2.5 text-sm sm:text-base lg:text-lg font-bold text-white">
-                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-emerald-900/60 border border-emerald-700/50 flex items-center justify-center text-emerald-300 shrink-0">
+                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
                                         <Sprout className="h-4 w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     Resumen del Cultivo
                                 </CardTitle>
-                                <span className="text-[10px] sm:text-[11px] lg:text-xs font-semibold text-emerald-300 bg-emerald-900/40 border border-emerald-700/40 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-full">
+                                <span className="text-[10px] sm:text-[11px] lg:text-xs font-semibold text-stone-100 bg-white/10 border border-white/15 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-full">
                                     Datos Certificados
                                 </span>
                             </div>
@@ -277,7 +277,7 @@ export default function TracePage() {
                             <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:gap-3.5">
                                 {/* Fecha de Cosecha */}
                                 <div className="flex items-center gap-2 lg:gap-3 p-2 sm:p-2.5 lg:p-3.5 bg-[#FAF9F6] rounded-xl border border-stone-200 hover:border-stone-300 transition-colors">
-                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 shadow-2xs">
                                         <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -293,7 +293,7 @@ export default function TracePage() {
                                     onClick={() => setShowEstablishmentModal(true)}
                                     className="flex items-center gap-2 lg:gap-3 p-2 sm:p-2.5 lg:p-3.5 bg-[#FAF9F6] hover:bg-white rounded-xl border border-stone-200 hover:border-emerald-700/40 cursor-pointer transition-all shadow-2xs group"
                                 >
-                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 shadow-2xs">
                                         <Home className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -308,7 +308,7 @@ export default function TracePage() {
 
                                 {/* Lote de Origen */}
                                 <div className="flex items-center gap-2 lg:gap-3 p-2 sm:p-2.5 lg:p-3.5 bg-[#FAF9F6] rounded-xl border border-stone-200 hover:border-stone-300 transition-colors">
-                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 shadow-2xs">
                                         <Leaf className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -321,7 +321,7 @@ export default function TracePage() {
 
                                 {/* Recolector */}
                                 <div className="flex items-center gap-2 lg:gap-3 p-2 sm:p-2.5 lg:p-3.5 bg-[#FAF9F6] rounded-xl border border-stone-200 hover:border-stone-300 transition-colors">
-                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                                    <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 shadow-2xs">
                                         <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -381,7 +381,7 @@ export default function TracePage() {
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="hidden sm:flex items-center gap-1 text-[11px] lg:text-xs font-bold text-emerald-300 bg-emerald-900/60 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-lg border border-emerald-700/50 shrink-0 group-hover:bg-emerald-800 transition-colors">
+                                    <div className="hidden sm:flex items-center gap-1 text-[11px] lg:text-xs font-bold text-white bg-white/10 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded-lg border border-white/15 shrink-0 group-hover:bg-white/20 transition-colors">
                                         Ver Sello <ArrowUpRight className="h-3 w-3 lg:h-3.5 lg:w-3.5" />
                                     </div>
                                 </div>
@@ -394,7 +394,7 @@ export default function TracePage() {
                         {/* Cabecera oscura */}
                         <CardHeader className="bg-[#0F2A1D] text-white px-4 py-3 sm:px-5 sm:py-3.5 lg:px-6 lg:py-4 border-b border-emerald-950 shrink-0">
                             <CardTitle className="flex items-center gap-2 lg:gap-2.5 text-sm sm:text-base lg:text-lg font-bold text-white">
-                                <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-emerald-900/60 border border-emerald-700/50 flex items-center justify-center text-emerald-300 shrink-0">
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
                                     <Truck className="h-4 w-4 lg:h-5 lg:w-5" />
                                 </div>
                                 Cadena de Custodia y Trazabilidad
@@ -407,7 +407,7 @@ export default function TracePage() {
                                 <div className="absolute left-4 lg:left-5 top-4 bottom-4 w-0.5 bg-[#0F2A1D]/20 hidden sm:block" />
 
                                 <li className="flex items-start gap-3 lg:gap-4 relative">
-                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-emerald-800/80 text-emerald-300 flex items-center justify-center shrink-0 z-10 shadow-2xs">
+                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-[#0F2A1D] text-white flex items-center justify-center shrink-0 z-10 shadow-2xs">
                                         <Sprout className="h-4 w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1 pt-0.5">
@@ -422,7 +422,7 @@ export default function TracePage() {
                                 </li>
 
                                 <li className="flex items-start gap-3 lg:gap-4 relative">
-                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-emerald-800/80 text-emerald-300 flex items-center justify-center shrink-0 z-10 shadow-2xs">
+                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-[#0F2A1D] text-white flex items-center justify-center shrink-0 z-10 shadow-2xs">
                                         <Package className="h-4 w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1 pt-0.5">
@@ -437,7 +437,7 @@ export default function TracePage() {
                                 </li>
 
                                 <li className="flex items-start gap-3 lg:gap-4 relative">
-                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-emerald-800/80 text-emerald-300 flex items-center justify-center shrink-0 z-10 shadow-2xs">
+                                    <div className="w-8 h-8 lg:w-10 lg:h-10 rounded-lg lg:rounded-xl bg-[#0F2A1D] border border-[#0F2A1D] text-white flex items-center justify-center shrink-0 z-10 shadow-2xs">
                                         <Truck className="h-4 w-4 lg:h-5 lg:w-5" />
                                     </div>
                                     <div className="min-w-0 flex-1 pt-0.5">
@@ -461,7 +461,7 @@ export default function TracePage() {
                     <Card className="bg-white border border-stone-200/90 rounded-2xl shadow-xs overflow-hidden mt-5 sm:mt-6 lg:mt-7">
                         <CardHeader className="bg-[#0F2A1D] text-white px-4 py-3 sm:px-5 sm:py-3.5 lg:px-6 lg:py-4 border-b border-emerald-950">
                             <CardTitle className="flex items-center gap-2 lg:gap-2.5 text-sm sm:text-base lg:text-lg font-bold text-white">
-                                <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-emerald-900/60 border border-emerald-700/50 flex items-center justify-center text-emerald-300 shrink-0">
+                                <div className="w-7 h-7 sm:w-8 sm:h-8 lg:w-9 lg:h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-white shrink-0">
                                     <Leaf className="h-4 w-4 lg:h-5 lg:w-5" />
                                 </div>
                                 Historial de Fenología del Lote
@@ -479,7 +479,7 @@ export default function TracePage() {
                                         <li key={index} className="p-3.5 bg-[#FAF9F6] rounded-xl border border-stone-200 hover:border-stone-300 transition-colors space-y-2">
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="flex items-center gap-2">
-                                                    <div className="w-7 h-7 rounded-md bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                                                    <div className="w-7 h-7 rounded-md bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 shadow-2xs">
                                                         <Icon className="h-3.5 w-3.5" />
                                                     </div>
                                                     <p className="font-bold text-xs sm:text-sm text-[#0D2618]">{log.developmentState}</p>
@@ -513,8 +513,8 @@ export default function TracePage() {
                                                         </span>
                                                     ) : null}
                                                     {log.fruitCount && log.fruitCount > 0 ? (
-                                                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-emerald-50 text-[#196F3D] px-2 py-0.5 rounded border border-emerald-200 shadow-2xs">
-                                                            <Grape className="h-3 w-3 text-[#196F3D]" />
+                                                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-white text-stone-800 px-2 py-0.5 rounded border border-stone-300 shadow-2xs">
+                                                            <Grape className="h-3 w-3 text-stone-500" />
                                                             {log.fruitCount} Frutos
                                                         </span>
                                                     ) : null}
@@ -637,8 +637,8 @@ export default function TracePage() {
                                 />
                             </div>
                             <div className="min-w-0">
-                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-900/60 text-emerald-300 border border-emerald-700/60 text-[9px] font-bold uppercase tracking-wider mb-1">
-                                    <ShieldCheck className="h-3 w-3" /> Protocolo AgroVista G.A.P.
+                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/10 text-stone-100 border border-white/20 text-[9px] font-bold uppercase tracking-wider mb-1">
+                                    <ShieldCheck className="h-3 w-3 text-white" /> Protocolo AgroVista G.A.P.
                                 </div>
                                 <DialogTitle className="text-lg sm:text-xl font-extrabold text-white">
                                     Buenas Prácticas Agrícolas
@@ -720,13 +720,13 @@ export default function TracePage() {
                 <DialogContent className="w-[95vw] sm:max-w-2xl bg-white text-[#18201C] border border-stone-200 p-0 overflow-hidden rounded-2xl shadow-2xl max-h-[90vh] flex flex-col">
                     <DialogHeader className="p-4 sm:p-5 pb-3 border-b border-emerald-950 bg-[#0F2A1D] text-white shrink-0">
                         <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-emerald-900/60 border border-emerald-700/50 text-emerald-300 flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
                                 <Home className="h-4 w-4" />
                             </div>
                             <div className="min-w-0">
                                 <DialogTitle className="text-base sm:text-lg font-bold text-white flex items-center gap-1.5">
                                     <span className="truncate">{data?.establishmentName || 'Quinta Las Fresas'}</span>
-                                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                                    <CheckCircle2 className="h-4 w-4 text-white/90 shrink-0" />
                                 </DialogTitle>
                                 <DialogDescription className="text-[11px] text-emerald-100/70 mt-0.5 truncate">
                                     {data?.establishmentData?.locality || 'Coronda'}, {data?.establishmentData?.province || 'Santa Fe'} • Producción Frutillera Certificada
@@ -820,7 +820,7 @@ export default function TracePage() {
                         {/* FICHA TÉCNICA */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                             <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 mt-0.5">
                                     <Home className="h-3.5 w-3.5" />
                                 </div>
                                 <div className="min-w-0">
@@ -832,7 +832,7 @@ export default function TracePage() {
                             </div>
 
                             <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 mt-0.5">
                                     <Sprout className="h-3.5 w-3.5" />
                                 </div>
                                 <div className="min-w-0">
@@ -844,7 +844,7 @@ export default function TracePage() {
                             </div>
 
                             <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 mt-0.5">
                                     <Droplet className="h-3.5 w-3.5" />
                                 </div>
                                 <div className="min-w-0">
@@ -856,7 +856,7 @@ export default function TracePage() {
                             </div>
 
                             <div className="p-2.5 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
+                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-white flex items-center justify-center shrink-0 mt-0.5">
                                     <User className="h-3.5 w-3.5" />
                                 </div>
                                 <div className="min-w-0">
