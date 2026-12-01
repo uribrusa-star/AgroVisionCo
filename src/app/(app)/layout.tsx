@@ -291,7 +291,7 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
               </div>
           </header>
 
-          <div className="flex flex-1 w-full">
+          <div className="flex flex-1 w-full min-w-0">
             <AppSidebarNav 
               navItems={navItems} 
               pathname={pathname} 
@@ -299,8 +299,8 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
               handleReset={handleReset} 
             />
 
-            <SidebarInset className={cn("flex-1 w-full bg-muted/20", currentUser.bottomNavEnabled !== false && "pb-16 md:pb-0")}>
-                <main className="p-3.5 sm:p-4 md:p-5 lg:p-6 max-w-7xl mx-auto w-full relative">
+            <SidebarInset className={cn("flex-1 min-w-0 overflow-x-hidden bg-muted/20", currentUser.bottomNavEnabled !== false && "pb-16 md:pb-0")}>
+                <main className="p-3.5 sm:p-4 md:p-5 lg:p-6 max-w-7xl mx-auto w-full min-w-0 relative">
                   {showPaywallBlocker ? (
                     <div className="flex flex-col items-center justify-center h-[60vh] text-center px-4">
                       <div className="bg-background p-8 rounded-xl shadow-lg max-w-md border border-orange-200">

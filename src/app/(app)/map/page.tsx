@@ -369,7 +369,7 @@ export default function MapPage() {
                 description="Inteligencia geoespacial de lotes, rendimiento, sanidad, fenología y clima."
             />
 
-            <div className="flex flex-col w-full gap-5 mt-3 items-stretch">
+            <div className="flex flex-col w-full min-w-0 gap-5 mt-3 items-stretch">
                 {/* 1. Franja de KPIs Operativos de la Finca */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
@@ -428,7 +428,7 @@ export default function MapPage() {
                 {/* 2. Mapa Interactivo con Selector de Capas y Filtro de Focos */}
                 <Card ref={mapCardRef} className="w-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden scroll-mt-20">
                     <CardHeader className="px-4 py-3 sm:px-5 sm:py-3 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
-                        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
                                     <MapIcon className="h-4 w-4" />
@@ -444,8 +444,8 @@ export default function MapPage() {
                             </div>
 
                             {/* Selector de Capas + Toggle de Focos Activos */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
-                                <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 overflow-x-auto no-scrollbar shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
+                                <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 max-w-full overflow-x-auto no-scrollbar">
                                     {LAYER_OPTIONS.map((layer) => {
                                         const isActive = layerMode === layer.id;
                                         return (
