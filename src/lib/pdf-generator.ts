@@ -1798,10 +1798,10 @@ export const generateA4TraceabilitySheetPDF = async (
   
   const traceUrl = typeof window !== 'undefined' ? `${window.location.origin}/trace/${traceabilityId}` : `https://agrovista.com.ar/trace/${traceabilityId}`;
   
-  // Fetch QR Code Data URI
+  // Fetch QR Code Data URI in brand dark green (#0F2A14)
   let qrDataUri = '';
   try {
-    const qrApiUrl = `https://quickchart.io/qr?text=${encodeURIComponent(traceUrl)}&size=200&margin=1`;
+    const qrApiUrl = `https://quickchart.io/qr?text=${encodeURIComponent(traceUrl)}&size=220&margin=1&dark=0F2A14&light=FFFFFF`;
     const res = await fetch(qrApiUrl);
     const blob = await res.blob();
     qrDataUri = await new Promise<string>((resolve) => {
@@ -1813,8 +1813,9 @@ export const generateA4TraceabilitySheetPDF = async (
     console.warn("Could not fetch QR code image for A4 sheet");
   }
 
-  const greenColor: [number, number, number] = [45, 74, 34]; // #2d4a22
-  const formattedDate = format(new Date(harvestDate), 'dd/MM/yyyy');
+  const greenColor: [number, number, number] = [15, 42, 20]; // #0F2A14
+  const formattedDate = format(new Date(harvestDate), 'd/M/yyyy');
+  const displayLocality = locality?.trim() || 'Coronda';
 
   const labelWidth = 92;
   const labelHeight = 63;
@@ -1836,75 +1837,81 @@ export const generateA4TraceabilitySheetPDF = async (
       // Logo if provided
       if (logoDataUri) {
         try {
-          doc.addImage(logoDataUri, "PNG", lx + 6, ly + 6, 8, 8);
+          doc.addImage(logoDataUri, "PNG", lx + 6, ly + 5, 7, 7);
         } catch {
           // ignore logo failure
         }
       }
 
-      // Title & Locality
+      // Header: AgroVista (sin localidad debajo)
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text("AgroVista", logoDataUri ? lx + 16 : lx + 6, ly + 11);
-
-      if (locality) {
-        doc.setFontSize(6);
-        doc.setFont("helvetica", "normal");
-        doc.setTextColor(120, 120, 120);
-        doc.text(locality.toUpperCase(), logoDataUri ? lx + 16 : lx + 6, ly + 15);
-      }
+      doc.text("AgroVista", logoDataUri ? lx + 15 : lx + 6, ly + 10);
 
       // Establishment & Producer Name
-      doc.setFontSize(7);
-      doc.setFont("helvetica", "normal");
+      doc.setFontSize(6.8);
+      doc.setFont("times", "normal");
       doc.setTextColor(100, 100, 100);
-      doc.text("Establecimiento:", lx + 6, ly + 22);
+      doc.text("Establecimiento:", lx + 6, ly + 18);
 
       doc.setFontSize(12);
+      doc.setFont("times", "bold");
+      doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
+      doc.text(producerName || 'AgroVista', lx + 6, ly + 24);
+
+      // Call to action + explanatory text
+      doc.setFontSize(6.5);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
-      doc.text(producerName || 'AgroVista', lx + 6, ly + 28);
+      const ctaTitleLines = doc.splitTextToSize("CONOZCA LA HISTORIA DE SU FRUTILLA", 49);
+      doc.text(ctaTitleLines, lx + 6, ly + 30);
 
-      // Call to action subtitle
-      doc.setFontSize(6);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(80, 80, 80);
-      doc.text("CONOZCA LA HISTORIA DE SU FRUTILLA", lx + 6, ly + 35);
-
-      // Batch Details
-      doc.setFontSize(8);
+      doc.setFontSize(5.8);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(50, 50, 50);
-      doc.text(`Lote:`, lx + 6, ly + 43);
+      doc.setTextColor(68, 64, 60);
+      const ctaDescLines = doc.splitTextToSize(
+        `Escaneá para descubrir el origen y el cuidado de este cultivo en ${displayLocality}.`,
+        49
+      );
+      doc.text(ctaDescLines, lx + 6, ly + 36.5);
+
+      // Batch Details (peso visual menor)
+      doc.setFontSize(6.8);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(87, 83, 78);
+      doc.text("Lote:", lx + 6, ly + 46.5);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(0, 0, 0);
-      doc.text(`${batchNumber}`, lx + 16, ly + 43);
+      doc.setTextColor(41, 37, 36);
+      doc.text(`${batchNumber}`, lx + 14.5, ly + 46.5);
 
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(50, 50, 50);
-      doc.text(`Fecha:`, lx + 6, ly + 49);
+      doc.setTextColor(87, 83, 78);
+      doc.text("Fecha:", lx + 6, ly + 51.5);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(0, 0, 0);
-      doc.text(formattedDate, lx + 17, ly + 49);
+      doc.setTextColor(41, 37, 36);
+      doc.text(formattedDate, lx + 16, ly + 51.5);
 
-      // ID
-      doc.setFontSize(5.5);
+      // Traceability ID (pequeño y gris suave)
+      doc.setFontSize(5.2);
       doc.setFont("courier", "normal");
-      doc.setTextColor(120, 120, 120);
-      doc.text(traceabilityId, lx + 6, ly + 56);
+      doc.setTextColor(156, 163, 175);
+      doc.text(traceabilityId, lx + 6, ly + 57);
 
       // QR Code Box (Right Side)
-      const qx = lx + 59;
-      const qy = ly + 10;
-      const qSize = 27;
+      const qx = lx + 58;
+      const qy = ly + 15;
+      const qSize = 28;
 
+      doc.setFillColor(255, 255, 255);
+      doc.rect(qx, qy, qSize, qSize, "F");
       doc.setDrawColor(greenColor[0], greenColor[1], greenColor[2]);
-      doc.setLineWidth(0.5);
+      doc.setLineWidth(0.35);
       doc.rect(qx, qy, qSize, qSize, "S");
 
-      // Decorative green corners
-      const cLen = 2.5;
+      // Decorative dark green corners
+      const cLen = 2.8;
+      doc.setLineWidth(0.6);
       doc.line(qx - 0.8, qy - 0.8, qx - 0.8 + cLen, qy - 0.8);
       doc.line(qx - 0.8, qy - 0.8, qx - 0.8, qy - 0.8 + cLen);
 

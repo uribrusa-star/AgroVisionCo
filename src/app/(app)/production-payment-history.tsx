@@ -3,7 +3,7 @@
 import React, { useContext, useMemo, useTransition, useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 
-import QRCode from "react-qr-code";
+import { TraceabilityLabelCard } from '@/components/traceability-label-card';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -656,83 +656,27 @@ function ProductionPaymentHistoryComponent() {
             <div className="space-y-4">
               <div ref={labelContainerRef} className="w-full relative overflow-hidden transition-all duration-200" style={{ height: `${340 * labelScale}px` }}>
                 <div ref={scaleWrapperRef} className="absolute top-0 left-1/2 -ml-[250px]" style={{ transform: `scale(${labelScale})`, transformOrigin: 'top center', width: '500px', height: '340px' }}>
-                  <div 
-                    ref={labelRef} 
-                    id="traceability-label"
-                    className="relative overflow-hidden px-6 pt-4 pb-6 rounded-md border-2 border-stone-300 shadow-md flex shrink-0 bg-white"
-                  style={{ 
-                    width: '500px',
-                    minWidth: '500px',
-                    height: '340px',
-                    minHeight: '340px',
-                    color: '#333333',
-                  }}
-                >
-                {/* Botanical Background Watermark - standard img tag for html2canvas iOS compatibility */}
-                <img 
-                  src="/botanical-strawberry.png" 
-                  alt=""
-                  className="absolute right-[-12%] top-0 h-full w-[70%] object-contain opacity-25 pointer-events-none z-0"
-                  crossOrigin="anonymous"
-                />
-
-                {/* Left Column (Data) */}
-                <div className="flex-1 flex flex-col justify-start z-10 pr-4">
-                  {/* Header Logo & Name */}
-                  <div className="flex flex-col items-start gap-1">
-                    <div className="flex items-center gap-3">
-                        <img src="/logo.png" alt="Logo" className="w-12 h-12 object-contain" />
-                        <div className="flex flex-col justify-center">
-                            <h2 className="text-2xl font-bold tracking-tight text-[#2d4a22]" style={{ fontFamily: "'Inter', sans-serif" }}>AgroVista</h2>
-                            <p className="text-[11px] text-gray-600 tracking-[0.2em] uppercase mt-1">{establishmentData?.location.locality}</p>
-                        </div>
-                    </div>
-                    <div className="mt-2">
-                        <p className="text-lg text-stone-600 font-serif" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Establecimiento:</p>
-                        <h3 className="text-4xl text-[#2d4a22] drop-shadow-sm font-bold leading-none mt-1" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>{establishmentData?.producer}</h3>
-                    </div>
-                  </div>
-
-                  {/* Call to Action Left */}
-                  <div className="mt-4 w-[85%]">
-                      <p className="text-[15px] font-bold text-stone-700 uppercase tracking-widest leading-snug text-justify" style={{ fontFamily: "'Inter', sans-serif" }}>
-                          Conozca la historia de su frutilla
-                      </p>
-                  </div>
-
-                  {/* Batch Data */}
-                  <div className="mt-auto space-y-1" style={{ fontFamily: "'Inter', sans-serif" }}>
-                    <p className="text-sm text-stone-800">Lote: <b className="text-black text-base">{getHarvestForLog(selectedLog)?.batchNumber}</b></p>
-                    <p className="text-sm text-stone-800">Fecha: <b className="text-black text-base">{new Date(selectedLog.date).toLocaleDateString('es-ES')}</b></p>
-                    <p className="text-[10px] text-stone-600 font-mono tracking-tight mt-1">{selectedLog.traceabilityId}</p>
-                  </div>
+                  <TraceabilityLabelCard
+                    ref={labelRef}
+                    establishmentName={establishmentData?.producer}
+                    locality={establishmentData?.location?.locality}
+                    batchNumber={getHarvestForLog(selectedLog)?.batchNumber}
+                    date={selectedLog.date}
+                    traceabilityId={selectedLog.traceabilityId || ''}
+                    qrValue={`${window.location.origin}/trace/${selectedLog.traceabilityId}`}
+                  />
                 </div>
-
-                {/* Right Column (QR) */}
-                <div className="w-[180px] flex flex-col items-center justify-center z-10 pb-2">
-                  <div className="p-2 border-2 border-[#2d4a22] rounded-sm shadow-sm relative">
-                    {/* Decorative green corners */}
-                    <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#2d4a22] -translate-x-1 -translate-y-1"></div>
-                    <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#2d4a22] translate-x-1 -translate-y-1"></div>
-                    <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#2d4a22] -translate-x-1 translate-y-1"></div>
-                    <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-[#2d4a22] translate-x-1 translate-y-1"></div>
-                    
-                    <QRCode value={`${window.location.origin}/trace/${selectedLog.traceabilityId}`} size={130} bgColor="transparent" />
-                  </div>
-                </div>
-              </div>
-              </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-2 w-full">
                 {typeof navigator !== 'undefined' && !!navigator.share && (
-                  <Button onClick={() => handlePrintLabel('share')} variant="outline" className="flex-1 border-[#2d4a22] text-[#2d4a22] hover:bg-[#2d4a22] hover:text-white transition-colors text-xs">
+                  <Button onClick={() => handlePrintLabel('share')} variant="outline" className="flex-1 border-[#0F2A14] text-[#0F2A14] hover:bg-[#0F2A14] hover:text-white transition-colors text-xs">
                     Compartir (PNG)
                   </Button>
                 )}
                 <Button onClick={() => handlePrintLabel('download')} variant="outline" className="flex-1 border-stone-300 text-stone-800 hover:bg-stone-100 text-xs">
                   Descargar (PNG)
                 </Button>
-                <Button onClick={() => handlePrintLabel('a4')} className="flex-1 bg-[#2d4a22] hover:bg-[#1f3317] text-white text-xs font-semibold">
+                <Button onClick={() => handlePrintLabel('a4')} className="flex-1 bg-[#0F2A14] hover:bg-[#193d20] text-white text-xs font-semibold">
                   <QrCode className="h-4 w-4 mr-1" />
                   Planilla A4 (8x)
                 </Button>

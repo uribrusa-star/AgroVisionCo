@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useContext, useState, useRef } from 'react';
-import QRCode from "react-qr-code";
+import { TraceabilityLabelCard } from '@/components/traceability-label-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { AppDataContext } from '@/context/app-data-context.tsx';
+import { AppDataContext } from '@/context/app-data-context';
 import { generateA4SheetFromImageDataUrl } from '@/lib/pdf-generator';
 import { useToast } from '@/hooks/use-toast';
 import { QrCode, FileSpreadsheet, Loader2, Sparkles } from 'lucide-react';
@@ -86,74 +86,18 @@ export function A4LabelsGenerator() {
 
   return (
     <>
-      {/* Hidden offscreen label DOM container - EXACT COPY of #traceability-label in production-payment-history.tsx */}
+      {/* Contenedor oculto para captura de etiqueta con html2canvas (comparte diseño exacto con la vista previa) */}
       <div style={{ position: 'absolute', top: '-9999px', left: '-9999px' }}>
         {activeLog && (
-          <div 
+          <TraceabilityLabelCard
             ref={hiddenLabelRef}
-            id="traceability-label"
-            className="relative overflow-hidden px-6 pt-4 pb-6 rounded-md border-2 border-stone-300 shadow-md flex shrink-0 bg-white"
-            style={{ 
-              width: '500px',
-              minWidth: '500px',
-              height: '340px',
-              minHeight: '340px',
-              color: '#333333',
-            }}
-          >
-            {/* Botanical Background Watermark - standard img tag for html2canvas compatibility */}
-            <img 
-              src="/botanical-strawberry.png" 
-              alt=""
-              className="absolute right-[-12%] top-0 h-full w-[70%] object-contain opacity-25 pointer-events-none z-0"
-              crossOrigin="anonymous"
-            />
-
-            {/* Left Column (Data) */}
-            <div className="flex-1 flex flex-col justify-start z-10 pr-4">
-              {/* Header Logo & Name */}
-              <div className="flex flex-col items-start gap-1">
-                <div className="flex items-center gap-3">
-                    <img src="/logo.png" alt="Logo" className="w-12 h-12 object-contain" />
-                    <div className="flex flex-col justify-center">
-                        <h2 className="text-2xl font-bold tracking-tight text-[#2d4a22]" style={{ fontFamily: "'Inter', sans-serif" }}>AgroVista</h2>
-                        <p className="text-[11px] text-gray-600 tracking-[0.2em] uppercase mt-1">{establishmentData?.location?.locality}</p>
-                    </div>
-                </div>
-                <div className="mt-2">
-                    <p className="text-lg text-stone-600 font-serif" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Establecimiento:</p>
-                    <h3 className="text-4xl text-[#2d4a22] drop-shadow-sm font-bold leading-none mt-1" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>{establishmentData?.producer}</h3>
-                </div>
-              </div>
-
-              {/* Call to Action Left */}
-              <div className="mt-4 w-[85%]">
-                  <p className="text-[15px] font-bold text-stone-700 uppercase tracking-widest leading-snug text-justify" style={{ fontFamily: "'Inter', sans-serif" }}>
-                      Conozca la historia de su frutilla
-                  </p>
-              </div>
-
-              {/* Batch Data */}
-              <div className="mt-auto space-y-1" style={{ fontFamily: "'Inter', sans-serif" }}>
-                <p className="text-sm text-stone-800">Lote: <b className="text-black text-base">{activeLog.batchNumber}</b></p>
-                <p className="text-sm text-stone-800">Fecha: <b className="text-black text-base">{new Date(activeLog.date).toLocaleDateString('es-ES')}</b></p>
-                <p className="text-[10px] text-stone-600 font-mono tracking-tight mt-1">{activeLog.traceabilityId}</p>
-              </div>
-            </div>
-
-            {/* Right Column (QR) */}
-            <div className="w-[180px] flex flex-col items-center justify-center z-10 pb-2">
-              <div className="p-2 border-2 border-[#2d4a22] rounded-sm shadow-sm relative bg-white">
-                {/* Decorative green corners */}
-                <div className="absolute top-0 left-0 w-3 h-3 border-t-2 border-l-2 border-[#2d4a22] -translate-x-1 -translate-y-1"></div>
-                <div className="absolute top-0 right-0 w-3 h-3 border-t-2 border-r-2 border-[#2d4a22] translate-x-1 -translate-y-1"></div>
-                <div className="absolute bottom-0 left-0 w-3 h-3 border-b-2 border-l-2 border-[#2d4a22] -translate-x-1 translate-y-1"></div>
-                <div className="absolute bottom-0 right-0 w-3 h-3 border-b-2 border-r-2 border-[#2d4a22] translate-x-1 translate-y-1"></div>
-                
-                <QRCode value={`${originUrl}/trace/${activeLog.traceabilityId}`} size={130} bgColor="transparent" />
-              </div>
-            </div>
-          </div>
+            establishmentName={establishmentData?.producer}
+            locality={establishmentData?.location?.locality}
+            batchNumber={activeLog.batchNumber}
+            date={activeLog.date}
+            traceabilityId={activeLog.traceabilityId || ''}
+            qrValue={`${originUrl}/trace/${activeLog.traceabilityId}`}
+          />
         )}
       </div>
 
