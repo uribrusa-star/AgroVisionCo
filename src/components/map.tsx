@@ -8,6 +8,7 @@ import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calen
 import { format, isToday, isYesterday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import { getOptimizedImageUrl } from '@/lib/image-optimizer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import {
   computeMapLotAnalytics,
@@ -61,6 +62,7 @@ const MapComponent = ({
   const { harvests, agronomistLogs, phenologyLogs, batches, tasks, currentUser } = useContext(AppDataContext);
   const [activeInfoWindow, setActiveInfoWindow] = useState<string | null>(selectedLotId ?? null);
   const [mapInstance, setMapInstance] = useState<google.maps.Map | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string; date: string } | null>(null);
 
   const { lots, summary } = useMemo(
     () =>
@@ -763,15 +765,34 @@ const MapComponent = ({
                               </p>
                               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                 {log.images.slice(0, 4).map((img, i) => (
-                                  <a
+                                  <button
                                     key={i}
-                                    href={img.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="h-20 sm:h-24 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block hover:opacity-90 transition-opacity"
+                                    type="button"
+                                    onClick={() =>
+                                      setLightboxImage({
+                                        url: img.url,
+                                        title: log.product || `Evidencia — Lote ${lot.label}`,
+                                        date: format(new Date(log.date), 'dd/MM/yyyy HH:mm'),
+                                      })
+                                    }
+                                    className="relative h-20 sm:h-24 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-800 bg-stone-100 block group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
                                   >
-                                    <img src={img.url} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
-                                  </a>
+                                    <img
+                                      src={getOptimizedImageUrl(img.url, { width: 320, quality: 75 })}
+                                      alt={`Evidencia ${i + 1}`}
+                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        if (target.src !== img.url) target.src = img.url;
+                                      }}
+                                    />
+                                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                      <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-[10px] font-medium px-2 py-0.5 rounded">
+                                        Ampliar
+                                      </span>
+                                    </div>
+                                  </button>
                                 ))}
                               </div>
                             </div>
@@ -899,6 +920,38 @@ const MapComponent = ({
 
       {renderHUD()}
       {renderLegend()}
+
+      {/* Visor de Evidencia Fotográfica estilo Lightbox (fondo oscuro igual a Historia de tu Frutilla) */}
+      <Dialog open={!!lightboxImage} onOpenChange={(open) => !open && setLightboxImage(null)}>
+        <DialogContent className="max-w-4xl w-[95vw] p-0 overflow-hidden bg-black/95 border-none shadow-2xl z-[1100] [&>button]:z-[1200] [&>button]:text-white [&>button]:bg-white/20 [&>button]:hover:bg-white/40">
+          <DialogHeader className="absolute top-0 left-0 right-14 z-10 p-4 bg-gradient-to-b from-black/70 to-transparent text-white pointer-events-none">
+            <DialogTitle className="text-sm sm:text-base font-semibold flex items-center gap-2 flex-wrap">
+              <span>{lightboxImage?.title}</span>
+              {lightboxImage?.date && (
+                <span className="text-xs font-normal font-mono opacity-80">— {lightboxImage.date}</span>
+              )}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              Vista ampliada de la evidencia fotográfica sanitaria.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="relative w-full h-[80vh] flex items-center justify-center p-2 sm:p-4">
+            {lightboxImage && (
+              <img
+                src={getOptimizedImageUrl(lightboxImage.url, { width: 1200, quality: 82 })}
+                alt={lightboxImage.title}
+                className="max-w-full max-h-[78vh] object-contain rounded-lg"
+                loading="eager"
+                decoding="async"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  if (target.src !== lightboxImage.url) target.src = lightboxImage.url;
+                }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
