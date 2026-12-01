@@ -151,14 +151,14 @@ export function SanitaryStatusControl({ log, onUpdated }: SanitaryStatusControlP
               type="button"
               disabled={isSaving}
               onClick={() => setDraftStatus(opt.value)}
-              className={`inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-all ${
+              className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-semibold border transition-all whitespace-nowrap ${
                 isActive
                   ? `${opt.activeClass} shadow-2xs`
                   : 'bg-white dark:bg-stone-900 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
               }`}
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{opt.label}</span>
+              <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+              <span>{opt.label}</span>
             </button>
           );
         })}

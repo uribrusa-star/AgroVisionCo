@@ -4,7 +4,7 @@ import React, { useContext, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { GoogleMap, useJsApiLoader, Polygon, Marker, InfoWindow, Circle, OverlayView } from '@react-google-maps/api';
 import { AppDataContext } from '@/context/app-data-context';
-import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar, CheckCircle2, MapPin, ArrowUpRight, Clock } from 'lucide-react';
+import { Leaf, Notebook, AlertTriangle, X, WifiOff, ClipboardList, Sprout, Calendar, CheckCircle2, MapPin, ArrowUpRight, Clock, ChevronRight, User } from 'lucide-react';
 import { format, isToday, isYesterday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { useOnlineStatus } from '@/hooks/use-online-status';
@@ -142,7 +142,7 @@ const MapComponent = ({
       const isMobile = width < 640;
 
       const padding = isMobile
-        ? { top: 145, bottom: 95, left: 24, right: 24 }
+        ? { top: 205, bottom: 80, left: 46, right: 46 }
         : width >= 900
           ? {
               top: 48,
@@ -159,10 +159,11 @@ const MapComponent = ({
 
       mapInstance.fitBounds(lotBounds, padding);
 
+      const maxZoom = isMobile ? 17.8 : 19.3;
       window.google.maps.event.addListenerOnce(mapInstance, 'idle', () => {
         const currentZoom = mapInstance.getZoom();
-        if (currentZoom && currentZoom > 19.3) {
-          mapInstance.setZoom(19.3);
+        if (currentZoom && currentZoom > maxZoom) {
+          mapInstance.setZoom(maxZoom);
         }
       });
     },
@@ -586,20 +587,137 @@ const MapComponent = ({
                   </div>
                 </div>
 
-                {/* Pill de Tareas Pendientes */}
+                {/* Pill interactivo de Tareas Pendientes */}
                 <div className="pt-1.5 border-t border-stone-100 dark:border-stone-800 flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border ${
-                      lot.pendingTasks.length > 0
-                        ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                        : 'bg-stone-50 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700'
-                    }`}
-                  >
-                    <ClipboardList className="h-3 w-3 shrink-0" />
-                    {lot.pendingTasks.length > 0
-                      ? `${lot.pendingTasks.length} ${lot.pendingTasks.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}`
-                      : 'Sin tareas pendientes'}
-                  </span>
+                  {lot.pendingTasks.length > 0 ? (
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button
+                          type="button"
+                          className="w-full inline-flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-lg font-semibold border bg-amber-50 hover:bg-amber-100/80 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800 transition-colors cursor-pointer pointer-events-auto"
+                        >
+                          <span className="inline-flex items-center gap-1.5 min-w-0">
+                            <ClipboardList className="h-3 w-3 shrink-0 text-amber-700 dark:text-amber-400" />
+                            <span className="truncate">
+                              {lot.pendingTasks.length}{' '}
+                              {lot.pendingTasks.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}
+                            </span>
+                          </span>
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-75" />
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="w-[95vw] sm:max-w-lg max-h-[85vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000] flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+                        <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                              <ClipboardList className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0 flex-1 text-left">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                                  Tareas Pendientes
+                                </DialogTitle>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 font-mono tabular-nums">
+                                  {lot.pendingTasks.length}
+                                </span>
+                              </div>
+                              <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate text-left">
+                                Lote {lot.label} • {lot.variety}
+                              </DialogDescription>
+                            </div>
+                          </div>
+                        </DialogHeader>
+
+                        <div className="p-4 sm:p-5 space-y-2.5 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
+                          {lot.pendingTasks.map((task) => {
+                            const priorityClass =
+                              task.priority === 'alta'
+                                ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                : task.priority === 'media'
+                                  ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                  : 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
+
+                            const statusLabel = task.status === 'in-progress' ? 'En curso' : 'Pendiente';
+
+                            return (
+                              <div
+                                key={task.id}
+                                className="p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 space-y-2"
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
+                                    {task.title}
+                                  </p>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <span
+                                      className={`text-[9.5px] font-semibold uppercase px-1.5 py-0.5 rounded-full border ${priorityClass}`}
+                                    >
+                                      {task.priority}
+                                    </span>
+                                    <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full border bg-white dark:bg-stone-950 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700">
+                                      {statusLabel}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {task.description && (
+                                  <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed whitespace-pre-wrap">
+                                    {task.description}
+                                  </p>
+                                )}
+
+                                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 pt-1.5 border-t border-stone-200/70 dark:border-stone-800 text-[10.5px] text-stone-500 dark:text-stone-400">
+                                  {task.assignedTo?.name && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <User className="h-3 w-3 shrink-0" />
+                                      <span>{task.assignedTo.name}</span>
+                                    </span>
+                                  )}
+                                  {task.dueDate && (
+                                    <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                                      <Calendar className="h-3 w-3 shrink-0" />
+                                      <span>Vence: {format(new Date(task.dueDate), 'dd/MM/yyyy')}</span>
+                                    </span>
+                                  )}
+                                </div>
+
+                                {task.materials && task.materials.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 pt-1">
+                                    {task.materials.map((m, i) => (
+                                      <span
+                                        key={i}
+                                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white dark:bg-stone-950 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300"
+                                      >
+                                        {m.name} · {m.quantity}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="px-4 sm:px-5 py-3 bg-stone-50/80 dark:bg-stone-900/60 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 shrink-0">
+                          <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                            Gestioná o completá tareas en el panel
+                          </span>
+                          <Link
+                            href="/tasks"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white transition-colors shrink-0"
+                          >
+                            <span>Ir a Tareas</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-medium border bg-stone-50 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:border-stone-700">
+                      <ClipboardList className="h-3 w-3 shrink-0" />
+                      Sin tareas pendientes
+                    </span>
+                  )}
                 </div>
 
                 {/* Accesos rápidos (solo en vista Mapa dedicada) */}
@@ -705,7 +823,7 @@ const MapComponent = ({
                         </DialogTrigger>
                         <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl pointer-events-auto z-[1000] flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
                           {/* Cabecera formal AgTech B2B (fija arriba) */}
-                          <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 shrink-0">
+                          <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
                             <div className="flex items-center gap-3">
                               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
                                 {isResolved ? (
@@ -716,7 +834,7 @@ const MapComponent = ({
                                   <AlertTriangle className="h-4 w-4" />
                                 )}
                               </div>
-                              <div className="min-w-0 flex-1">
+                              <div className="min-w-0 flex-1 text-left">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
                                     {isResolved
@@ -742,7 +860,7 @@ const MapComponent = ({
                                     {isResolved ? 'Solucionado' : isMonitoring ? 'En evaluación' : 'Activo'}
                                   </span>
                                 </div>
-                                <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate">
+                                <DialogDescription className="text-[11px] text-stone-300 mt-0.5 truncate text-left">
                                   Lote {lot.label} • {lot.variety}
                                 </DialogDescription>
                               </div>
