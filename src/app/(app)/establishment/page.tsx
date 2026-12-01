@@ -97,41 +97,96 @@ const InfoCard = ({ title, icon: Icon, children, onEdit, editableBy, compact = f
   const canEdit = editableBy ? editableBy.includes(currentUser.role) : false;
 
   return (
-    <Card className="h-full flex flex-col shadow-sm hover:shadow-md transition-shadow">
-        <CardHeader className={`flex flex-row items-center justify-between ${compact ? 'px-4 py-3 pb-2' : 'pb-4'}`}>
-            <div className={`flex items-center ${compact ? 'gap-2.5' : 'gap-3'}`}>
-                <div className={`${compact ? 'p-1.5' : 'p-2'} bg-primary/10 text-primary rounded-lg`}>
-                    <Icon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
+    <Card className="h-full flex flex-col rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none hover:border-stone-300 dark:hover:border-stone-700 transition-colors overflow-hidden bg-card">
+        <CardHeader className={`flex flex-row items-center justify-between space-y-0 ${
+          compact
+            ? 'px-4 py-3 pb-2'
+            : 'px-5 py-3.5 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80'
+        }`}>
+            <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-1.5 bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 rounded-lg border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                    <Icon className="h-4 w-4" />
                 </div>
-                <CardTitle className={compact ? 'text-sm font-bold' : 'text-base font-bold'}>{title}</CardTitle>
+                <CardTitle className="text-sm font-semibold tracking-tight text-foreground truncate">{title}</CardTitle>
             </div>
             {canEdit && onEdit && (
-                <Button variant="ghost" size="icon" onClick={onEdit} className={`${compact ? 'h-7 w-7' : 'h-8 w-8'} text-muted-foreground hover:text-foreground shrink-0`}>
-                  <Pencil className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+                <Button variant="ghost" size="icon" onClick={onEdit} className="h-7 w-7 text-stone-400 hover:text-foreground shrink-0 rounded-lg">
+                  <Pencil className="h-3.5 w-3.5" />
                 </Button>
             )}
         </CardHeader>
-        <CardContent className={`flex-1 pt-0 ${compact ? 'px-4 pb-3.5' : ''}`}>
+        <CardContent className={`flex-1 ${compact ? 'px-4 pb-3.5 pt-0' : 'px-5 py-1.5'}`}>
             {children}
         </CardContent>
     </Card>
   )
 };
 
-const InfoItem = ({ label, value, icon: Icon, compact = false }: { label: string, value: React.ReactNode, icon?: React.ElementType, compact?: boolean }) => (
-    <div className={compact
-      ? "flex flex-row items-center justify-between py-2 border-b border-border/50 last:border-0 gap-2"
-      : "flex flex-col xl:flex-row xl:items-center justify-between py-3 border-b border-border/50 last:border-0 gap-1 xl:gap-4"
-    }>
+const InfoItem = ({
+  label,
+  value,
+  subValue,
+  badge,
+  icon: Icon,
+  compact = false,
+  mono = false,
+}: {
+  label: string;
+  value: React.ReactNode;
+  subValue?: React.ReactNode;
+  badge?: React.ReactNode;
+  icon?: React.ElementType;
+  compact?: boolean;
+  mono?: boolean;
+}) => {
+  if (compact) {
+    return (
+      <div className="flex flex-row items-center justify-between py-2 border-b border-border/50 last:border-0 gap-2">
         <div className="flex items-center gap-1.5 shrink-0">
-            {Icon && <Icon className={compact ? "h-3.5 w-3.5 text-muted-foreground shrink-0" : "h-4 w-4 text-muted-foreground shrink-0"} />}
-            <p className={compact ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-muted-foreground"}>{label}</p>
+          {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />}
+          <p className="text-xs font-medium text-muted-foreground">{label}</p>
         </div>
-        <div className={compact
-          ? "text-xs text-right font-semibold text-foreground min-w-0 truncate max-w-[65%]"
-          : "text-sm xl:text-right font-semibold text-foreground xl:max-w-[60%] break-words"
-        }>{value}</div>
+        <div className={`text-xs text-right font-semibold text-foreground min-w-0 truncate max-w-[65%] ${mono ? 'font-mono tabular-nums' : ''}`}>
+          {value}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="py-3 border-b border-stone-100 dark:border-stone-800/80 last:border-0">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {Icon && <Icon className="h-3.5 w-3.5 text-stone-400 shrink-0" />}
+          <p className="text-[11px] font-medium uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate">
+            {label}
+          </p>
+        </div>
+        {badge && <div className="shrink-0">{badge}</div>}
+      </div>
+      <div className={`text-[13.5px] font-semibold text-foreground leading-snug mt-1 break-words ${mono ? 'font-mono tabular-nums' : ''}`}>
+        {value}
+      </div>
+      {subValue && (
+        <p className="text-[11.5px] text-muted-foreground mt-0.5 leading-snug">
+          {subValue}
+        </p>
+      )}
     </div>
+  );
+};
+
+const BooleanStatusPill = ({ value }: { value: boolean }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${
+      value
+        ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/80'
+        : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800/60 dark:text-stone-400 dark:border-stone-700'
+    }`}
+  >
+    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${value ? 'bg-emerald-600' : 'bg-stone-400'}`} />
+    {value ? 'Realizado' : 'No realizado'}
+  </span>
 );
 
 const EditDialog = ({ open, onOpenChange, title, description, schema, defaultValues, onSubmit, children }: { open: boolean, onOpenChange: (open: boolean) => void, title: string, description: string, schema: any, defaultValues: any, onSubmit: (values: any) => void, children: React.ReactNode }) => {
@@ -675,63 +730,94 @@ export default function EstablishmentPage() {
               </div>
           </InfoCard>
         </div>
+      </div>
 
+      {/* Fichas Técnicas del Establecimiento (grilla simétrica y ordenada) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 items-stretch mt-5">
         <InfoCard title="Implantación del Cultivo" icon={Sprout} onEdit={() => handleEdit('planting')} editableBy={agronomistAccess}>
             <InfoItem 
-              label="Variedades" 
-              value={
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  <span>{autoCalculatedVarieties || establishmentData.planting.variety || 'No especificadas'}</span>
-                  {autoCalculatedVarieties && (
-                    <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-500/20 px-1.5 py-0.5 rounded-full" title="Auto-detectado de los lotes registrados">
-                      Auto ({autoCalculatedVarieties.split(',').length} {autoCalculatedVarieties.split(',').length === 1 ? 'variedad' : 'variedades'})
-                    </span>
-                  )}
-                </span>
-              } 
+              label="Variedades"
+              badge={
+                autoCalculatedVarieties ? (
+                  <span className="text-[10px] font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded-full" title="Auto-detectado de los lotes registrados">
+                    Auto · {autoCalculatedVarieties.split(',').length}
+                  </span>
+                ) : undefined
+              }
+              value={(() => {
+                const rawVarieties = autoCalculatedVarieties || establishmentData.planting.variety;
+                if (!rawVarieties) return <span className="text-muted-foreground font-normal">No especificadas</span>;
+                const list = rawVarieties.split(/[,;/]+/).map(v => v.trim()).filter(Boolean);
+                if (list.length <= 1) return rawVarieties;
+                return (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {list.map((v) => (
+                      <span
+                        key={v}
+                        className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200/80 dark:border-stone-700"
+                      >
+                        {v}
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
             />
-            <InfoItem label="Fecha de Plantación" value={new Date(establishmentData.planting.date).toLocaleDateString('es-ES', { timeZone: 'UTC' })} />
-            <InfoItem label="Origen de Plantas" value={establishmentData.planting.origin} />
-            <InfoItem label="Densidad" value={
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  <span>{calculatedDensityInfo ? calculatedDensityInfo.densityString : establishmentData.planting.density}</span>
-                  {calculatedDensityInfo && (
-                    <span className="text-xs font-normal text-muted-foreground">
-                      ({calculatedDensityInfo.totalPlants.toLocaleString('es-AR')} plantas{calculatedDensityInfo.area > 0 ? ` en ${calculatedDensityInfo.area} ha` : ''})
-                    </span>
-                  )}
-                </span>
-            } />
+            <InfoItem
+              label="Fecha de Plantación"
+              mono
+              value={new Date(establishmentData.planting.date).toLocaleDateString('es-ES', { timeZone: 'UTC' })}
+            />
+            <InfoItem
+              label="Origen de Plantas"
+              value={establishmentData.planting.origin}
+            />
+            <InfoItem
+              label="Densidad"
+              mono
+              value={calculatedDensityInfo ? calculatedDensityInfo.densityString : establishmentData.planting.density}
+              subValue={
+                calculatedDensityInfo
+                  ? `${calculatedDensityInfo.totalPlants.toLocaleString('es-AR')} plantas${calculatedDensityInfo.area > 0 ? ` en ${calculatedDensityInfo.area} ha` : ''}`
+                  : undefined
+              }
+            />
         </InfoCard>
 
         <InfoCard title="Manejo y Cosecha" icon={Wind} onEdit={() => handleEdit('management')} editableBy={agronomistAccess}>
             <InfoItem label="Control de Malezas" value={establishmentData.management.weeds} />
             <InfoItem label="Plan Sanitario" value={establishmentData.management.sanitaryPlan} />
             <InfoItem label="Período de Cosecha" value={establishmentData.harvest.period} />
-            <InfoItem label="Frecuencia" value={establishmentData.harvest.frequency} />
+            <InfoItem label="Frecuencia de Cosecha" value={establishmentData.harvest.frequency} />
         </InfoCard>
 
         <InfoCard title="Riego y Fertirrigación" icon={Droplet} onEdit={() => handleEdit('irrigation')} editableBy={agronomistAccess}>
             <InfoItem label="Sistema de Riego" value={establishmentData.irrigation.system} />
             <InfoItem label="Caudal por Gotero" value={establishmentData.irrigation.flowRate} />
             <InfoItem label="Frecuencia Base" value={establishmentData.irrigation.frequency} />
-            <InfoItem label="Análisis de Agua" value={establishmentData.irrigation.waterAnalysis ? <CheckCircle className="h-5 w-5 text-green-500" /> : 'No'} />
+            <InfoItem label="Análisis de Agua" value={<BooleanStatusPill value={Boolean(establishmentData.irrigation.waterAnalysis)} />} />
         </InfoCard>
 
         <InfoCard title="Superficie y Sistema" icon={Ruler} onEdit={() => handleEdit('area')} editableBy={producerAccess}>
-            <InfoItem label="Superficie Total" value={`${establishmentData.area.total} ha`} />
-            <InfoItem label="Destinada a Frutilla" value={
-                <span className="flex items-center gap-1.5">
-                  {totalBatchStrawberryArea !== null ? totalBatchStrawberryArea : establishmentData.area.strawberry} ha
-                  {totalBatchStrawberryArea !== null && <span className="text-xs font-normal text-muted-foreground">(suma de lotes)</span>}
-                </span>
-              } />
+            <InfoItem label="Superficie Total" mono value={`${establishmentData.area.total} ha`} />
+            <InfoItem
+              label="Destinada a Frutilla"
+              mono
+              badge={
+                totalBatchStrawberryArea !== null ? (
+                  <span className="text-[10px] font-medium text-stone-600 dark:text-stone-400 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-2 py-0.5 rounded-full">
+                    Suma de lotes
+                  </span>
+                ) : undefined
+              }
+              value={`${totalBatchStrawberryArea !== null ? totalBatchStrawberryArea : establishmentData.area.strawberry} ha`}
+            />
             <InfoItem label="Sistema Productivo" value={establishmentData.system} />
         </InfoCard>
 
         <InfoCard title="Suelo y Cobertura" icon={Mountain} onEdit={() => handleEdit('soil')} editableBy={agronomistAccess}>
             <InfoItem label="Tipo de Suelo" value={establishmentData.soil.type} />
-            <InfoItem label="Análisis Inicial" value={establishmentData.soil.analysis ? <CheckCircle className="h-5 w-5 text-green-500" /> : 'No'} />
+            <InfoItem label="Análisis Inicial" value={<BooleanStatusPill value={Boolean(establishmentData.soil.analysis)} />} />
             <InfoItem label="Cobertura (Mulching)" value={establishmentData.planting.mulching} />
         </InfoCard>
 
