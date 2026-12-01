@@ -13,13 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building, ShieldCheck, ShieldAlert, Power, PowerOff, MapPin, User as UserIcon, DollarSign, Activity, Users, Clock, AlertTriangle, CheckCircle2, BellRing, Send, MessageSquare, ChevronDown, Mail, Sun, Moon, Sparkles, ThermometerSnowflake, CloudRain, Globe } from 'lucide-react';
+import { Building, ShieldCheck, ShieldAlert, Power, PowerOff, MapPin, User as UserIcon, DollarSign, Activity, Users, Clock, AlertTriangle, CheckCircle2, BellRing, Send, MessageSquare, ChevronDown, Mail, Sun, Moon, Sparkles, ThermometerSnowflake, CloudRain, Globe, SlidersHorizontal } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
 import { collection, onSnapshot, doc, updateDoc, getDocs, query, where } from 'firebase/firestore';
-import type { EstablishmentData, User, DiagnosisLog } from '@/lib/types';
-import { isFeatureEnabled } from '@/lib/types';
+import type { EstablishmentData, User, DiagnosisLog, BpaChecklistKey, BpaItemStatus } from '@/lib/types';
+import { isFeatureEnabled, getResolvedBpaChecklist } from '@/lib/types';
+import { AdminBpaChecklistControl } from '@/components/admin-bpa-checklist-control';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { useForm } from 'react-hook-form';
@@ -53,6 +54,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   
   const [establishments, setEstablishments] = useState<EstablishmentData[]>([]);
+  const [bpaModalEstId, setBpaModalEstId] = useState<string | null>(null);
   const [diagnosisPestLogs, setDiagnosisPestLogs] = useState<DiagnosisLog[]>([]);
   const [agroPestLogs, setAgroPestLogs] = useState<DiagnosisLog[]>([]);
   const [producers, setProducers] = useState<User[]>([]);
@@ -339,6 +341,55 @@ export default function AdminDashboardPage() {
       });
     } catch (error) {
       toast({ title: "Error", description: "No se pudo actualizar el Sello.", variant: "destructive" });
+    }
+  };
+
+  const updateBpaItemStatus = async (est: EstablishmentData, key: BpaChecklistKey, status: BpaItemStatus) => {
+    const updatedChecklist = {
+      ...getResolvedBpaChecklist(est, true),
+      [key]: status,
+    };
+    try {
+      await updateDoc(doc(db, 'establishment', est.id), {
+        bpaChecklist: updatedChecklist,
+      });
+      toast({
+        title: "Criterio BPA Actualizado",
+        description:
+          status === 'verified'
+            ? "Marcado como Verificado (verde)."
+            : status === 'in_progress'
+              ? "Marcado como En proceso (ámbar)."
+              : "Destildado como Sin verificar (rojo).",
+      });
+    } catch {
+      toast({ title: "Error", description: "No se pudo actualizar el criterio BPA.", variant: "destructive" });
+    }
+  };
+
+  const applyAllBpaStatus = async (est: EstablishmentData, status: BpaItemStatus) => {
+    const updatedChecklist = {
+      officialAudit: status,
+      phiCompliance: status,
+      safeWaterIrrigation: status,
+      integratedPestManagement: status,
+      harvestHygiene: status,
+    };
+    try {
+      await updateDoc(doc(db, 'establishment', est.id), {
+        bpaChecklist: updatedChecklist,
+      });
+      toast({
+        title: "Criterios BPA Actualizados",
+        description:
+          status === 'verified'
+            ? "Todos los criterios (5/5) quedaron verificados."
+            : status === 'in_progress'
+              ? "Todos los criterios quedaron en estado En proceso."
+              : "Todos los criterios quedaron destildados (Sin verificar).",
+      });
+    } catch {
+      toast({ title: "Error", description: "No se pudo actualizar el checklist BPA.", variant: "destructive" });
     }
   };
 
@@ -719,12 +770,42 @@ export default function AdminDashboardPage() {
                       </CardHeader>
                       <CardContent className="pb-4 pt-2">
                         <div className="grid grid-cols-2 gap-4">
-                          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 dark:bg-stone-800/60 border border-slate-100 dark:border-stone-700/60 gap-3">
-                            <Badge variant={hasSeal ? "default" : "outline"} className={`w-full justify-center py-1 ${hasSeal ? "bg-green-600 dark:bg-green-600 shadow-sm text-white" : "dark:text-stone-300 dark:border-stone-600"}`}>
-                              {hasSeal ? <ShieldCheck className="h-3.5 w-3.5 mr-1.5"/> : <ShieldAlert className="h-3.5 w-3.5 mr-1.5"/>}
-                              {hasSeal ? 'Certificado' : 'Sin Sello'}
-                            </Badge>
-                            <Switch checked={hasSeal} onCheckedChange={() => toggleGoodPractices(est.id, hasSeal)} className="data-[state=checked]:bg-green-600" />
+                          <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 dark:bg-stone-800/60 border border-slate-100 dark:border-stone-700/60 gap-2.5">
+                            {(() => {
+                              const resolved = getResolvedBpaChecklist(est, true);
+                              const verifiedCount = Object.values(resolved).filter((s) => s === 'verified').length;
+                              const hasRed = Object.values(resolved).some((s) => s === 'unverified');
+                              return (
+                                <>
+                                  <Badge
+                                    variant={hasSeal ? "default" : "outline"}
+                                    className={`w-full justify-center py-1 ${
+                                      hasSeal
+                                        ? verifiedCount === 5
+                                          ? "bg-green-600 dark:bg-green-600 shadow-sm text-white"
+                                          : hasRed
+                                            ? "bg-red-600 shadow-sm text-white"
+                                            : "bg-amber-600 shadow-sm text-white"
+                                        : "dark:text-stone-300 dark:border-stone-600"
+                                    }`}
+                                  >
+                                    {hasSeal ? <ShieldCheck className="h-3.5 w-3.5 mr-1.5"/> : <ShieldAlert className="h-3.5 w-3.5 mr-1.5"/>}
+                                    {hasSeal ? `BPA ${verifiedCount}/5` : 'Sin Sello'}
+                                  </Badge>
+                                  <Switch checked={hasSeal} onCheckedChange={() => toggleGoodPractices(est.id, hasSeal)} className="data-[state=checked]:bg-green-600" />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setBpaModalEstId(est.id)}
+                                    className="h-6 px-2 text-[10px] text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700 gap-1"
+                                  >
+                                    <SlidersHorizontal className="h-3 w-3" />
+                                    Criterios
+                                  </Button>
+                                </>
+                              );
+                            })()}
                           </div>
                           
                           <div className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 dark:bg-stone-800/60 border border-slate-100 dark:border-stone-700/60 gap-3">
@@ -784,13 +865,44 @@ export default function AdminDashboardPage() {
                             <div className="flex items-center text-stone-700 dark:text-stone-300 font-medium"><UserIcon className="h-3.5 w-3.5 mr-1.5 text-stone-400 dark:text-stone-500" />{est.technicalManager}</div>
                           </TableCell>
                           <TableCell className="py-4 text-center switch-container">
-                            <div className="flex flex-col items-center gap-2">
-                              <Badge variant={hasSeal ? "default" : "outline"} className={`transition-all duration-300 ${hasSeal ? "bg-green-600 text-white hover:bg-green-700 shadow-sm" : "bg-transparent dark:text-stone-300 dark:border-stone-600"}`}>
-                                {hasSeal ? <ShieldCheck className="h-3.5 w-3.5 mr-1"/> : <ShieldAlert className="h-3.5 w-3.5 mr-1 text-stone-400"/>}
-                                {hasSeal ? 'Certificado' : 'Sin Sello'}
-                              </Badge>
-                              <Switch checked={hasSeal} onCheckedChange={() => toggleGoodPractices(est.id, hasSeal)} className="data-[state=checked]:bg-green-600" />
-                            </div>
+                            {(() => {
+                              const resolved = getResolvedBpaChecklist(est, true);
+                              const verifiedCount = Object.values(resolved).filter((s) => s === 'verified').length;
+                              const hasRed = Object.values(resolved).some((s) => s === 'unverified');
+                              return (
+                                <div className="flex flex-col items-center gap-1.5">
+                                  <Badge
+                                    variant={hasSeal ? "default" : "outline"}
+                                    className={`transition-all duration-300 ${
+                                      hasSeal
+                                        ? verifiedCount === 5
+                                          ? "bg-green-600 text-white hover:bg-green-700 shadow-sm"
+                                          : hasRed
+                                            ? "bg-red-600 text-white hover:bg-red-700 shadow-sm"
+                                            : "bg-amber-600 text-white hover:bg-amber-700 shadow-sm"
+                                        : "bg-transparent dark:text-stone-300 dark:border-stone-600"
+                                    }`}
+                                  >
+                                    {hasSeal ? <ShieldCheck className="h-3.5 w-3.5 mr-1"/> : <ShieldAlert className="h-3.5 w-3.5 mr-1 text-stone-400"/>}
+                                    {hasSeal ? (verifiedCount === 5 ? 'Certificado' : `BPA ${verifiedCount}/5`) : 'Sin Sello'}
+                                  </Badge>
+                                  <div className="flex items-center gap-2">
+                                    <Switch checked={hasSeal} onCheckedChange={() => toggleGoodPractices(est.id, hasSeal)} className="data-[state=checked]:bg-green-600" />
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => setBpaModalEstId(est.id)}
+                                      className="h-6 px-1.5 text-[10px] text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-100 dark:hover:bg-stone-800 gap-1"
+                                      title="Configurar los 5 criterios BPA"
+                                    >
+                                      <SlidersHorizontal className="h-3 w-3" />
+                                      <span>{verifiedCount}/5</span>
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })()}
                           </TableCell>
                           <TableCell className="pr-6 py-4 text-center switch-container">
                             <div className="flex flex-col items-center gap-2">
@@ -1375,6 +1487,38 @@ export default function AdminDashboardPage() {
             </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog de Control Granular de Criterios BPA por Establecimiento */}
+      {(() => {
+        const bpaModalEst = establishments.find((e) => e.id === bpaModalEstId) || null;
+        return (
+          <Dialog open={!!bpaModalEst} onOpenChange={(open) => !open && setBpaModalEstId(null)}>
+            <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 rounded-2xl">
+              {bpaModalEst && (
+                <>
+                  <DialogHeader className="pb-2 border-b border-stone-100 dark:border-stone-800">
+                    <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+                      <ShieldCheck className="h-5 w-5 text-[#0F2A1D] dark:text-emerald-400" />
+                      Criterios BPA — {bpaModalEst.producer}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs">
+                      Controlá el estado de cada tilde de inocuidad y Buenas Prácticas Agrícolas visible en &ldquo;Historia de tu Frutilla&rdquo;.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="pt-2">
+                    <AdminBpaChecklistControl
+                      establishment={bpaModalEst}
+                      onToggleSeal={(val) => toggleGoodPractices(bpaModalEst.id, !val)}
+                      onChangeItemStatus={(key, status) => updateBpaItemStatus(bpaModalEst, key, status)}
+                      onApplyAllStatus={(status) => applyAllBpaStatus(bpaModalEst, status)}
+                    />
+                  </div>
+                </>
+              )}
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
     </div>
   );
 }

@@ -5,12 +5,13 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, Sprout, User, CheckCircle, Info, Truck, Package, Leaf, Droplet, AlertCircle, Home, Flower, Grape, Sun, ShieldCheck, Award, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { Calendar, Sprout, User, CheckCircle, Info, Truck, Package, Leaf, Droplet, AlertCircle, Home, Flower, Grape, Sun, ShieldCheck, Award, ArrowUpRight, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getOptimizedImageUrl } from '@/lib/image-optimizer';
+import type { BpaChecklist, BpaItemStatus } from '@/lib/types';
 
 type TraceabilityData = {
     establishmentName?: string;
@@ -36,6 +37,7 @@ type TraceabilityData = {
         mipPracticesCount?: number;
         sanitaryControlsCount?: number;
         harvestHygieneVerified?: boolean;
+        checklist?: Required<BpaChecklist>;
     };
     establishmentData?: {
         locality?: string;
@@ -147,6 +149,92 @@ export default function TracePage() {
         );
     }
 
+    const defaultItemStatus: BpaItemStatus = data.bpaCertified ? 'verified' : 'unverified';
+    const bpaChecklist: Required<BpaChecklist> = {
+        officialAudit: data.bpaDetails?.checklist?.officialAudit ?? defaultItemStatus,
+        phiCompliance: data.bpaDetails?.checklist?.phiCompliance ?? (data.bpaDetails?.phiCompliant === false ? 'unverified' : defaultItemStatus),
+        safeWaterIrrigation: data.bpaDetails?.checklist?.safeWaterIrrigation ?? defaultItemStatus,
+        integratedPestManagement: data.bpaDetails?.checklist?.integratedPestManagement ?? defaultItemStatus,
+        harvestHygiene: data.bpaDetails?.checklist?.harvestHygiene ?? defaultItemStatus,
+    };
+
+    const checklistValues = Object.values(bpaChecklist);
+    const verifiedCount = checklistValues.filter((s) => s === 'verified').length;
+    const hasUnverified = checklistValues.some((s) => s === 'unverified');
+    const allBpaVerified = verifiedCount === checklistValues.length;
+    const showBpaCard = Boolean(data.bpaDetails?.hasAdminSeal || data.bpaCertified);
+
+    const getBpaStatusMeta = (status: BpaItemStatus) => {
+        if (status === 'verified') {
+            return {
+                label: 'Verificado',
+                cardClass: 'bg-[#FAF9F6] border-stone-200/90',
+                iconBoxClass: 'bg-[#0F2A1D] text-emerald-300',
+                titleClass: 'text-[#0D2618]',
+                badgeClass: 'bg-emerald-50 text-[#196F3D] border-emerald-200/80',
+                statusIcon: <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />,
+            };
+        }
+        if (status === 'in_progress') {
+            return {
+                label: 'En proceso',
+                cardClass: 'bg-amber-50/45 border-amber-200/90',
+                iconBoxClass: 'bg-amber-100 text-amber-800 border border-amber-200',
+                titleClass: 'text-amber-950',
+                badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+                statusIcon: <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />,
+            };
+        }
+        return {
+            label: 'Sin verificar',
+            cardClass: 'bg-red-50/45 border-red-200/90',
+            iconBoxClass: 'bg-red-100 text-red-700 border border-red-200',
+            titleClass: 'text-red-950',
+            badgeClass: 'bg-red-50 text-red-700 border-red-200',
+            statusIcon: <XCircle className="h-3.5 w-3.5 text-red-600 shrink-0" />,
+        };
+    };
+
+    const bpaItems: {
+        key: keyof BpaChecklist;
+        title: string;
+        description: string;
+        icon: React.ElementType;
+        fullWidth?: boolean;
+    }[] = [
+        {
+            key: 'officialAudit',
+            title: 'Auditoría Oficial del Establecimiento',
+            description: 'Inspección técnica de lotes, registros fitosanitarios y condiciones de empaque conforme a estándares de calidad provincial y nacional.',
+            icon: Award,
+            fullWidth: true,
+        },
+        {
+            key: 'phiCompliance',
+            title: 'Carencia PHI Cumplida',
+            description: 'Período de carencia fitosanitaria verificado al 100% antes del corte de la fruta. Cero residuos químicos.',
+            icon: ShieldCheck,
+        },
+        {
+            key: 'safeWaterIrrigation',
+            title: 'Agua y Riego Seguro',
+            description: 'Riego por goteo automatizado con análisis periódico de fuentes de agua.',
+            icon: Droplet,
+        },
+        {
+            key: 'integratedPestManagement',
+            title: 'Manejo Integrado (MIP)',
+            description: 'Monitoreo continuo de plagas y priorización de control biológico en lote.',
+            icon: Leaf,
+        },
+        {
+            key: 'harvestHygiene',
+            title: 'Higiene de Recolección',
+            description: 'Manipulación protegida, bandejas higiénicas y despacho ágil hacia destino comercial.',
+            icon: Package,
+        },
+    ];
+
     return (
         <div className="min-h-screen bg-[#FAF9F6] text-[#18201C] px-4 py-3 sm:px-6 sm:py-5 lg:px-8 lg:py-6 selection:bg-emerald-100 selection:text-emerald-900">
             {/* Header Compacto y Minimalista */}
@@ -246,7 +334,7 @@ export default function TracePage() {
                             </div>
 
                             {/* Tarjeta Destacada con Sello Oficial BPA Propio */}
-                            {data.bpaCertified && (
+                            {showBpaCard && (
                                 <div 
                                     onClick={() => setShowBpaModal(true)}
                                     className="p-2.5 sm:p-3 lg:p-4 bg-[#0F2A1D] hover:bg-[#133525] rounded-xl border border-emerald-800/80 cursor-pointer transition-all shadow-sm flex items-center justify-between gap-3 group mt-1 lg:mt-2"
@@ -264,19 +352,32 @@ export default function TracePage() {
                                             />
                                         </div>
                                         <div className="min-w-0 text-white">
-                                            <div className="flex items-center gap-1.5">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
                                                 <span className="text-[9px] sm:text-[10px] lg:text-[11px] font-bold text-emerald-300 uppercase tracking-wider">
                                                     Buenas Prácticas Agrícolas
                                                 </span>
                                                 <span className="text-[8px] sm:text-[9px] lg:text-[10px] font-extrabold bg-emerald-800 text-emerald-200 px-1 py-0.2 rounded border border-emerald-600/50">
                                                     G.A.P.
                                                 </span>
+                                                {!allBpaVerified && (
+                                                    <span className={`text-[8.5px] sm:text-[9.5px] font-bold px-1.5 py-0.2 rounded border ${
+                                                        hasUnverified
+                                                            ? 'bg-red-950/80 text-red-200 border-red-700/60'
+                                                            : 'bg-amber-950/80 text-amber-200 border-amber-700/60'
+                                                    }`}>
+                                                        {verifiedCount}/5 verificados
+                                                    </span>
+                                                )}
                                             </div>
                                             <p className="font-bold text-xs sm:text-sm lg:text-base text-white mt-0.5 truncate group-hover:text-emerald-200 transition-colors">
                                                 Inocuidad & Cuidado de Origen
                                             </p>
                                             <p className="text-[10px] sm:text-[11px] lg:text-xs text-emerald-100/70 truncate mt-0.5">
-                                                Período de carencia cumplido, agua segura y control biológico.
+                                                {allBpaVerified
+                                                    ? 'Período de carencia cumplido, agua segura y control biológico.'
+                                                    : hasUnverified
+                                                        ? `Estado auditado: ${verifiedCount} de 5 criterios verificados en origen.`
+                                                        : `Protocolo en progreso: ${verifiedCount} de 5 criterios verificados.`}
                                             </p>
                                         </div>
                                     </div>
@@ -551,85 +652,56 @@ export default function TracePage() {
 
                     <div className="p-4 sm:p-5 pt-3.5 space-y-3 overflow-y-auto flex-1">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5 sm:col-span-2">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Award className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h4 className="font-bold text-xs text-[#0D2618] flex items-center gap-1.5">
-                                        Auditoría Oficial del Establecimiento
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />
-                                    </h4>
-                                    <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                                        Inspección técnica de lotes, registros fitosanitarios y condiciones de empaque conforme a estándares de calidad provincial y nacional.
-                                    </p>
-                                </div>
-                            </div>
+                            {bpaItems.map((item) => {
+                                const ItemIcon = item.icon;
+                                const status = bpaChecklist[item.key];
+                                const meta = getBpaStatusMeta(status);
 
-                            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-                                    <ShieldCheck className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h4 className="font-bold text-xs text-[#0D2618] flex items-center gap-1.5">
-                                        Carencia PHI Cumplida
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />
-                                    </h4>
-                                    <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                                        Período de carencia fitosanitaria verificado al 100% antes del corte de la fruta. Cero residuos químicos.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Droplet className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h4 className="font-bold text-xs text-[#0D2618] flex items-center gap-1.5">
-                                        Agua y Riego Seguro
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />
-                                    </h4>
-                                    <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                                        Riego por goteo automatizado con análisis periódico de fuentes de agua.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Leaf className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h4 className="font-bold text-xs text-[#0D2618] flex items-center gap-1.5">
-                                        Manejo Integrado (MIP)
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />
-                                    </h4>
-                                    <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                                        Monitoreo continuo de plagas y priorización de control biológico en lote.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-stone-200/90 flex items-start gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-[#0F2A1D] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5">
-                                    <Package className="h-3.5 w-3.5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <h4 className="font-bold text-xs text-[#0D2618] flex items-center gap-1.5">
-                                        Higiene de Recolección
-                                        <CheckCircle2 className="h-3.5 w-3.5 text-[#196F3D] shrink-0" />
-                                    </h4>
-                                    <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
-                                        Manipulación protegida, bandejas higiénicas y despacho ágil hacia destino comercial.
-                                    </p>
-                                </div>
-                            </div>
+                                return (
+                                    <div
+                                        key={item.key}
+                                        className={`p-3 rounded-xl border flex items-start gap-2.5 transition-colors ${meta.cardClass} ${item.fullWidth ? 'sm:col-span-2' : ''}`}
+                                    >
+                                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBoxClass}`}>
+                                            <ItemIcon className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                <h4 className={`font-bold text-xs flex items-center gap-1.5 ${meta.titleClass}`}>
+                                                    <span>{item.title}</span>
+                                                    {meta.statusIcon}
+                                                </h4>
+                                                {status !== 'verified' && (
+                                                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${meta.badgeClass}`}>
+                                                        {meta.label}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-[11px] text-stone-600 mt-0.5 leading-relaxed">
+                                                {item.description}
+                                            </p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
 
                         <div className="mt-3 pt-3 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <p className="text-[10px] text-stone-500 font-mono font-semibold">
-                                CERTIFICADO DIGITAL AGROVISTA • AUDITADO
+                            <p className="text-[10px] font-mono font-semibold flex items-center gap-1.5 text-stone-500">
+                                <span
+                                    className={`h-2 w-2 rounded-full shrink-0 ${
+                                        allBpaVerified
+                                            ? 'bg-[#196F3D]'
+                                            : hasUnverified
+                                                ? 'bg-red-600'
+                                                : 'bg-amber-500'
+                                    }`}
+                                />
+                                {allBpaVerified
+                                    ? 'CERTIFICADO DIGITAL AGROVISTA • AUDITADO (5/5)'
+                                    : hasUnverified
+                                        ? `PROTOCOLO AGROVISTA G.A.P. • ${verifiedCount}/5 VERIFICADOS`
+                                        : `PROTOCOLO AGROVISTA G.A.P. • EN PROCESO (${verifiedCount}/5)`}
                             </p>
                             <Button 
                                 onClick={() => setShowBpaModal(false)}

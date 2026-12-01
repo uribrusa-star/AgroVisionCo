@@ -10,8 +10,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ArrowLeft, Users, Tractor, Sprout, Building, ShieldCheck, MapPin, Pickaxe, Package, Activity, Clock, CreditCard, AlertTriangle, CheckCircle2, Trash2, QrCode, Leaf, LineChart, FileSpreadsheet, Sparkles, Layers } from 'lucide-react';
-import type { EstablishmentData, User, Collector, Packer, Harvest, EstablishmentFeatures } from '@/lib/types';
-import { isFeatureEnabled } from '@/lib/types';
+import type { EstablishmentData, User, Collector, Packer, Harvest, EstablishmentFeatures, BpaChecklistKey, BpaItemStatus } from '@/lib/types';
+import { isFeatureEnabled, getResolvedBpaChecklist } from '@/lib/types';
+import { AdminBpaChecklistControl } from '@/components/admin-bpa-checklist-control';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -199,6 +200,91 @@ export default function AdminEstablishmentDetail() {
         title: "Error al actualizar módulo",
         description: error.message || "No se pudo actualizar el estado.",
         variant: "destructive"
+      });
+    }
+  };
+
+  const handleToggleBpaSeal = async (newValue: boolean) => {
+    if (!establishment) return;
+    try {
+      await updateDoc(doc(db, 'establishment', id), {
+        hasGoodPracticesSeal: newValue,
+      });
+      setEstablishment(prev => prev ? { ...prev, hasGoodPracticesSeal: newValue } : null);
+      toast({
+        title: newValue ? "Sello BPA Activado" : "Sello BPA Desactivado",
+        description: newValue
+          ? "La tarjeta de Buenas Prácticas ahora es visible en Historia de tu Frutilla."
+          : "Se ocultó la tarjeta del sello BPA para este establecimiento.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo actualizar el Sello BPA.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleChangeBpaItemStatus = async (key: BpaChecklistKey, status: BpaItemStatus) => {
+    if (!establishment) return;
+    const currentResolved = getResolvedBpaChecklist(establishment, true);
+    const updatedChecklist = {
+      ...currentResolved,
+      [key]: status,
+    };
+
+    try {
+      await updateDoc(doc(db, 'establishment', id), {
+        bpaChecklist: updatedChecklist,
+      });
+      setEstablishment(prev => prev ? { ...prev, bpaChecklist: updatedChecklist } : null);
+      toast({
+        title: "Criterio BPA Actualizado",
+        description:
+          status === 'verified'
+            ? "El criterio quedó marcado como Verificado (verde)."
+            : status === 'in_progress'
+              ? "El criterio quedó marcado como En proceso (ámbar)."
+              : "El criterio quedó destildado como Sin verificar (rojo).",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo guardar el estado del criterio BPA.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleApplyAllBpaStatus = async (status: BpaItemStatus) => {
+    if (!establishment) return;
+    const updatedChecklist = {
+      officialAudit: status,
+      phiCompliance: status,
+      safeWaterIrrigation: status,
+      integratedPestManagement: status,
+      harvestHygiene: status,
+    };
+    try {
+      await updateDoc(doc(db, 'establishment', id), {
+        bpaChecklist: updatedChecklist,
+      });
+      setEstablishment(prev => prev ? { ...prev, bpaChecklist: updatedChecklist } : null);
+      toast({
+        title: "Criterios BPA Actualizados",
+        description:
+          status === 'verified'
+            ? "Todos los criterios (5/5) quedaron verificados en verde."
+            : status === 'in_progress'
+              ? "Todos los criterios quedaron en estado En proceso."
+              : "Se destildaron todos los criterios (estado Sin verificar en rojo).",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudo actualizar el checklist BPA.",
+        variant: "destructive",
       });
     }
   };
@@ -679,6 +765,33 @@ export default function AdminEstablishmentDetail() {
             })()}
 
           </div>
+        </CardContent>
+      </Card>
+
+      {/* CONTROL GRANULAR DE SELLO BPA E INOCUIDAD (HISTORIA DE TU FRUTILLA) */}
+      <Card className="border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-sm overflow-hidden">
+        <CardHeader className="bg-stone-50/80 dark:bg-stone-800/80 border-b border-stone-100 dark:border-stone-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-lg bg-[#0F2A1D] text-emerald-300">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="text-lg font-headline font-bold text-stone-900 dark:text-stone-100">
+                Auditoría BPA e Inocuidad Alimentaria
+              </CardTitle>
+              <CardDescription className="text-xs text-stone-500 dark:text-stone-400">
+                Controlá individualmente los 5 tildes que aparecen en el sello de &ldquo;Historia de tu Frutilla&rdquo; (verde, ámbar o rojo).
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-4 sm:p-6">
+          <AdminBpaChecklistControl
+            establishment={establishment}
+            onToggleSeal={handleToggleBpaSeal}
+            onChangeItemStatus={handleChangeBpaItemStatus}
+            onApplyAllStatus={handleApplyAllBpaStatus}
+          />
         </CardContent>
       </Card>
 

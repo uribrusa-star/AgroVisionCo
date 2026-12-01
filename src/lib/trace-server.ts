@@ -1,4 +1,5 @@
 import { adminDb } from '@/lib/firebase-admin';
+import { getResolvedBpaChecklist } from '@/lib/types';
 
 export type PublicTrace = {
   farmName: string;
@@ -41,6 +42,13 @@ export const DEMO_TRACEABILITY_DATA = {
     mipPracticesCount: 4,
     sanitaryControlsCount: 6,
     harvestHygieneVerified: true,
+    checklist: {
+      officialAudit: 'verified' as const,
+      phiCompliance: 'verified' as const,
+      safeWaterIrrigation: 'verified' as const,
+      integratedPestManagement: 'verified' as const,
+      harvestHygiene: 'verified' as const,
+    },
   },
   phenologyLogs: [
     {
@@ -277,17 +285,19 @@ export async function getFullTraceData(id: string): Promise<any> {
     }
 
     const hasAdminSeal = Boolean(establishmentInfo?.hasGoodPracticesSeal);
-    // Para que un lote tenga el Sello Oficial BPA en la Historia de la Frutilla,
-    // DEBE tener la aprobación final del Administrador (Sello BPA) Y haber cumplido el PHI
-    const bpaCertified = Boolean(hasAdminSeal && phiCompliant);
+    const bpaChecklist = getResolvedBpaChecklist(establishmentInfo, phiCompliant);
+    const allBpaVerified = Object.values(bpaChecklist).every((status) => status === 'verified');
+    // Para que un lote figure 100% certificado debe tener Sello BPA activo y los 5 criterios verificados (incluido PHI)
+    const bpaCertified = Boolean(hasAdminSeal && allBpaVerified);
     const bpaDetails = {
       hasAdminSeal,
       phiCompliant,
-      zeroResiduesGuaranteed: phiCompliant,
-      waterQualityInspected: true,
+      zeroResiduesGuaranteed: bpaChecklist.phiCompliance === 'verified',
+      waterQualityInspected: bpaChecklist.safeWaterIrrigation === 'verified',
       mipPracticesCount: realPhenoLogs.length || 3,
       sanitaryControlsCount: agLogs.length || 2,
-      harvestHygieneVerified: true,
+      harvestHygieneVerified: bpaChecklist.harvestHygiene === 'verified',
+      checklist: bpaChecklist,
     };
 
     // Filter phenology logs to ONLY include those matching the harvest's batchIds

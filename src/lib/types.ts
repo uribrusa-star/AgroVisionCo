@@ -277,6 +277,34 @@ export type Task = {
 };
 
 
+export type BpaItemStatus = 'verified' | 'in_progress' | 'unverified';
+
+export interface BpaChecklist {
+  officialAudit?: BpaItemStatus;              // Auditoría Oficial del Establecimiento
+  phiCompliance?: BpaItemStatus;              // Carencia PHI Cumplida
+  safeWaterIrrigation?: BpaItemStatus;        // Agua y Riego Seguro
+  integratedPestManagement?: BpaItemStatus;   // Manejo Integrado (MIP)
+  harvestHygiene?: BpaItemStatus;             // Higiene de Recolección
+}
+
+export type BpaChecklistKey = keyof BpaChecklist;
+
+export function getResolvedBpaChecklist(
+  establishment?: { hasGoodPracticesSeal?: boolean; bpaChecklist?: BpaChecklist } | null,
+  phiCompliant = true
+): Required<BpaChecklist> {
+  const fallback: BpaItemStatus = establishment?.hasGoodPracticesSeal ? 'verified' : 'unverified';
+  const raw = establishment?.bpaChecklist || {};
+
+  return {
+    officialAudit: raw.officialAudit ?? fallback,
+    phiCompliance: !phiCompliant ? 'unverified' : (raw.phiCompliance ?? fallback),
+    safeWaterIrrigation: raw.safeWaterIrrigation ?? fallback,
+    integratedPestManagement: raw.integratedPestManagement ?? fallback,
+    harvestHygiene: raw.harvestHygiene ?? fallback,
+  };
+}
+
 export interface EstablishmentFeatures {
   traceabilityQr?: boolean;       // Pasaporte público y QR de lotes
   collectorsPackers?: boolean;    // Cosecheros y embaladores
@@ -290,6 +318,7 @@ export type EstablishmentData = {
   id: string;
   isActive?: boolean;
   hasGoodPracticesSeal?: boolean;
+  bpaChecklist?: BpaChecklist;
   features?: EstablishmentFeatures;
   producer: string;
   technicalManager: string;
