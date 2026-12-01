@@ -2,7 +2,7 @@
 
 import React, { useContext, useState, useEffect } from 'react';
 import { GoogleMap, useJsApiLoader, Polygon, Marker, InfoWindow, Circle, OverlayView } from '@react-google-maps/api';
-import { AppDataContext } from '@/context/app-data-context.tsx';
+import { AppDataContext } from '@/context/app-data-context';
 import { Leaf, Notebook, Weight, AlertTriangle, Activity, Thermometer, FlaskConical, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -17,11 +17,12 @@ type MapProps = {
         lng: number;
     };
     geoJsonData?: any;
+    compact?: boolean;
 };
 
 const libraries: ("drawing" | "geometry")[] = ["drawing", "geometry"];
 
-const MapComponent = ({ center, geoJsonData }: MapProps) => {
+const MapComponent = ({ center, geoJsonData, compact = false }: MapProps) => {
     const isOnline = useOnlineStatus();
     const { isLoaded, loadError } = useJsApiLoader({
         googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
@@ -32,34 +33,98 @@ const MapComponent = ({ center, geoJsonData }: MapProps) => {
     const [activeInfoWindow, setActiveInfoWindow] = useState<string | null>(null);
     const [mapInstance, setMapInstance] = useState<google.maps.Map | null>(null);
 
+    const getFeaturePolygonId = React.useCallback((feature: any, index: number) => {
+        const properties = feature.properties || {};
+        return (
+            Object.keys(properties).find(k => k.startsWith('L')) ||
+            properties.name ||
+            properties.id ||
+            `polygon-${index}`
+        );
+    }, []);
+
     const fitMapToBounds = React.useCallback(() => {
         if (!mapInstance || !geoJsonData || !geoJsonData.features || geoJsonData.features.length === 0) return;
 
-        let hasBounds = false;
+        let hasPolygonBounds = false;
         const bounds = new window.google.maps.LatLngBounds();
 
+        // Priorizamos los polígonos (lotes) para centrar y acercar exactamente sobre las parcelas
         geoJsonData.features.forEach((feature: any) => {
             if (feature.geometry && feature.geometry.type === 'Polygon') {
                 const paths = feature.geometry.coordinates[0];
                 paths.forEach((coord: [number, number]) => {
                     bounds.extend({ lat: coord[1], lng: coord[0] });
-                    hasBounds = true;
+                    hasPolygonBounds = true;
                 });
-            } else if (feature.geometry && feature.geometry.type === 'Point') {
-                bounds.extend({ lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] });
-                hasBounds = true;
             }
         });
 
+        let hasBounds = hasPolygonBounds;
+        if (!hasPolygonBounds) {
+            geoJsonData.features.forEach((feature: any) => {
+                if (feature.geometry && feature.geometry.type === 'Point') {
+                    bounds.extend({ lat: feature.geometry.coordinates[1], lng: feature.geometry.coordinates[0] });
+                    hasBounds = true;
+                }
+            });
+        }
+
         if (hasBounds) {
             const isMobile = window.innerWidth < 640;
-            const padding = isMobile 
-                ? { top: 60, bottom: 60, left: 20, right: 20 }
-                : { top: 50, bottom: 50, left: 280, right: 300 };
-            
+            const padding = compact
+                ? { top: 20, bottom: 54, left: 20, right: 20 }
+                : isMobile
+                    ? { top: 32, bottom: 32, left: 20, right: 20 }
+                    : { top: 40, bottom: 40, left: 40, right: 40 };
+
             mapInstance.fitBounds(bounds, padding);
+
+            window.google.maps.event.addListenerOnce(mapInstance, 'idle', () => {
+                const currentZoom = mapInstance.getZoom();
+                if (currentZoom && currentZoom > 19) {
+                    mapInstance.setZoom(19);
+                }
+            });
         }
-    }, [geoJsonData, mapInstance]);
+    }, [geoJsonData, mapInstance, compact]);
+
+    const focusOnPolygon = React.useCallback((paths: { lat: number; lng: number }[]) => {
+        if (!mapInstance || !paths.length) return;
+
+        const lotBounds = new window.google.maps.LatLngBounds();
+        paths.forEach((p) => lotBounds.extend(p));
+
+        const mapDiv = mapInstance.getDiv();
+        const width = mapDiv?.clientWidth || window.innerWidth;
+        const isMobile = width < 640;
+
+        // Padding moderado para las tarjetas informativas sin perder el foco del lote seleccionado
+        const padding = isMobile
+            ? { top: 140, bottom: 95, left: 24, right: 24 }
+            : width >= 900
+                ? {
+                    top: 48,
+                    bottom: 48,
+                    left: Math.min(260, Math.round(width * 0.22)),
+                    right: Math.min(260, Math.round(width * 0.22)),
+                }
+                : {
+                    top: 32,
+                    bottom: 32,
+                    left: Math.min(175, Math.round(width * 0.21)),
+                    right: Math.min(175, Math.round(width * 0.21)),
+                };
+
+        mapInstance.fitBounds(lotBounds, padding);
+
+        window.google.maps.event.addListenerOnce(mapInstance, 'idle', () => {
+            const currentZoom = mapInstance.getZoom();
+            if (currentZoom && currentZoom > 19.3) {
+                mapInstance.setZoom(19.3);
+            }
+        });
+    }, [mapInstance]);
 
     useEffect(() => {
         fitMapToBounds();
@@ -84,43 +149,41 @@ const MapComponent = ({ center, geoJsonData }: MapProps) => {
                     lng: coord[0],
                 }));
                 
-                const properties = feature.properties || {};
-                const polygonId = Object.keys(properties).find(k => k.startsWith('L')) || `polygon-${index}`;
+                const polygonId = getFeaturePolygonId(feature, index);
                 const phiStatus = getBatchPhiStatus(polygonId, agronomistLogs);
+                const isSelected = activeInfoWindow === polygonId;
+
+                const fillColor = isSelected
+                    ? (phiStatus.isBlocked ? "#DC2626" : "#F59E0B")
+                    : (phiStatus.isBlocked ? "#EF4444" : "#4A90E2");
+
+                const strokeColor = isSelected
+                    ? (phiStatus.isBlocked ? "#FDE047" : "#FBBF24")
+                    : (phiStatus.isBlocked ? "#EF4444" : "#4A90E2");
+
+                const fillOpacity = isSelected
+                    ? (phiStatus.isBlocked ? 0.55 : 0.42)
+                    : (phiStatus.isBlocked ? 0.35 : 0.16);
+
+                const strokeWeight = isSelected
+                    ? (phiStatus.isBlocked ? 4 : 3.5)
+                    : (phiStatus.isBlocked ? 2.5 : 2);
 
                 return (
                     <Polygon
                         key={polygonId}
                         paths={paths}
                         options={{
-                            fillColor: phiStatus.isBlocked ? "#EF4444" : "#4A90E2",
-                            fillOpacity: phiStatus.isBlocked ? 0.35 : 0.15,
-                            strokeColor: phiStatus.isBlocked ? "#EF4444" : "#4A90E2",
-                            strokeOpacity: 0.9,
-                            strokeWeight: phiStatus.isBlocked ? 3 : 2,
+                            fillColor,
+                            fillOpacity,
+                            strokeColor,
+                            strokeOpacity: isSelected ? 1 : 0.9,
+                            strokeWeight,
+                            zIndex: isSelected ? 10 : (phiStatus.isBlocked ? 2 : 1),
                         }}
                         onClick={() => {
                             setActiveInfoWindow(polygonId);
-                            if (mapInstance) {
-                                const centerPoint = paths.reduce(
-                                    (acc: { lat: number, lng: number }, curr: { lat: number, lng: number }) => {
-                                        return { lat: acc.lat + curr.lat, lng: acc.lng + curr.lng };
-                                    }, { lat: 0, lng: 0 }
-                                );
-                                centerPoint.lat /= paths.length;
-                                centerPoint.lng /= paths.length;
-                                
-                                mapInstance.panTo(centerPoint);
-                                
-                                const isMobile = window.innerWidth < 640;
-                                if (isMobile) {
-                                    // En celulares: hacemos acercamiento (zoom in) directo al lote seleccionado
-                                    mapInstance.setZoom(18.5);
-                                } else {
-                                    // En pantallas grandes (PC/Tablet): se mantiene en un zoom cómodo e imponente sin alejarse demasiado
-                                    mapInstance.setZoom(17.5);
-                                }
-                            }
+                            focusOnPolygon(paths);
                         }}
                     />
                 );
@@ -155,8 +218,10 @@ const MapComponent = ({ center, geoJsonData }: MapProps) => {
         return geoJsonData.features
             .filter((feature: any) => feature.geometry && feature.geometry.type === 'Polygon')
             .map((feature: any, index: number) => {
-                const properties = feature.properties || {};
-                const polygonId = Object.keys(properties).find(k => k.startsWith('L')) || `Lote ${index + 1}`;
+                const polygonId = getFeaturePolygonId(feature, index);
+                const labelText = polygonId.startsWith('polygon-') ? `Lote ${index + 1}` : polygonId;
+                const isSelected = activeInfoWindow === polygonId;
+                const phiStatus = getBatchPhiStatus(polygonId, agronomistLogs);
                 
                 const paths = feature.geometry.coordinates[0];
                 const centerPoint = paths.reduce(
@@ -173,9 +238,15 @@ const MapComponent = ({ center, geoJsonData }: MapProps) => {
                         mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
                     >
                         <div 
-                            className="bg-background/90 dark:bg-slate-900/90 backdrop-blur-sm px-3 py-1.5 rounded-md text-[8px] sm:text-[10px] font-extrabold text-foreground shadow-sm border border-border/50 pointer-events-none transform -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center min-w-[40px] w-max"
+                            className={`backdrop-blur-sm px-2.5 py-1 rounded-md text-[8px] sm:text-[10px] font-extrabold pointer-events-none transform -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center min-w-[38px] w-max transition-all ${
+                                isSelected
+                                    ? phiStatus.isBlocked
+                                        ? 'bg-red-600 text-white border-2 border-yellow-300 shadow-lg scale-110 z-20'
+                                        : 'bg-amber-500 text-stone-950 border-2 border-amber-200 shadow-lg scale-110 z-20'
+                                    : 'bg-background/90 dark:bg-slate-900/90 text-foreground shadow-sm border border-border/50'
+                            }`}
                         >
-                            {polygonId}
+                            {labelText}
                         </div>
                     </OverlayView>
                 );
@@ -470,14 +541,20 @@ const MapComponent = ({ center, geoJsonData }: MapProps) => {
                     height: '100%',
                 }}
                 center={center}
-                zoom={15}
+                zoom={16}
                 onLoad={(map) => setMapInstance(map)}
+                onClick={() => {
+                    if (activeInfoWindow) {
+                        setActiveInfoWindow(null);
+                        fitMapToBounds();
+                    }
+                }}
                 options={{
                     streetViewControl: false,
                     mapTypeControl: false,
                     fullscreenControl: false,
                     mapTypeId: 'satellite',
-                    geolocation: false,
+                    isFractionalZoomEnabled: true,
                 }}
             >
                 {renderPolygons()}

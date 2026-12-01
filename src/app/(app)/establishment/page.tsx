@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Droplet, Map, MapPin, Sprout, User, Wind, Briefcase, ChevronRight, Plus, Mountain, TrendingUp, Sun, Ruler, CheckCircle, Pencil, Trash2, Image as ImageIcon, Eye, ExternalLink, Trash, Camera } from 'lucide-react';
 import { BatchBuilder, type BatchBuilderData } from '@/components/batch-builder';
 import { Skeleton } from "@/components/ui/skeleton";
-import { AppDataContext } from "@/context/app-data-context.tsx";
+import { AppDataContext } from "@/context/app-data-context";
 import type { EstablishmentData, UserRole } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,40 +91,46 @@ const geoJsonSchema = z.object({
 });
 
 
-const InfoCard = ({ title, icon: Icon, children, onEdit, editableBy }: { title: string, icon: React.ElementType, children: React.ReactNode, onEdit?: () => void, editableBy?: UserRole[] }) => {
+const InfoCard = ({ title, icon: Icon, children, onEdit, editableBy, compact = false }: { title: string, icon: React.ElementType, children: React.ReactNode, onEdit?: () => void, editableBy?: UserRole[], compact?: boolean }) => {
   const { currentUser } = useContext(AppDataContext);
   if (!currentUser) return null;
   const canEdit = editableBy ? editableBy.includes(currentUser.role) : false;
 
   return (
     <Card className="h-full flex flex-col shadow-sm hover:shadow-md transition-shadow">
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
-            <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 text-primary rounded-lg">
-                    <Icon className="h-5 w-5" />
+        <CardHeader className={`flex flex-row items-center justify-between ${compact ? 'px-4 py-3 pb-2' : 'pb-4'}`}>
+            <div className={`flex items-center ${compact ? 'gap-2.5' : 'gap-3'}`}>
+                <div className={`${compact ? 'p-1.5' : 'p-2'} bg-primary/10 text-primary rounded-lg`}>
+                    <Icon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
                 </div>
-                <CardTitle className="text-base font-bold">{title}</CardTitle>
+                <CardTitle className={compact ? 'text-sm font-bold' : 'text-base font-bold'}>{title}</CardTitle>
             </div>
             {canEdit && onEdit && (
-                <Button variant="ghost" size="icon" onClick={onEdit} className="h-8 w-8 text-muted-foreground hover:text-foreground shrink-0">
-                  <Pencil className="h-4 w-4" />
+                <Button variant="ghost" size="icon" onClick={onEdit} className={`${compact ? 'h-7 w-7' : 'h-8 w-8'} text-muted-foreground hover:text-foreground shrink-0`}>
+                  <Pencil className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
                 </Button>
             )}
         </CardHeader>
-        <CardContent className="flex-1 pt-0">
+        <CardContent className={`flex-1 pt-0 ${compact ? 'px-4 pb-3.5' : ''}`}>
             {children}
         </CardContent>
     </Card>
   )
 };
 
-const InfoItem = ({ label, value, icon: Icon }: { label: string, value: React.ReactNode, icon?: React.ElementType }) => (
-    <div className="flex flex-col xl:flex-row xl:items-center justify-between py-3 border-b border-border/50 last:border-0 gap-1 xl:gap-4">
-        <div className="flex items-center gap-2">
-            {Icon && <Icon className="h-4 w-4 text-muted-foreground shrink-0" />}
-            <p className="text-sm font-medium text-muted-foreground">{label}</p>
+const InfoItem = ({ label, value, icon: Icon, compact = false }: { label: string, value: React.ReactNode, icon?: React.ElementType, compact?: boolean }) => (
+    <div className={compact
+      ? "flex flex-row items-center justify-between py-2 border-b border-border/50 last:border-0 gap-2"
+      : "flex flex-col xl:flex-row xl:items-center justify-between py-3 border-b border-border/50 last:border-0 gap-1 xl:gap-4"
+    }>
+        <div className="flex items-center gap-1.5 shrink-0">
+            {Icon && <Icon className={compact ? "h-3.5 w-3.5 text-muted-foreground shrink-0" : "h-4 w-4 text-muted-foreground shrink-0"} />}
+            <p className={compact ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium text-muted-foreground"}>{label}</p>
         </div>
-        <div className="text-sm xl:text-right font-semibold text-foreground xl:max-w-[60%] break-words">{value}</div>
+        <div className={compact
+          ? "text-xs text-right font-semibold text-foreground min-w-0 truncate max-w-[65%]"
+          : "text-sm xl:text-right font-semibold text-foreground xl:max-w-[60%] break-words"
+        }>{value}</div>
     </div>
 );
 
@@ -481,14 +487,14 @@ export default function EstablishmentPage() {
       }
     }
     // Fallback to location coordinates or default
-    if (establishmentData?.location.coordinates) {
+    if (establishmentData?.location?.coordinates) {
       const [lat, lng] = establishmentData.location.coordinates.split(',').map(s => parseFloat(s.trim()));
       if (!isNaN(lat) && !isNaN(lng)) {
         return { lat, lng };
       }
     }
     return { lat: -31.953363, lng: -60.9346299 }; // Default center Coronda
-  }, [parsedGeoJson, establishmentData]);
+  }, [parsedGeoJson, establishmentData?.location?.coordinates]);
 
 
   if (loading || !establishmentData) {
@@ -517,26 +523,27 @@ export default function EstablishmentPage() {
         title="Perfil del Establecimiento"
         description="Información detallada sobre la finca, el cultivo y las prácticas de manejo."
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 items-start">
         
         {/* Mapa ocupando 2 columnas al principio */}
         <div className="md:col-span-2 lg:col-span-2">
-            <InfoCard title="Mapa del Establecimiento" icon={Map} onEdit={() => handleEdit('geoJson')} editableBy={agronomistAccess}>
-                <div className="h-[280px] w-full rounded-xl overflow-hidden z-0 bg-muted/30 border relative">
-                   <MapComponent center={mapCenter} geoJsonData={parsedGeoJson} />
+            <InfoCard title="Mapa del Establecimiento" icon={Map} onEdit={() => handleEdit('geoJson')} editableBy={agronomistAccess} compact>
+                <div className="h-[290px] sm:h-[310px] w-full rounded-xl overflow-hidden z-0 bg-muted/30 border relative">
+                   <MapComponent center={mapCenter} geoJsonData={parsedGeoJson} compact />
                    {agronomistAccess.includes(currentUser?.role as UserRole) && (
                      <Button 
+                        size="sm"
                         onClick={() => setIsBatchBuilderOpen(true)} 
-                        className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 shadow-lg"
+                        className="absolute bottom-3 left-1/2 transform -translate-x-1/2 z-10 shadow-lg h-8 text-xs"
                      >
-                       <Plus className="h-4 w-4 mr-2" /> Añadir Nuevo Lote
+                       <Plus className="h-3.5 w-3.5 mr-1.5" /> Añadir Nuevo Lote
                      </Button>
                    )}
                 </div>
                 {parsedGeoJson?.features?.length > 0 && (
-                  <div className="mt-6 space-y-3">
-                    <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Lotes Registrados en el Mapa</h4>
-                    <div className="flex flex-wrap gap-2">
+                  <div className="mt-3.5 space-y-2">
+                    <h4 className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Lotes Registrados en el Mapa</h4>
+                    <div className="flex flex-wrap gap-1.5">
                       {parsedGeoJson.features.map((feature: any, idx: number) => {
                         if (feature.geometry?.type !== 'Polygon') return null;
 
@@ -617,21 +624,22 @@ export default function EstablishmentPage() {
             </InfoCard>
         </div>
 
-        {/* Columna Derecha: Datos Generales y Fotos del Establecimiento en 2 filas */}
-        <div className="space-y-6 lg:col-span-1">
-          <InfoCard title="Datos Generales" icon={Briefcase} onEdit={() => handleEdit('general')} editableBy={producerAccess}>
-              <InfoItem label="Establecimiento" value={establishmentData.producer} icon={User} />
-              <InfoItem label="Responsable" value={establishmentData.technicalManager} icon={User} />
-              <InfoItem label="Localidad" value={`${establishmentData.location.locality}, ${establishmentData.location.province}`} icon={MapPin}/>
+        {/* Columna Derecha: Datos Generales y Fotos del Establecimiento compactas para verse completas en PC */}
+        <div className="space-y-4 lg:col-span-1">
+          <InfoCard title="Datos Generales" icon={Briefcase} onEdit={() => handleEdit('general')} editableBy={producerAccess} compact>
+              <InfoItem label="Establecimiento" value={establishmentData.producer} icon={User} compact />
+              <InfoItem label="Responsable" value={establishmentData.technicalManager} icon={User} compact />
+              <InfoItem label="Localidad" value={`${establishmentData.location.locality}, ${establishmentData.location.province}`} icon={MapPin} compact />
               <InfoItem
                   label="Coordenadas"
                   icon={MapPin}
+                  compact
                   value={
                   <a
                       href={`https://www.google.com/maps/search/?api=1&query=${establishmentData.location.coordinates}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary hover:underline"
+                      className="text-primary hover:underline font-mono text-[11px]"
                   >
                       {establishmentData.location.coordinates}
                   </a>
@@ -639,21 +647,21 @@ export default function EstablishmentPage() {
               />
           </InfoCard>
 
-          <InfoCard title="Fotos del Establecimiento" icon={ImageIcon} onEdit={() => handleEdit('gallery')} editableBy={producerAccess}>
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">Imágenes cargadas para la ficha técnica y la historia de trazabilidad pública.</p>
+          <InfoCard title="Fotos del Establecimiento" icon={ImageIcon} onEdit={() => handleEdit('gallery')} editableBy={producerAccess} compact>
+              <div className="space-y-2.5">
+                <p className="text-[11px] leading-snug text-muted-foreground">Imágenes para ficha técnica y trazabilidad pública.</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(establishmentData.images && establishmentData.images.length > 0 ? establishmentData.images : [
                     'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
                     'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80',
                     'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80'
                   ]).slice(0, 3).map((url, idx) => (
-                    <div key={idx} className="relative aspect-video rounded-md overflow-hidden bg-muted border">
+                    <div key={idx} className="relative h-16 sm:h-[68px] rounded-md overflow-hidden bg-muted border">
                       <img src={getOptimizedImageUrl(url, { width: 250, quality: 60 })} alt={`Establecimiento ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                     </div>
                   ))}
                 </div>
-                <Button variant="outline" size="sm" onClick={() => handleEdit('gallery')} className="w-full text-xs font-semibold gap-1.5 mt-2">
+                <Button variant="outline" size="sm" onClick={() => handleEdit('gallery')} className="w-full h-8 text-xs font-semibold gap-1.5">
                   {isProducer ? (
                     <>
                       <Pencil className="h-3.5 w-3.5" /> Administrar y Previsualizar ({establishmentData.images?.length || 3})

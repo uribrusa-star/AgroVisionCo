@@ -9,7 +9,7 @@ import { AlertCircle, BrainCircuit, Map as MapIcon, Sparkles, Milestone, Save } 
 
 import { PageHeader } from "@/components/page-header";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from "@/components/ui/card";
-import { AppDataContext } from "@/context/app-data-context.tsx";
+import { AppDataContext } from "@/context/app-data-context";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -295,7 +295,7 @@ export default function MapPage() {
             }
         }
         return { lat: -31.953363, lng: -60.9346299 }; // Default center Coronda
-    }, [parsedGeoJson, establishmentData]);
+    }, [parsedGeoJson, establishmentData?.location?.coordinates]);
 
     const establishmentCoords = useMemo(() => {
         if (establishmentData?.location.coordinates) {
