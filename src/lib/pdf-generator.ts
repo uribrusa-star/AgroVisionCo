@@ -1843,91 +1843,75 @@ export const generateA4TraceabilitySheetPDF = async (
         }
       }
 
-      // Header: AgroVista (sin localidad debajo)
+      // Header: AgroVista + Localidad
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
-      doc.text("AgroVista", logoDataUri ? lx + 15 : lx + 6, ly + 10);
+      doc.text("AgroVista", logoDataUri ? lx + 15 : lx + 6, ly + 9.5);
 
-      // Establishment & Producer Name
-      doc.setFontSize(6.8);
+      doc.setFontSize(5.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(120, 120, 120);
+      doc.text(displayLocality.toUpperCase(), logoDataUri ? lx + 15 : lx + 6, ly + 13);
+
+      // Establishment & Producer Name (más grande)
+      doc.setFontSize(7.2);
       doc.setFont("times", "normal");
       doc.setTextColor(100, 100, 100);
-      doc.text("Establecimiento:", lx + 6, ly + 18);
+      doc.text("Establecimiento:", lx + 6, ly + 19.5);
 
-      doc.setFontSize(12);
+      doc.setFontSize(14);
       doc.setFont("times", "bold");
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
-      doc.text(producerName || 'AgroVista', lx + 6, ly + 24);
+      doc.text(producerName || 'AgroVista', lx + 6, ly + 25.5);
 
-      // Call to action + explanatory text
-      doc.setFontSize(6.5);
+      // Call to action + explanatory text (más grandes)
+      doc.setFontSize(7.2);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(greenColor[0], greenColor[1], greenColor[2]);
-      const ctaTitleLines = doc.splitTextToSize("CONOZCA LA HISTORIA DE SU FRUTILLA", 49);
-      doc.text(ctaTitleLines, lx + 6, ly + 30);
+      const ctaTitleLines = doc.splitTextToSize("CONOZCA LA HISTORIA DE SU FRUTILLA", 48);
+      doc.text(ctaTitleLines, lx + 6, ly + 31.5);
 
-      doc.setFontSize(5.8);
+      doc.setFontSize(6.4);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(68, 64, 60);
       const ctaDescLines = doc.splitTextToSize(
-        `Escaneá para descubrir el origen y el cuidado de este cultivo en ${displayLocality}.`,
-        49
+        "Escaneá para descubrir el cuidado de este cultivo en origen.",
+        48
       );
-      doc.text(ctaDescLines, lx + 6, ly + 36.5);
+      doc.text(ctaDescLines, lx + 6, ly + 38.5);
 
       // Batch Details (peso visual menor)
-      doc.setFontSize(6.8);
+      doc.setFontSize(6.6);
       doc.setFont("helvetica", "normal");
       doc.setTextColor(87, 83, 78);
-      doc.text("Lote:", lx + 6, ly + 46.5);
+      doc.text("Lote:", lx + 6, ly + 48);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(41, 37, 36);
-      doc.text(`${batchNumber}`, lx + 14.5, ly + 46.5);
+      doc.text(`${batchNumber}`, lx + 14.5, ly + 48);
 
       doc.setFont("helvetica", "normal");
       doc.setTextColor(87, 83, 78);
-      doc.text("Fecha:", lx + 6, ly + 51.5);
+      doc.text("Fecha:", lx + 6, ly + 52.8);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(41, 37, 36);
-      doc.text(formattedDate, lx + 16, ly + 51.5);
+      doc.text(formattedDate, lx + 16, ly + 52.8);
 
       // Traceability ID (pequeño y gris suave)
       doc.setFontSize(5.2);
       doc.setFont("courier", "normal");
       doc.setTextColor(156, 163, 175);
-      doc.text(traceabilityId, lx + 6, ly + 57);
+      doc.text(traceabilityId, lx + 6, ly + 57.8);
 
-      // QR Code Box (Right Side)
-      const qx = lx + 58;
+      // QR Code (Right Side - sin bordes ni esquinas)
+      const qx = lx + 57;
       const qy = ly + 15;
-      const qSize = 28;
-
-      doc.setFillColor(255, 255, 255);
-      doc.rect(qx, qy, qSize, qSize, "F");
-      doc.setDrawColor(greenColor[0], greenColor[1], greenColor[2]);
-      doc.setLineWidth(0.35);
-      doc.rect(qx, qy, qSize, qSize, "S");
-
-      // Decorative dark green corners
-      const cLen = 2.8;
-      doc.setLineWidth(0.6);
-      doc.line(qx - 0.8, qy - 0.8, qx - 0.8 + cLen, qy - 0.8);
-      doc.line(qx - 0.8, qy - 0.8, qx - 0.8, qy - 0.8 + cLen);
-
-      doc.line(qx + qSize + 0.8, qy - 0.8, qx + qSize + 0.8 - cLen, qy - 0.8);
-      doc.line(qx + qSize + 0.8, qy - 0.8, qx + qSize + 0.8, qy - 0.8 + cLen);
-
-      doc.line(qx - 0.8, qy + qSize + 0.8, qx - 0.8 + cLen, qy + qSize + 0.8);
-      doc.line(qx - 0.8, qy + qSize + 0.8, qx - 0.8, qy + qSize + 0.8 - cLen);
-
-      doc.line(qx + qSize + 0.8, qy + qSize + 0.8, qx + qSize + 0.8 - cLen, qy + qSize + 0.8);
-      doc.line(qx + qSize + 0.8, qy + qSize + 0.8, qx + qSize + 0.8, qy + qSize + 0.8 - cLen);
+      const qSize = 30;
 
       // Add QR Image if fetched
       if (qrDataUri) {
         try {
-          doc.addImage(qrDataUri, "PNG", qx + 1, qy + 1, qSize - 2, qSize - 2);
+          doc.addImage(qrDataUri, "PNG", qx, qy, qSize, qSize);
         } catch {
           // fallback
         }

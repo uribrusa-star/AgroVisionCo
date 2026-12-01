@@ -274,12 +274,17 @@ function ProductionPaymentHistoryComponent() {
         if (scaleWrapperRef.current) {
             scaleWrapperRef.current.style.transform = 'scale(1)';
         }
-        // Wait briefly for the browser to recalculate unscaled styles before capturing
-        await new Promise(resolve => setTimeout(resolve, 50));
+        // Wait for web fonts and unscaled layout recalculation before capturing
+        if (typeof document !== 'undefined' && 'fonts' in document) {
+            await (document as any).fonts.ready;
+        }
+        await new Promise(resolve => setTimeout(resolve, 60));
 
         const html2canvas = (await import('html2canvas')).default;
         const canvas = await html2canvas(labelRef.current, { 
             scale: 3,
+            useCORS: true,
+            backgroundColor: '#ffffff',
             onclone: (doc) => {
                 const el = doc.getElementById('traceability-label');
                 if (el) {

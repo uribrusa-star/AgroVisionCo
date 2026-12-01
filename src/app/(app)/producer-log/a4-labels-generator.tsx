@@ -48,13 +48,18 @@ export function A4LabelsGenerator() {
     });
 
     try {
-      // Wait for React to mount the activeLog inside hiddenLabelRef
+      // Wait for React mount and web fonts before capturing
+      if (typeof document !== 'undefined' && 'fonts' in document) {
+        await (document as any).fonts.ready;
+      }
       await new Promise(resolve => setTimeout(resolve, 200));
 
       if (hiddenLabelRef.current) {
         const html2canvas = (await import('html2canvas')).default;
         const canvas = await html2canvas(hiddenLabelRef.current, {
           scale: 3,
+          useCORS: true,
+          backgroundColor: '#ffffff',
         });
 
         const dataUrl = canvas.toDataURL('image/png');
