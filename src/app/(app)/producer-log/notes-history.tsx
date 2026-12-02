@@ -42,6 +42,7 @@ export function NotesHistory() {
   const [lightboxState, setLightboxState] = useState<{ images: LightboxImageItem[]; index: number } | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [displayLimit, setDisplayLimit] = useState(5);
 
   const form = useForm<LogFormValues>({
     resolver: zodResolver(LogSchema),
@@ -123,57 +124,95 @@ export function NotesHistory() {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                <NotebookText className="w-5 h-5 text-primary" />
-                Historial de Observaciones
+      <Card className="overflow-hidden">
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight">
+                <NotebookText className="w-4 h-4 sm:w-5 sm:h-5 text-primary shrink-0" />
+                <span>Historial de Observaciones</span>
             </CardTitle>
-            <CardDescription>Sus últimas notas y registros de actividad omitida.</CardDescription>
+            <CardDescription className="text-xs sm:text-sm">
+              Sus últimas notas y registros de actividad omitida.
+            </CardDescription>
         </CardHeader>
-        <CardContent>
-            <ScrollArea className="h-[300px]">
-              {loading && <Skeleton className="h-10 w-full" />}
+        <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="flex flex-col gap-2 w-full min-w-0">
+              {loading && Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-16 w-full rounded-xl" />
+              ))}
               {!loading && sortedLogs.length === 0 && (
-                <div className="flex items-center justify-center h-full">
-                  <p className="text-muted-foreground">No hay notas registradas.</p>
+                <div className="text-center text-muted-foreground text-sm p-8 bg-muted/20 rounded-xl border border-dashed">
+                  No hay notas registradas.
                 </div>
               )}
-              {!loading && (
-                <div className="flex flex-col gap-2 pr-4">
-                  {sortedLogs.map(log => {
-                    const { icon: Icon, color, title } = getLogTypeInfo(log);
-                    return (
-                        <div 
-                          key={log.id} 
-                          className="shrink-0 group flex items-center justify-between p-3 rounded-lg border bg-card text-card-foreground shadow-sm hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer w-full min-w-0 overflow-hidden"
-                          onClick={() => setSelectedLog(log)}
-                        >
-                          <div className="flex items-center gap-3 min-w-0 w-full overflow-hidden">
-                              <div className="shrink-0 flex items-center justify-center">
-                                  <Badge variant={log.type === 'Actividad Omitida' ? 'destructive' : 'secondary'} className="w-10 h-10 p-0 flex items-center justify-center rounded-full shrink-0">
-                                      <Icon className="h-5 w-5" />
-                                  </Badge>
-                              </div>
-                              <div className="min-w-0 flex flex-col justify-center flex-1">
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                      <span className="font-semibold text-sm truncate leading-none">{title}</span>
-                                      <span className="text-xs text-muted-foreground shrink-0 leading-none">{new Date(log.date).toLocaleDateString('es-AR')}</span>
-                                      {log.images && log.images.length > 0 && (
-                                          <ImageIcon className="h-3 w-3 text-blue-500 shrink-0 ml-1" />
-                                      )}
-                                  </div>
-                                  <p className="text-xs text-muted-foreground truncate leading-tight mt-1 w-full block">
-                                      {log.omittedActivity ? `${log.omittedActivity} - ` : ''}{log.notes}
-                                  </p>
-                              </div>
-                          </div>
+              {!loading && sortedLogs.slice(0, displayLimit).map(log => {
+                const { icon: Icon, title } = getLogTypeInfo(log);
+                return (
+                  <div
+                    key={log.id}
+                    className="group flex items-start gap-3 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800 bg-card text-card-foreground hover:border-primary/40 hover:bg-muted/30 transition-all cursor-pointer w-full min-w-0 overflow-hidden"
+                    onClick={() => setSelectedLog(log)}
+                  >
+                    <div
+                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                        log.type === 'Actividad Omitida'
+                          ? 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400 border border-red-200/80 dark:border-red-900'
+                          : 'bg-emerald-950/5 text-[#0D2618] dark:bg-emerald-950/50 dark:text-emerald-400 border border-stone-200/80 dark:border-stone-700'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-xs sm:text-sm text-foreground truncate">
+                            {title}
+                          </span>
+                          {log.images && log.images.length > 0 && (
+                            <ImageIcon className="h-3 w-3 text-blue-500 shrink-0" />
+                          )}
                         </div>
-                    )
-                  })}
+                        <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
+                          {new Date(log.date).toLocaleDateString('es-AR')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-snug mt-1 break-words">
+                        {log.omittedActivity ? `${log.omittedActivity} — ` : ''}{log.notes}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {!loading && sortedLogs.length > 5 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-4 border-t mt-4">
+                <span className="text-xs text-muted-foreground font-medium">
+                  Mostrando {Math.min(displayLimit, sortedLogs.length)} de {sortedLogs.length} registros
+                </span>
+                <div className="flex items-center gap-2">
+                  {displayLimit < sortedLogs.length && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDisplayLimit(prev => prev + 5)}
+                      className="text-xs font-semibold h-8 px-3"
+                    >
+                      Mostrar más ({Math.min(5, sortedLogs.length - displayLimit)} restantes)
+                    </Button>
+                  )}
+                  {displayLimit > 5 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDisplayLimit(5)}
+                      className="text-xs text-muted-foreground h-8 px-3 hover:text-foreground"
+                    >
+                      Mostrar menos
+                    </Button>
+                  )}
                 </div>
-              )}
-            </ScrollArea>
+              </div>
+            )}
         </CardContent>
       </Card>
 

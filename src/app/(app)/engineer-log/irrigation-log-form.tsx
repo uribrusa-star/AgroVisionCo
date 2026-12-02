@@ -15,7 +15,7 @@ import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, formatBatchLabel } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -45,7 +45,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function IrrigationLogForm() {
-  const { addAgronomistLog, currentUser, batches, supplies } = useContext(AppDataContext);
+  const { addAgronomistLog, currentUser, batches, supplies, establishmentData } = useContext(AppDataContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   
@@ -196,7 +196,7 @@ export function IrrigationLogForm() {
                     <FormLabel>Lotes (Opcional - Dejar vacío para Aplicación General)</FormLabel>
                     <FormControl>
                       <MultiSelect
-                        options={batches.map(b => ({ label: b.id, value: b.id }))}
+                        options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                         selected={field.value || []}
                         onChange={field.onChange}
                         placeholder="Seleccionar lotes..."

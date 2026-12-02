@@ -16,7 +16,7 @@ import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, formatBatchLabel } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import type { ImageWithHint } from '@/lib/types';
 import { Textarea } from '@/components/ui/textarea';
@@ -45,7 +45,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function PhenologyLogForm() {
-  const { addPhenologyLog, appendImagesToPhenologyLog, currentUser, batches } = React.useContext(AppDataContext);
+  const { addPhenologyLog, appendImagesToPhenologyLog, currentUser, batches, establishmentData } = React.useContext(AppDataContext);
   const { enqueueBackgroundUpload } = useUploadQueue();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -185,7 +185,7 @@ export function PhenologyLogForm() {
                     <FormLabel>Lotes (Opcional - Dejar vacío para Observación General)</FormLabel>
                     <FormControl>
                       <MultiSelect
-                        options={batches.map(b => ({ label: b.id, value: b.id }))}
+                        options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                         selected={field.value || []}
                         onChange={field.onChange}
                         placeholder="Seleccionar lotes..."

@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { formatBatchLabel } from '@/lib/utils';
 
 const LogSchema = z.object({
   practiceType: z.string().min(1, "El tipo de labor es requerido."),
@@ -27,7 +28,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function CulturalPracticesLogForm() {
-  const { addCulturalPracticeLog, currentUser, batches, collectors, packers } = useContext(AppDataContext);
+  const { addCulturalPracticeLog, currentUser, batches, collectors, packers, establishmentData } = useContext(AppDataContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   
@@ -143,7 +144,7 @@ export function CulturalPracticesLogForm() {
                         <FormLabel>Lotes (Opcional - Dejar vacío para Labor General)</FormLabel>
                         <FormControl>
                           <MultiSelect
-                            options={batches.map(b => ({ label: b.id, value: b.id }))}
+                            options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                             selected={field.value || []}
                             onChange={field.onChange}
                             placeholder="Seleccionar lotes..."

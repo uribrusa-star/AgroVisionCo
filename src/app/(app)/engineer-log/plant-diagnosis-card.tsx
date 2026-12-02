@@ -22,6 +22,7 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { AppDataContext } from '@/context/app-data-context.tsx';
+import { formatBatchLabel } from '@/lib/utils';
 
 const DiagnosisRequestSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
@@ -37,7 +38,7 @@ const CorrectionSchema = z.object({
 });
 
 export function PlantDiagnosisCard() {
-  const { batches, addDiagnosisLog } = useContext(AppDataContext);
+  const { batches, addDiagnosisLog, establishmentData } = useContext(AppDataContext);
   const [isPending, startTransition] = useTransition();
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnosePlantOutput | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -213,7 +214,7 @@ export function PlantDiagnosisCard() {
                               </FormControl>
                               <SelectContent>
                                 {batches.map(b => (
-                                  <SelectItem key={b.id} value={b.id}>{b.id}</SelectItem>
+                                  <SelectItem key={b.id} value={b.id}>{formatBatchLabel(b, batches, establishmentData)}</SelectItem>
                                 ))}
                               </SelectContent>
                           </Select>

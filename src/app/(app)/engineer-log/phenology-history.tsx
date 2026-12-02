@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { formatBatchLabel, formatBatchIdList } from '@/lib/utils';
 import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 import { useUploadQueue } from '@/context/upload-queue-context';
 
@@ -50,7 +51,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function PhenologyHistory() {
-  const { loading, phenologyLogs, addPhenologyLog, editPhenologyLog, appendImagesToPhenologyLog, deletePhenologyLog, currentUser, batches } = useContext(AppDataContext);
+  const { loading, phenologyLogs, addPhenologyLog, editPhenologyLog, appendImagesToPhenologyLog, deletePhenologyLog, currentUser, batches, establishmentData } = useContext(AppDataContext);
   const { enqueueBackgroundUpload } = useUploadQueue();
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -233,7 +234,7 @@ export function PhenologyHistory() {
                                         )}
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate leading-tight mt-1 w-full block">
-                                        Lotes: {log.batchIds && log.batchIds.length > 0 ? log.batchIds.join(', ') : 'General'} 
+                                        Lotes: {formatBatchIdList(log.batchIds, batches, establishmentData)} 
                                         <span className="mx-1.5 opacity-50">•</span>
                                         Flores: {log.flowerCount ?? '-'} 
                                         <span className="mx-1.5 opacity-50">•</span>
@@ -399,7 +400,7 @@ export function PhenologyHistory() {
                         </FormLabel>
                         <FormControl>
                           <MultiSelect
-                            options={batches.map(b => ({ label: b.id, value: b.id }))}
+                            options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                             selected={field.value || []}
                             onChange={field.onChange}
                             placeholder="Seleccionar lotes..."
@@ -686,12 +687,12 @@ export function PhenologyHistory() {
                                                 {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
                                                     selectedLog.batchIds.map(id => (
                                                         <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950 text-[10px] px-1.5 py-0 font-mono">
-                                                            {id}
+                                                            {formatBatchLabel(id, batches, establishmentData)}
                                                         </Badge>
                                                     ))
                                                 ) : selectedLog.batchId ? (
                                                     <Badge variant="outline" className="bg-white dark:bg-stone-950 text-[10px] px-1.5 py-0 font-mono">
-                                                        {selectedLog.batchId}
+                                                        {formatBatchLabel(selectedLog.batchId, batches, establishmentData)}
                                                     </Badge>
                                                 ) : (
                                                     <span className="text-xs text-muted-foreground">General</span>

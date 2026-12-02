@@ -23,7 +23,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuCheckboxItem } from '@/components/ui/dropdown-menu';
 import { Calendar as CalendarIcon, MoreHorizontal, ArrowRight, Flag, Wrench, PlusCircle, Trash2, GripVertical, Box, LayoutGrid, List, Search, ChevronsUpDown, Check, ChevronDown, ChevronUp, Eye, Info, RotateCcw } from 'lucide-react';
-import { cn, getRoleAvatar } from '@/lib/utils';
+import { cn, getRoleAvatar, formatBatchLabel } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -86,6 +86,7 @@ function TaskDetailsDialog({
     isPending: boolean;
     assignablePeople?: { id: string; name: string; role: string }[];
 }) {
+    const { batches, establishmentData } = useContext(AppDataContext);
     const [confirmAction, setConfirmAction] = useState<{
         status: TaskStatus;
         title: string;
@@ -146,7 +147,7 @@ function TaskDetailsDialog({
                             <div className="flex flex-wrap gap-1.5">
                                 {(task.batchIds && task.batchIds.length > 0 ? task.batchIds : [task.batchId]).map(id => id && (
                                     <Badge key={id} variant="secondary" className="text-xs px-2.5 py-0.5 bg-primary/10 text-primary border border-primary/20 font-medium">
-                                        Lote: {id}
+                                        {formatBatchLabel(id, batches, establishmentData)}
                                     </Badge>
                                 ))}
                             </div>
@@ -322,7 +323,7 @@ function TaskDetailsDialog({
 }
 
 const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Task, isOverlay?: boolean, onViewDetails?: (task: Task) => void }) => {
-    const { users, currentUser, updateTaskStatus, deleteTask } = useContext(AppDataContext);
+    const { users, currentUser, updateTaskStatus, deleteTask, batches, establishmentData } = useContext(AppDataContext);
     const [isPending, startTransition] = useTransition();
     const { toast } = useToast();
     const [isExpanded, setIsExpanded] = useState(false);
@@ -460,7 +461,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                             {(task.batchIds && task.batchIds.length > 0 ? task.batchIds : [task.batchId]).map(id => id && (
                                 <Badge key={id} variant="outline" className="text-[10px] py-0 px-1 bg-primary/5 text-primary border-primary/20">
                                     <Box className="h-2.5 w-2.5 mr-1 flex-shrink-0" />
-                                    Lote: {id}
+                                    {formatBatchLabel(id, batches, establishmentData)}
                                 </Badge>
                             ))}
                         </div>
@@ -697,7 +698,7 @@ const KanbanColumn = ({ id, title, tasks, onViewDetails }: { id: TaskStatus, tit
 }
 
 export default function TasksPage() {
-    const { tasks, users, currentUser, addTask, updateTaskStatus, supplies, batches, collectors, packers } = useContext(AppDataContext);
+    const { tasks, users, currentUser, addTask, updateTaskStatus, supplies, batches, collectors, packers, establishmentData } = useContext(AppDataContext);
     const { toast } = useToast();
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
@@ -910,7 +911,7 @@ export default function TasksPage() {
                                                     </Button>
                                                 </FormControl>
                                             </PopoverTrigger>
-                                            <PopoverContent className="w-[200px] p-2">
+                                            <PopoverContent className="w-[240px] p-2">
                                                 <div className="space-y-1 max-h-60 overflow-y-auto">
                                                     {batches.map(batch => (
                                                         <div key={batch.id} className="flex items-center space-x-2 p-1 hover:bg-muted rounded cursor-pointer" onClick={() => {
@@ -918,10 +919,10 @@ export default function TasksPage() {
                                                             const isSelected = current.includes(batch.id);
                                                             field.onChange(isSelected ? current.filter(id => id !== batch.id) : [...current, batch.id]);
                                                         }}>
-                                                            <div className={cn("flex h-4 w-4 items-center justify-center rounded-sm border border-primary", (field.value || []).includes(batch.id) ? "bg-primary text-primary-foreground" : "opacity-50")}>
+                                                            <div className={cn("flex h-4 w-4 items-center justify-center rounded-sm border border-primary shrink-0", (field.value || []).includes(batch.id) ? "bg-primary text-primary-foreground" : "opacity-50")}>
                                                                 {(field.value || []).includes(batch.id) && <Check className="h-3 w-3" />}
                                                             </div>
-                                                            <span className="text-sm">Lote {batch.id}</span>
+                                                            <span className="text-sm truncate">{formatBatchLabel(batch, batches, establishmentData)}</span>
                                                         </div>
                                                     ))}
                                                 </div>

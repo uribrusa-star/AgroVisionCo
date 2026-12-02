@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { formatBatchLabel, formatBatchIdList } from '@/lib/utils';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
 import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 import { useUploadQueue } from '@/context/upload-queue-context';
@@ -56,7 +57,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function ApplicationHistory() {
-  const { loading, agronomistLogs, addAgronomistLog, editAgronomistLog, appendImagesToAgronomistLog, deleteAgronomistLog, currentUser, batches, supplies } = useContext(AppDataContext);
+  const { loading, agronomistLogs, addAgronomistLog, editAgronomistLog, appendImagesToAgronomistLog, deleteAgronomistLog, currentUser, batches, supplies, establishmentData } = useContext(AppDataContext);
   const { enqueueBackgroundUpload } = useUploadQueue();
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -319,7 +320,7 @@ export function ApplicationHistory() {
                                         </div>
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate leading-tight mt-1 w-full block">
-                                        Lotes: {log.batchIds && log.batchIds.length > 0 ? log.batchIds.join(', ') : 'General'} 
+                                        Lotes: {formatBatchIdList(log.batchIds, batches, establishmentData)} 
                                         <span className="mx-1.5 opacity-50">•</span>
                                         {log.supplies && log.supplies.length > 0 ? log.supplies.map(s => s.name).join(', ') : (log.product || '-')}
                                     </p>
@@ -480,7 +481,7 @@ export function ApplicationHistory() {
                         </FormLabel>
                         <FormControl>
                           <MultiSelect
-                            options={batches.map(b => ({ label: b.id, value: b.id }))}
+                            options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                             selected={field.value || []}
                             onChange={field.onChange}
                             placeholder="Seleccionar lotes..."
@@ -939,9 +940,9 @@ export function ApplicationHistory() {
                                         </p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
-                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950">{id}</Badge>)
+                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950">{formatBatchLabel(id, batches, establishmentData)}</Badge>)
                                             ) : selectedLog.batchId ? (
-                                                <Badge variant="outline" className="bg-white dark:bg-stone-950">{selectedLog.batchId}</Badge>
+                                                <Badge variant="outline" className="bg-white dark:bg-stone-950">{formatBatchLabel(selectedLog.batchId, batches, establishmentData)}</Badge>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">General</span>
                                             )}

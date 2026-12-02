@@ -72,3 +72,55 @@ export function getBatchVarietyLabel(batch: any, establishmentData?: any): strin
   return null;
 }
 
+/**
+ * Formatea un identificador de lote incluyendo su variedad si está disponible:
+ * ej. "L001 - San Andreas" (o "L001" si no tiene variedad cargada).
+ */
+export function formatBatchLabel(
+  batchOrId: string | { id: string; [key: string]: any } | null | undefined,
+  batches?: { id: string; [key: string]: any }[],
+  establishmentData?: any
+): string {
+  if (!batchOrId) return '';
+
+  const isObj = typeof batchOrId === 'object';
+  const rawId = isObj ? batchOrId.id : String(batchOrId).trim();
+  if (!rawId) return '';
+
+  let batchObj: any = isObj ? batchOrId : null;
+  if (!batchObj && batches && batches.length > 0) {
+    const clean = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const target = clean(rawId);
+    const targetStripped = target.replace(/^l0+/, 'l');
+    batchObj = batches.find((b) => {
+      const c = clean(b.id || '');
+      const cs = c.replace(/^l0+/, 'l');
+      return c === target || cs === targetStripped;
+    });
+  }
+
+  const variety = getBatchVarietyLabel(batchObj || { id: rawId }, establishmentData);
+  return variety ? `${rawId} - ${variety}` : rawId;
+}
+
+/**
+ * Formatea una lista o cadena de lotes (ej. ["L001", "L002"] o "L001, L002")
+ * devolviendo "L001 - San Andreas, L002 - Fronteras".
+ */
+export function formatBatchIdList(
+  batchIds: string[] | string | null | undefined,
+  batches?: { id: string; [key: string]: any }[],
+  establishmentData?: any
+): string {
+  if (!batchIds) return 'General';
+  const list = Array.isArray(batchIds)
+    ? batchIds.filter(Boolean)
+    : String(batchIds)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+  if (list.length === 0) return 'General';
+  return list.map((id) => formatBatchLabel(id, batches, establishmentData)).join(', ');
+}
+
+

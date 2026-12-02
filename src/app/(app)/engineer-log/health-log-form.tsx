@@ -16,7 +16,7 @@ import { es } from 'date-fns/locale';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
+import { cn, formatBatchLabel } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -48,7 +48,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function HealthLogForm() {
-  const { addAgronomistLog, appendImagesToAgronomistLog, currentUser, batches } = React.useContext(AppDataContext);
+  const { addAgronomistLog, appendImagesToAgronomistLog, currentUser, batches, establishmentData } = React.useContext(AppDataContext);
   const { enqueueBackgroundUpload } = useUploadQueue();
   const isOnline = useOnlineStatus();
   const { toast } = useToast();
@@ -237,7 +237,7 @@ export function HealthLogForm() {
                     <FormLabel>Lotes (Opcional - Dejar vacío para Observación General)</FormLabel>
                     <FormControl>
                       <MultiSelect
-                        options={batches.map(b => ({ label: b.id, value: b.id }))}
+                        options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                         selected={field.value || []}
                         onChange={field.onChange}
                         placeholder="Seleccionar lotes..."

@@ -36,7 +36,7 @@ import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { generateTraceabilityPDF, generateMonthlyProductionPDF } from '@/lib/pdf-generator';
 import { summarizeTraceabilityData } from '@/ai/flows/summarize-traceability-data';
-import { cn, getBatchVarietyLabel } from '@/lib/utils';
+import { cn, getBatchVarietyLabel, formatBatchLabel } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { getBatchPhiStatus } from '@/lib/phi-utils';
 import { getSanitaryStatus } from '@/lib/types';
@@ -370,14 +370,11 @@ export default function TraceabilityPage() {
                   <SelectValue placeholder="Elige un lote..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {batches.map(b => {
-                    const variety = getBatchVarietyLabel(b, establishmentData);
-                    return (
-                      <SelectItem key={b.id} value={b.id}>
-                        Lote {b.id}{variety ? ` (${variety})` : ''}
-                      </SelectItem>
-                    );
-                  })}
+                  {batches.map(b => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {formatBatchLabel(b, batches, establishmentData)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
 

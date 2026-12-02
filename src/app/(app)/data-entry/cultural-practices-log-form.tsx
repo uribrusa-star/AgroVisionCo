@@ -16,7 +16,7 @@ import { AppDataContext } from '@/context/app-data-context.tsx';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
+import { cn, formatBatchLabel } from '@/lib/utils';
 import { Calendar } from '@/components/ui/calendar';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { QRScannerDialog } from '@/components/qr-scanner-dialog';
@@ -35,7 +35,7 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function CulturalPracticesLogForm() {
-  const { addCulturalPracticeLog, currentUser, collectors, packers, batches } = useContext(AppDataContext);
+  const { addCulturalPracticeLog, currentUser, collectors, packers, batches, establishmentData } = useContext(AppDataContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
@@ -298,7 +298,7 @@ export function CulturalPracticesLogForm() {
                     <FormLabel>Lotes (Opcional - Dejar vacío para Labor General)</FormLabel>
                     <FormControl>
                       <MultiSelect
-                        options={batches.map(b => ({ label: b.id, value: b.id }))}
+                        options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
                         selected={field.value || []}
                         onChange={field.onChange}
                         placeholder="Seleccionar lotes..."
