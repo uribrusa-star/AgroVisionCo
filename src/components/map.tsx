@@ -134,19 +134,36 @@ const MapComponent = ({
     (paths: { lat: number; lng: number }[]) => {
       if (!mapInstance || !paths.length) return;
 
-      const lotBounds = new window.google.maps.LatLngBounds();
-      paths.forEach((p) => lotBounds.extend(p));
-
       const mapDiv = mapInstance.getDiv();
       const width = mapDiv?.clientWidth || window.innerWidth;
       const isMobile = width < 640;
 
+      // En celular encuadramos todos los lotes a la derecha de la tarjeta izquierda
+      // para poder cambiar entre cualquier lote con un toque sin cerrar la tarjeta.
+      const targetBounds = new window.google.maps.LatLngBounds();
+      if (isMobile && geoJsonData?.features?.length) {
+        let addedAny = false;
+        geoJsonData.features.forEach((feature: any) => {
+          if (feature.geometry?.type === 'Polygon') {
+            feature.geometry.coordinates[0].forEach((coord: [number, number]) => {
+              targetBounds.extend({ lat: coord[1], lng: coord[0] });
+              addedAny = true;
+            });
+          }
+        });
+        if (!addedAny) {
+          paths.forEach((p) => targetBounds.extend(p));
+        }
+      } else {
+        paths.forEach((p) => targetBounds.extend(p));
+      }
+
       const padding = isMobile
         ? {
-            top: 135,
+            top: 130,
             bottom: 68,
-            left: Math.min(220, Math.round(width * 0.54)),
-            right: 14,
+            left: Math.min(238, Math.round(width * 0.59)),
+            right: 8,
           }
         : width >= 900
           ? {
@@ -162,7 +179,7 @@ const MapComponent = ({
               right: Math.min(175, Math.round(width * 0.21)),
             };
 
-      mapInstance.fitBounds(lotBounds, padding);
+      mapInstance.fitBounds(targetBounds, padding);
 
       const maxZoom = isMobile ? 18 : 19.3;
       window.google.maps.event.addListenerOnce(mapInstance, 'idle', () => {
@@ -172,7 +189,7 @@ const MapComponent = ({
         }
       });
     },
-    [mapInstance]
+    [mapInstance, geoJsonData]
   );
 
   // Encuadre inicial cuando carga el mapa o cambian los polígonos
