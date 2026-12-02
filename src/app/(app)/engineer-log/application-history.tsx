@@ -284,9 +284,9 @@ export function ApplicationHistory() {
                                         <typeInfo.icon className="h-5 w-5" />
                                     </Badge>
                                 </div>
-                                <div className="min-w-0 flex flex-col justify-center flex-1 pr-4">
+                                <div className="min-w-0 flex flex-col justify-center flex-1 sm:pr-2">
                                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                                        <div className="flex items-center gap-2 min-w-0">
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="font-semibold text-sm truncate leading-none">{typeInfo.label}</span>
                                             {log.type === 'Sanidad' && (() => {
                                                 const st = getSanitaryStatus(log);
@@ -313,11 +313,10 @@ export function ApplicationHistory() {
                                                     </span>
                                                 );
                                             })()}
-                                            <span className="text-xs text-muted-foreground shrink-0 leading-none">{new Date(log.date).toLocaleDateString('es-AR')}</span>
-                                            {log.images && log.images.length > 0 && (
-                                                <ImageIcon className="h-3 w-3 text-blue-500 shrink-0 ml-1" />
-                                            )}
                                         </div>
+                                        <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0 leading-none">
+                                            {new Date(log.date).toLocaleDateString('es-AR')}
+                                        </span>
                                     </div>
                                     <p className="text-xs text-muted-foreground truncate leading-tight mt-1 w-full block">
                                         Lotes: {formatBatchIdList(log.batchIds, batches, establishmentData)} 
@@ -328,7 +327,7 @@ export function ApplicationHistory() {
                             </div>
                             
                             {canManage && (
-                                <div className="shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
+                                <div className="hidden sm:block shrink-0 ml-2" onClick={(e) => e.stopPropagation()}>
                                     <AlertDialog>
                                         <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
@@ -882,12 +881,12 @@ export function ApplicationHistory() {
 
               return (
                  <AlertDialog>
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
+                    <DialogHeader className="text-left">
+                        <DialogTitle className="flex items-center gap-2 text-left">
                            {typeInfo.icon && <typeInfo.icon className="h-5 w-5" />}
                            Detalle del Registro de Actividad
                         </DialogTitle>
-                        <DialogDescription>
+                        <DialogDescription className="text-left">
                            Revisión de la entrada de la bitácora.
                         </DialogDescription>
                     </DialogHeader>
@@ -940,9 +939,9 @@ export function ApplicationHistory() {
                                         </p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
-                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950">{formatBatchLabel(id, batches, establishmentData)}</Badge>)
+                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950 font-mono">{id}</Badge>)
                                             ) : selectedLog.batchId ? (
-                                                <Badge variant="outline" className="bg-white dark:bg-stone-950">{formatBatchLabel(selectedLog.batchId, batches, establishmentData)}</Badge>
+                                                <Badge variant="outline" className="bg-white dark:bg-stone-950 font-mono">{selectedLog.batchId}</Badge>
                                             ) : (
                                                 <span className="text-xs text-muted-foreground">General</span>
                                             )}

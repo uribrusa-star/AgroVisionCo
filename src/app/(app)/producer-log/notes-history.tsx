@@ -231,9 +231,9 @@ export function NotesHistory() {
             const { icon: Icon, title } = getLogTypeInfo(selectedLog);
             return (
                 <AlertDialog>
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">{Icon && <Icon className="h-5 w-5" />}{title}</DialogTitle>
-                        <DialogDescription>
+                    <DialogHeader className="text-left">
+                        <DialogTitle className="flex items-center gap-2 text-left">{Icon && <Icon className="h-5 w-5" />}{title}</DialogTitle>
+                        <DialogDescription className="text-left">
                             Revisión de la nota registrada en la bitácora.
                         </DialogDescription>
                     </DialogHeader>
