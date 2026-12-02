@@ -253,8 +253,19 @@ export function computeMapLotAnalytics(params: {
   const maxKgPerHa = kgPerHaValues.length > 0 ? Math.max(...kgPerHaValues) : 0;
   const maxTotalKilos = lots.reduce((max, l) => Math.max(max, l.totalKilos), 0);
 
-  const totalKilos = Math.round(lots.reduce((s, l) => s + l.totalKilos, 0) * 10) / 10;
-  const totalKilosLast7Days = Math.round(lots.reduce((s, l) => s + l.kilosLast7Days, 0) * 10) / 10;
+  // Sumar directamente desde harvests (igual que Cosecha Total en Panel de Control)
+  // para evitar duplicar cosechas asignadas a múltiples lotes o excluir lotes sin polígono.
+  const totalKilos =
+    Math.round(harvests.reduce((s, h) => s + (Number(h.kilograms) || 0), 0) * 10) / 10;
+  const totalKilosLast7Days =
+    Math.round(
+      harvests
+        .filter((h) => {
+          const ts = new Date(h.date).getTime();
+          return !isNaN(ts) && now - ts <= sevenDaysMs;
+        })
+        .reduce((s, h) => s + (Number(h.kilograms) || 0), 0) * 10
+    ) / 10;
 
   return {
     lots,
