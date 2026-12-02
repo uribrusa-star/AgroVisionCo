@@ -211,11 +211,8 @@ export function NotesHistory() {
                                         <p className="font-semibold">{selectedLog.omittedActivity}</p>
                                     </div>
                                 )}
-                                <p className="text-sm font-medium text-muted-foreground">{selectedLog.omittedActivity ? 'Razón / Notas' : 'Notas'}</p>
-                                <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
-
                                 {selectedLog.images && selectedLog.images.length > 0 && (
-                                        <div className="space-y-2 pt-4">
+                                        <div className="space-y-2">
                                             <p className="text-sm font-medium text-muted-foreground">Imágenes Adjuntas</p>
                                             <Carousel className="w-full">
                                             <CarouselContent>
@@ -264,6 +261,11 @@ export function NotesHistory() {
                                             </Carousel>
                                         </div>
                                     )}
+
+                                <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">{selectedLog.omittedActivity ? 'Razón / Notas' : 'Notas'}</p>
+                                    <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
+                                </div>
                             </CardContent>
                         </Card>
                     </div>

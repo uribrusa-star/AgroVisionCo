@@ -799,11 +799,6 @@ export function ApplicationHistory() {
                                     </div>
                                 )}
                                 
-                                 <div className="space-y-1">
-                                    <p className="text-sm font-medium text-muted-foreground">Notas</p>
-                                    <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
-                                </div>
-                                
                                 {selectedLog.dissolution && (
                                     <div className="space-y-1">
                                         <p className="text-sm font-medium text-muted-foreground">Preparación / Disolución</p>
@@ -861,6 +856,11 @@ export function ApplicationHistory() {
                                         </Carousel>
                                     </div>
                                 )}
+
+                                <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Notas</p>
+                                    <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
+                                </div>
                             </CardContent>
                         </Card>
 

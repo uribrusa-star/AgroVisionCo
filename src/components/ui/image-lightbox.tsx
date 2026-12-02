@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
@@ -27,6 +27,7 @@ export function ImageLightbox({
 }: ImageLightboxProps) {
   const [mounted, setMounted] = useState(false);
   const [internalIndex, setInternalIndex] = useState<number>(index ?? 0);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -73,12 +74,42 @@ export function ImageLightbox({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, activeIndex, hasMultiple, images.length]);
 
+  // Evitar que Radix Dialog (debajo del portal) intercepte pointerdown/mousedown y cierre el lightbox al hacer clic en las flechas
+  useEffect(() => {
+    const el = overlayRef.current;
+    if (!isOpen || !el) return;
+    const stopNative = (e: Event) => {
+      e.stopPropagation();
+    };
+    el.addEventListener('pointerdown', stopNative);
+    el.addEventListener('mousedown', stopNative);
+    el.addEventListener('focusin', stopNative);
+    return () => {
+      el.removeEventListener('pointerdown', stopNative);
+      el.removeEventListener('mousedown', stopNative);
+      el.removeEventListener('focusin', stopNative);
+    };
+  }, [isOpen]);
+
   if (!mounted || !isOpen || !current) return null;
 
   return createPortal(
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[1200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
-      onClick={onClose}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.nativeEvent.stopPropagation();
+      }}
+      onMouseDown={(e) => {
+        e.stopPropagation();
+        e.nativeEvent.stopPropagation();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={current.title || 'Visor de imagen'}

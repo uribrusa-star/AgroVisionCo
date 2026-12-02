@@ -558,11 +558,6 @@ export function PhenologyHistory() {
                                     </div>
                                  </div>
                                 
-                                <div className="space-y-1">
-                                    <p className="text-sm font-medium text-muted-foreground">Notas</p>
-                                    <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
-                                </div>
-                                
                                 {selectedLog.images && selectedLog.images.length > 0 && (
                                     <div className="space-y-2">
                                         <p className="text-sm font-medium text-muted-foreground">Imágenes Adjuntas</p>
@@ -613,6 +608,11 @@ export function PhenologyHistory() {
                                         </Carousel>
                                     </div>
                                 )}
+
+                                <div className="space-y-1">
+                                    <p className="text-sm font-medium text-muted-foreground">Notas</p>
+                                    <p className="text-foreground whitespace-pre-wrap">{selectedLog.notes}</p>
+                                </div>
                             </CardContent>
                         </Card>
                     </div>

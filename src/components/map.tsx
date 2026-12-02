@@ -950,18 +950,6 @@ const MapComponent = ({
                               </div>
                             </div>
 
-                            {/* Notas técnicas */}
-                            {log.notes && (
-                              <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                  Detalle e Incidencia
-                                </p>
-                                <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
-                                  {log.notes}
-                                </p>
-                              </div>
-                            )}
-
                             {/* Evidencia fotográfica si existe */}
                             {log.images && log.images.length > 0 && (
                               <div>
@@ -1005,6 +993,18 @@ const MapComponent = ({
                                     </button>
                                   ))}
                                 </div>
+                              </div>
+                            )}
+
+                            {/* Notas técnicas */}
+                            {log.notes && (
+                              <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Detalle e Incidencia
+                                </p>
+                                <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap mt-1">
+                                  {log.notes}
+                                </p>
                               </div>
                             )}
 
