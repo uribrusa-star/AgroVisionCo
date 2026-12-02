@@ -421,13 +421,13 @@ export const generateAgronomistReportPDF = (
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
   
-  // Colors (Traceability Theme)
-  const darkGreen: [number, number, number] = [20, 83, 45];     // #14532D
-  const mediumGreen: [number, number, number] = [34, 197, 94];  // #22C55E
-  const lightGreen: [number, number, number] = [240, 253, 244]; // #F0FDF4
+  // Paleta unificada AgTech B2B AgroVista (#0D2618)
+  const darkGreen: [number, number, number] = [13, 38, 24];     // #0D2618
+  const mediumGreen: [number, number, number] = [22, 101, 52];  // #166534
+  const lightGreen: [number, number, number] = [244, 248, 245]; // Tintado verde muy sutil
   const techGrey: [number, number, number] = [75, 85, 99];      // #4B5563
-  const alertRed: [number, number, number] = [220, 38, 38];     // #DC2626
-  const alertYellow: [number, number, number] = [234, 179, 8];   // #EAB308
+  const alertRed: [number, number, number] = [185, 28, 28];     // #B91C1C
+  const alertYellow: [number, number, number] = [180, 115, 8];  // Ámbar sobrio legible
 
   const addHeader = (isCover = false) => {
     if (!isCover) {
@@ -985,22 +985,29 @@ export const generateAgronomistReportPDF = (
   ) => {
     if (!imgUri && !analysisText) return;
 
-    const imgColW = 102;
+    const imgColW = 104;
+    const maxImgH = 74;
     const gap = 6;
     const textColX = 15 + imgColW + gap;
-    const textColW = pageWidth - 15 - textColX; // 72mm
+    const textColW = pageWidth - 15 - textColX; // 70mm
 
-    let graphH = 56;
+    let drawW = imgColW;
+    let drawH = 56;
     if (imgUri) {
       const props = doc.getImageProperties(imgUri);
-      graphH = Math.min((props.height * imgColW) / props.width, 68);
+      const ratio = props.height / props.width;
+      drawH = imgColW * ratio;
+      if (drawH > maxImgH) {
+        drawH = maxImgH;
+        drawW = drawH / ratio;
+      }
     }
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     const lines = analysisText ? doc.splitTextToSize(analysisText, textColW) : [];
     const textH = lines.length * 4.4 + 4;
-    const blockH = Math.max(graphH + 6, textH + 6) + 10;
+    const blockH = Math.max(drawH + 6, textH + 6) + 10;
 
     if (yPos + blockH > pageHeight - 18) {
       doc.addPage();
@@ -1015,10 +1022,11 @@ export const generateAgronomistReportPDF = (
     doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
     if (imgUri) {
+      const imgX = 15 + (imgColW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(14.5, yPos + 3.5, imgColW + 1, graphH + 1, 1.2, 1.2, 'S');
-      doc.addImage(imgUri, 'PNG', 15, yPos + 4, imgColW, graphH, undefined, 'NONE');
+      doc.roundedRect(imgX - 0.5, yPos + 3.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgUri, 'PNG', imgX, yPos + 4, drawW, drawH, undefined, 'NONE');
     }
 
     if (analysisText) {
@@ -1028,7 +1036,7 @@ export const generateAgronomistReportPDF = (
       doc.text(lines, textColX, yPos + 8);
     }
 
-    yPos += Math.max(graphH + 6, textH + 6) + 12;
+    yPos += Math.max(drawH + 6, textH + 6) + 12;
   };
 
   renderGraphSideBySide('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
@@ -1405,15 +1413,22 @@ export const generateProducerHarvestReportPDF = (
   ) => {
     if (!imgData && !analysis) return;
 
-    const imgColW = 102;
+    const imgColW = 104;
+    const maxImgH = 74;
     const gap = 6;
     const textColX = 15 + imgColW + gap;
-    const textColW = pageWidth - 15 - textColX; // 72mm
+    const textColW = pageWidth - 15 - textColX; // 70mm
 
-    let graphH = 56;
+    let drawW = imgColW;
+    let drawH = 56;
     if (imgData) {
       const props = doc.getImageProperties(imgData);
-      graphH = Math.min((props.height * imgColW) / props.width, 68);
+      const ratio = props.height / props.width;
+      drawH = imgColW * ratio;
+      if (drawH > maxImgH) {
+        drawH = maxImgH;
+        drawW = drawH / ratio;
+      }
     }
 
     const cleanAnalysis = (analysis || '').replace(/\*\*/g, '').trim();
@@ -1421,7 +1436,7 @@ export const generateProducerHarvestReportPDF = (
     doc.setFont('helvetica', 'normal');
     const lines = cleanAnalysis ? doc.splitTextToSize(cleanAnalysis, textColW) : [];
     const textH = lines.length * 4.4 + 4;
-    const blockH = Math.max(graphH + 6, textH + 6) + 10;
+    const blockH = Math.max(drawH + 6, textH + 6) + 10;
 
     if (yPos + blockH > pageHeight - 18) {
       doc.addPage();
@@ -1436,10 +1451,11 @@ export const generateProducerHarvestReportPDF = (
     doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
     if (imgData) {
+      const imgX = 15 + (imgColW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(14.5, yPos + 3.5, imgColW + 1, graphH + 1, 1.2, 1.2, 'S');
-      doc.addImage(imgData, 'PNG', 15, yPos + 4, imgColW, graphH, undefined, 'NONE');
+      doc.roundedRect(imgX - 0.5, yPos + 3.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgData, 'PNG', imgX, yPos + 4, drawW, drawH, undefined, 'NONE');
     }
 
     if (cleanAnalysis) {
@@ -1449,7 +1465,7 @@ export const generateProducerHarvestReportPDF = (
       doc.text(lines, textColX, yPos + 8);
     }
 
-    yPos += Math.max(graphH + 6, textH + 6) + 12;
+    yPos += Math.max(drawH + 6, textH + 6) + 12;
   };
 
   const highestCostCategory = Object.entries(stats.costByCategory).sort((a, b) => b[1] - a[1])[0];
