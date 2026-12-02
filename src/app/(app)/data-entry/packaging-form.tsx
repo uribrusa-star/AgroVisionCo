@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, QrCode, CheckCircle2 } from 'lucide-react';
+import { Calendar as CalendarIcon, QrCode } from 'lucide-react';
 
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -136,91 +136,84 @@ export function PackagingForm() {
   }
   
   return (
-    <div className="grid lg:grid-cols-2 gap-8">
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
-          <div className="space-y-1 w-full">
-            <CardTitle className="text-xl font-bold">Registrar Costo de Embalaje</CardTitle>
-            <CardDescription className="w-full text-sm">
-              Ingrese los detalles del trabajo de embalaje y calcule el costo.
-            </CardDescription>
-          </div>
-          {canManage && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsQRScannerOpen(true)}
-              disabled={isPending}
-              className="w-full sm:w-auto h-10 gap-2 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 shrink-0 font-medium text-sm shadow-xs justify-center"
-            >
-              <QrCode className="h-4 w-4 shrink-0" />
-              Escanear QR
-            </Button>
-          )}
+    <div className="grid lg:grid-cols-2 gap-8 items-start">
+      <Card className="w-full relative shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+        <CardHeader className="px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-0.5">
+          <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground">
+            Registrar Costo de Embalaje
+          </CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Cargue los kilos embalados, las horas y calcule la liquidación.
+          </CardDescription>
         </CardHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(savePackagingData)}>
-            <CardContent className="space-y-4">
-               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                 <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel>Fecha del Trabajo</FormLabel>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant={"outline"}
-                                className={cn(
-                                  "w-full justify-start pl-3 text-left font-normal",
-                                  !field.value && "text-muted-foreground"
-                                )}
-                                disabled={!canManage || isPending}
-                              >
-                                {field.value ? (
-                                  format(field.value, "PPP", { locale: es })
-                                ) : (
-                                  <span>Seleccione una fecha</span>
-                                )}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={field.value}
-                              onSelect={field.onChange}
-                              disabled={(date) =>
-                                date > new Date() || date < new Date("2020-01-01")
-                              }
-                              initialFocus
-                            />
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="packerId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center justify-between">
-                          <FormLabel>Embalador</FormLabel>
-                          {currentPacker && (
-                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                              <CheckCircle2 className="h-3 w-3" /> Seleccionado
-                            </span>
-                          )}
-                        </div>
-                        <Select onValueChange={field.onChange} value={field.value} name={field.name} disabled={!canManage || isPending}>
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              {/* Fila 1: Fecha y Embalador (+ QR compacto) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider">
+                        Fecha del Trabajo
+                      </FormLabel>
+                      <Popover>
+                        <PopoverTrigger asChild>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Seleccione o escanee con QR" />
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                "w-full justify-start pl-3 text-left font-normal h-9 text-sm bg-white dark:bg-stone-950",
+                                !field.value && "text-muted-foreground"
+                              )}
+                              disabled={!canManage || isPending}
+                            >
+                              {field.value ? (
+                                format(field.value, "PPP", { locale: es })
+                              ) : (
+                                <span>Seleccione una fecha</span>
+                              )}
+                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                              date > new Date() || date < new Date("2020-01-01")
+                            }
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="packerId"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                        Embalador
+                      </FormLabel>
+                      <div className="flex items-center gap-1.5">
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          name={field.name}
+                          disabled={!canManage || isPending}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="h-9 text-sm bg-white dark:bg-stone-950 flex-1 min-w-0">
+                              <SelectValue placeholder="Seleccione o escanee QR..." />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -229,88 +222,150 @@ export function PackagingForm() {
                             ))}
                           </SelectContent>
                         </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-               </div>
-
-              {currentPacker && (
-                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-semibold text-emerald-900 dark:text-emerald-200">{currentPacker.name}</span>
-                    {currentPacker.dni && <span className="text-muted-foreground ml-2">DNI: {currentPacker.dni}</span>}
-                  </div>
-                  {currentPacker.phone && (
-                    <span className="text-muted-foreground">{currentPacker.phone}</span>
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <FormField
-                  control={form.control}
-                  name="kilogramsPackaged"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Kilos Embalados</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="ej., 200" {...field} disabled={!canManage || isPending} />
-                      </FormControl>
+                        {canManage && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setIsQRScannerOpen(true)}
+                            disabled={isPending}
+                            className="h-9 w-9 shrink-0 bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800"
+                            title="Escanear credencial QR"
+                            aria-label="Escanear QR de embalador"
+                          >
+                            <QrCode className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {currentPacker && (currentPacker.dni || currentPacker.phone) && (
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 font-mono truncate">
+                          {[currentPacker.dni && `DNI ${currentPacker.dni}`, currentPacker.phone].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <FormField
+              </div>
+
+              {/* Fila 2: Kilos, Horas y Costo por Hora en bloque compacto */}
+              <div className="bg-[#FAF9F6] dark:bg-stone-900/60 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <FormField
+                    control={form.control}
+                    name="kilogramsPackaged"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5 col-span-2 sm:col-span-1">
+                        <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                          Kilos Embalados
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder="0"
+                              {...field}
+                              disabled={!canManage || isPending}
+                              className="h-9 pr-9 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                            />
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground pointer-events-none">
+                              kg
+                            </span>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
                     control={form.control}
                     name="hoursWorked"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Horas Trabajadas</FormLabel>
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                          Horas
+                        </FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.5" {...field} disabled={!canManage || isPending}/>
+                          <div className="relative">
+                            <Input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              {...field}
+                              disabled={!canManage || isPending}
+                              className="h-9 pr-9 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                            />
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground pointer-events-none">
+                              hs
+                            </span>
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                <FormField
+                  <FormField
                     control={form.control}
                     name="costPerHour"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Costo por Hora (ARS)</FormLabel>
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                          Tarifa ($/h)
+                        </FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" {...field} disabled={!canManage || isPending}/>
+                          <div className="relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">
+                              $
+                            </span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              {...field}
+                              disabled={!canManage || isPending}
+                              className="h-9 pl-6 pr-2.5 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                            />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-              </div>
-
-              {/* Resumen dinámico del cálculo */}
-              <div className="rounded-lg bg-muted/60 p-3 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-muted-foreground block">Monto a Liquidar:</span>
-                  <span className="text-base font-bold text-foreground">
-                    ${estimatedTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ARS
-                  </span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block">Velocidad Estimada:</span>
-                  <span className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
-                    {estimatedRate ? `${estimatedRate} kg/h` : '—'}
-                  </span>
                 </div>
               </div>
             </CardContent>
+
             {canManage && (
-                <CardFooter>
-                    <Button type="submit" disabled={isPending || !canManage} className="w-full sm:w-auto">
-                        {isPending ? 'Guardando...' : 'Guardar Registro de Embalaje'}
-                    </Button>
-                </CardFooter>
+              <CardFooter className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800 px-4 sm:px-6 py-3.5 rounded-b-xl">
+                <div className="flex items-center justify-between sm:justify-start gap-4 text-xs sm:text-sm flex-wrap">
+                  <div>
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 block">
+                      Velocidad
+                    </span>
+                    <strong className="font-mono tabular-nums text-foreground text-sm sm:text-base font-bold">
+                      {estimatedRate ? `${estimatedRate} kg/h` : '—'}
+                    </strong>
+                  </div>
+                  <div className="h-7 w-px bg-stone-200 dark:bg-stone-700 hidden sm:block" />
+                  <div className="text-right sm:text-left">
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 block">
+                      Total Liquidación
+                    </span>
+                    <strong className="font-mono tabular-nums text-[#0D2618] dark:text-emerald-400 font-bold text-base sm:text-lg">
+                      ${estimatedTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={isPending || !canManage}
+                  className="h-10 px-5 font-semibold text-sm w-full sm:w-auto"
+                >
+                  {isPending ? 'Guardando...' : 'Guardar Embalaje'}
+                </Button>
+              </CardFooter>
             )}
           </form>
         </Form>

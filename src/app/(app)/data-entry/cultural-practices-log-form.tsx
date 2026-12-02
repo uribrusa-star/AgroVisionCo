@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, QrCode, CheckCircle2 } from 'lucide-react';
+import { Calendar as CalendarIcon, QrCode } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -151,44 +151,35 @@ export function CulturalPracticesLogForm() {
   
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
-          <div className="space-y-1 w-full">
-            <CardTitle className="text-xl font-bold">Registrar Pago de Labores Culturales</CardTitle>
-            <CardDescription className="w-full text-sm">
-              Registre la labor, el personal, el lote y el costo asociado a la tarea.
-            </CardDescription>
-          </div>
-          {canManage && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsQRScannerOpen(true)}
-              disabled={isPending}
-              className="w-full sm:w-auto h-10 gap-2 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 shrink-0 font-medium text-sm shadow-xs justify-center"
-            >
-              <QrCode className="h-4 w-4 shrink-0" />
-              Escanear QR
-            </Button>
-          )}
+      <Card className="w-full relative shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+        <CardHeader className="px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-0.5">
+          <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground">
+            Registrar Pago de Labores Culturales
+          </CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            Registre la labor, el personal, el lote y el costo asociado.
+          </CardDescription>
         </CardHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <CardContent className="p-4 sm:p-6 space-y-4">
+              {/* Fila 1: Fecha y Tipo de Labor */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel>Fecha de la Actividad</FormLabel>
+                    <FormItem className="flex flex-col space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider">
+                        Fecha de la Actividad
+                      </FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button
-                              variant={"outline"}
+                              variant="outline"
                               className={cn(
-                                "w-full justify-start pl-3 text-left font-normal",
+                                "w-full justify-start pl-3 text-left font-normal h-9 text-sm bg-white dark:bg-stone-950",
                                 !field.value && "text-muted-foreground"
                               )}
                               disabled={!canManage || isPending}
@@ -218,16 +209,19 @@ export function CulturalPracticesLogForm() {
                     </FormItem>
                   )}
                 />
+
                 <FormField
                   control={form.control}
                   name="practiceType"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tipo de Labor</FormLabel>
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                        Tipo de Labor
+                      </FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={!canManage || isPending}>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Seleccione una labor" />
+                          <SelectTrigger className="h-9 text-sm bg-white dark:bg-stone-950">
+                            <SelectValue placeholder="Seleccione una labor..." />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -245,93 +239,70 @@ export function CulturalPracticesLogForm() {
                 />
               </div>
 
-              <FormField
-                control={form.control}
-                name="personId"
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex items-center justify-between">
-                      <FormLabel>Personal (Recolectores y Embaladores)</FormLabel>
-                      {currentPerson && (
-                        <span className="text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                          <CheckCircle2 className="h-3 w-3" /> {currentPerson.type} seleccionado
-                        </span>
-                      )}
-                    </div>
-                    <Select onValueChange={field.onChange} value={field.value} disabled={!canManage || isPending}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Seleccione o escanee con QR" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {combinedPersonnel.map(p => (
-                          <SelectItem key={p.id} value={p.id}>{p.name} ({p.type})</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {currentPerson && (
-                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-semibold text-emerald-900 dark:text-emerald-200">{currentPerson.name}</span>
-                    <span className="ml-2 px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium">
-                      {currentPerson.type}
-                    </span>
-                    {currentPerson.dni && <span className="text-muted-foreground ml-2">DNI: {currentPerson.dni}</span>}
-                  </div>
-                  {currentPerson.phone && (
-                    <span className="text-muted-foreground">{currentPerson.phone}</span>
-                  )}
-                </div>
-              )}
-
-              <FormField
-                control={form.control}
-                name="batchIds"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Lotes (Opcional - Dejar vacío para Labor General)</FormLabel>
-                    <FormControl>
-                      <MultiSelect
-                        options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
-                        selected={field.value || []}
-                        onChange={field.onChange}
-                        placeholder="Seleccionar lotes..."
-                        disabled={!canManage || isPending}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-2 gap-4">
+              {/* Fila 2: Personal (+ QR compacto) y Lotes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
-                  name="hoursWorked"
+                  name="personId"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Horas Trabajadas</FormLabel>
-                      <FormControl>
-                        <Input type="number" step="0.5" {...field} disabled={!canManage || isPending}/>
-                      </FormControl>
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                        Personal
+                      </FormLabel>
+                      <div className="flex items-center gap-1.5">
+                        <Select onValueChange={field.onChange} value={field.value} disabled={!canManage || isPending}>
+                          <FormControl>
+                            <SelectTrigger className="h-9 text-sm bg-white dark:bg-stone-950 flex-1 min-w-0">
+                              <SelectValue placeholder="Seleccione o escanee QR..." />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {combinedPersonnel.map(p => (
+                              <SelectItem key={p.id} value={p.id}>{p.name} ({p.type})</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {canManage && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setIsQRScannerOpen(true)}
+                            disabled={isPending}
+                            className="h-9 w-9 shrink-0 bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800"
+                            title="Escanear credencial QR"
+                            aria-label="Escanear QR de personal"
+                          >
+                            <QrCode className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {currentPerson && (
+                        <p className="text-[11px] text-stone-500 dark:text-stone-400 font-mono truncate">
+                          {[currentPerson.type, currentPerson.dni && `DNI ${currentPerson.dni}`, currentPerson.phone].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
+
                 <FormField
                   control={form.control}
-                  name="costPerHour"
+                  name="batchIds"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Costo por Hora (ARS)</FormLabel>
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                        Lotes <span className="font-normal normal-case text-muted-foreground">(opcional)</span>
+                      </FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" {...field} disabled={!canManage || isPending}/>
+                        <MultiSelect
+                          options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
+                          selected={field.value || []}
+                          onChange={field.onChange}
+                          placeholder="Labor general o lotes..."
+                          disabled={!canManage || isPending}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -339,17 +310,84 @@ export function CulturalPracticesLogForm() {
                 />
               </div>
 
-              {/* Resumen dinámico del monto a liquidar */}
-              <div className="rounded-lg bg-muted/60 p-3 flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium">Monto Total a Liquidar:</span>
-                <span className="text-base font-bold text-foreground">
-                  ${estimatedTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ARS
-                </span>
+              {/* Fila 3: Horas y Tarifa en bloque compacto */}
+              <div className="bg-[#FAF9F6] dark:bg-stone-900/60 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <FormField
+                    control={form.control}
+                    name="hoursWorked"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                          Horas Trabajadas
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Input
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              {...field}
+                              disabled={!canManage || isPending}
+                              className="h-9 pr-9 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                            />
+                            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground pointer-events-none">
+                              hs
+                            </span>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="costPerHour"
+                    render={({ field }) => (
+                      <FormItem className="space-y-1.5">
+                        <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                          Tarifa ($/h)
+                        </FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">
+                              $
+                            </span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              {...field}
+                              disabled={!canManage || isPending}
+                              className="h-9 pl-6 pr-2.5 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
             </CardContent>
+
             {canManage && (
-              <CardFooter>
-                <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+              <CardFooter className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800 px-4 sm:px-6 py-3.5 rounded-b-xl">
+                <div className="flex items-center justify-between sm:justify-start gap-4 text-xs sm:text-sm">
+                  <div>
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 block">
+                      Total Liquidación
+                    </span>
+                    <strong className="font-mono tabular-nums text-[#0D2618] dark:text-emerald-400 font-bold text-base sm:text-lg">
+                      ${estimatedTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={isPending}
+                  className="h-10 px-5 font-semibold text-sm w-full sm:w-auto"
+                >
                   {isPending ? 'Guardando...' : 'Guardar Pago de Labor'}
                 </Button>
               </CardFooter>
