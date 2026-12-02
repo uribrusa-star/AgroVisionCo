@@ -977,7 +977,7 @@ export const generateAgronomistReportPDF = (
   doc.text('ANÁLISIS GRÁFICO Y EVOLUCIÓN', 15, yPos);
   yPos += 12;
 
-  const renderGraphFullWidth = (
+  const renderGraphSideBySide = (
     graphTitle: string,
     imgUri: string | undefined,
     analysisTitle: string,
@@ -985,65 +985,56 @@ export const generateAgronomistReportPDF = (
   ) => {
     if (!imgUri && !analysisText) return;
 
-    const fullW = pageWidth - 30; // 180mm
-    let graphH = 0;
-    let drawW = fullW;
+    const imgColW = 102;
+    const gap = 6;
+    const textColX = 15 + imgColW + gap;
+    const textColW = pageWidth - 15 - textColX; // 72mm
+
+    let graphH = 56;
     if (imgUri) {
       const props = doc.getImageProperties(imgUri);
-      const maxH = 82;
-      const ratio = props.height / props.width;
-      graphH = fullW * ratio;
-      if (graphH > maxH) {
-        graphH = maxH;
-        drawW = graphH / ratio;
-      }
+      graphH = Math.min((props.height * imgColW) / props.width, 68);
     }
 
-    doc.setFontSize(9.5);
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    const textLines = analysisText ? doc.splitTextToSize(analysisText, fullW) : [];
-    const estimatedBlockH = 8 + (imgUri ? graphH + 6 : 0) + (analysisText ? 7 + textLines.length * 4.8 + 8 : 8);
+    const lines = analysisText ? doc.splitTextToSize(analysisText, textColW) : [];
+    const textH = lines.length * 4.4 + 4;
+    const blockH = Math.max(graphH + 6, textH + 6) + 10;
 
-    if (yPos + estimatedBlockH > pageHeight - 20) {
+    if (yPos + blockH > pageHeight - 18) {
       doc.addPage();
       addHeader();
       yPos = 35;
     }
 
-    doc.setFontSize(11.5);
+    doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text(graphTitle.toUpperCase(), 15, yPos);
-    yPos += 4;
+    doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
     if (imgUri) {
-      const xOffset = 15 + (fullW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(xOffset - 1, yPos, drawW + 2, graphH + 2, 1.5, 1.5, 'S');
-      doc.addImage(imgUri, 'PNG', xOffset, yPos + 1, drawW, graphH, undefined, 'NONE');
-      yPos += graphH + 8;
+      doc.roundedRect(14.5, yPos + 3.5, imgColW + 1, graphH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgUri, 'PNG', 15, yPos + 4, imgColW, graphH, undefined, 'NONE');
     }
 
     if (analysisText) {
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
-      doc.text(analysisTitle.toUpperCase(), 15, yPos);
-      yPos += 5.5;
-
-      doc.setFontSize(9.5);
-      doc.setTextColor(30, 30, 30);
-      yPos = renderMarkdown(analysisText, 15, yPos, fullW) + 8;
-    } else {
-      yPos += 6;
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(35, 35, 35);
+      doc.text(lines, textColX, yPos + 8);
     }
+
+    yPos += Math.max(graphH + 6, textH + 6) + 12;
   };
 
-  renderGraphFullWidth('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
-  renderGraphFullWidth('Cosecha Mensual', chartImages?.monthlyHarvest, 'Análisis de Cosecha', reportData.graphicalAnalysis?.monthlyHarvest);
-  renderGraphFullWidth('Rendimiento por Lote', chartImages?.batchYield, 'Análisis por Lote', reportData.graphicalAnalysis?.batchYield);
-  renderGraphFullWidth('Evolución de Cosechas por Lote', chartImages?.harvestsOverTime, 'Tendencia Cosechas por Lote', reportData.graphicalAnalysis?.harvestsOverTime);
+  renderGraphSideBySide('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
+  renderGraphSideBySide('Cosecha Mensual', chartImages?.monthlyHarvest, 'Análisis de Cosecha', reportData.graphicalAnalysis?.monthlyHarvest);
+  renderGraphSideBySide('Rendimiento por Lote', chartImages?.batchYield, 'Análisis por Lote', reportData.graphicalAnalysis?.batchYield);
+  renderGraphSideBySide('Evolución de Cosechas por Lote', chartImages?.harvestsOverTime, 'Tendencia Cosechas por Lote', reportData.graphicalAnalysis?.harvestsOverTime);
 
   // ═══════════════════════════════════════════════════════════════════════
   // PÁG 6 — PLAN DE ACCIÓN RECOMENDADO

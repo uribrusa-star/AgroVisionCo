@@ -77,12 +77,12 @@ const prompt = ai.definePrompt({
             *   Analiza la estructura de costos ({{{costData}}}). ¿Qué categoría tiene el mayor impacto en el costo total? ¿Son los costos de mano de obra una parte significativa? Utiliza siempre el símbolo '$' para los montos.
             *   Relaciona las actividades de la bitácora del agrónomo ({{{agronomistLogs}}}) con los resultados. ¿Las aplicaciones de insumos se reflejan en los costos? ¿Parecen haber tenido un impacto en la producción?
 
-        *   **Análisis Gráfico (`graphicalAnalysis`) — MUY IMPORTANTE:** Redacta un **verdadero análisis técnico y financiero de 3 a 4 oraciones concretas para CADA uno de los 5 gráficos** usando los datos reales de `monthlyAndBatchData`, `productionData` y `costData` (PROHIBIDO escribir descripciones genéricas de 1 línea):
-            *   `monthlyHarvest`: Identifica el mes pico de producción, los volúmenes mensuales clave, la curva de ascenso/caída estacional y qué implica operativamente para la mano de obra y comercialización.
-            *   `batchYield`: Compara el volumen cosechado entre los distintos lotes, señala qué lotes lideran o quedan rezagados y vincula el desempeño con la superficie y el rendimiento promedio en kg/ha.
-            *   `profitabilityTrend`: Explica la dinámica del margen neto mensual (meses de inversión inicial en negativo, punto de inflexión, meses pico de rentabilidad y estabilidad del flujo de caja).
-            *   `monthlyIncome`: Analiza cómo se distribuyen o concentran los ingresos brutos a lo largo de los meses, evaluando el riesgo comercial y la liquidez del establecimiento.
-            *   `costDistribution`: Desglosa el peso porcentual de los rubros principales, calcula e interpreta el costo promedio por kilogramo producido (`$/kg`) y señala posibles desvíos o subregistros (por ejemplo, si mano de obra o embalaje figuran muy bajos o en $0).
+        *   **Análisis Gráfico (campo graphicalAnalysis) — MUY IMPORTANTE:** Redacta un **verdadero análisis técnico y financiero de 3 a 4 oraciones concretas para CADA uno de los 5 gráficos** usando los datos reales de monthlyAndBatchData, productionData y costData (PROHIBIDO escribir descripciones genéricas de 1 línea):
+            *   monthlyHarvest: Identifica el mes pico de producción, los volúmenes mensuales clave, la curva de ascenso/caída estacional y qué implica operativamente para la mano de obra y comercialización.
+            *   batchYield: Compara el volumen cosechado entre los distintos lotes, señala qué lotes lideran o quedan rezagados y vincula el desempeño con la superficie y el rendimiento promedio en kg/ha.
+            *   profitabilityTrend: Explica la dinámica del margen neto mensual (meses de inversión inicial en negativo, punto de inflexión, meses pico de rentabilidad y estabilidad del flujo de caja).
+            *   monthlyIncome: Analiza cómo se distribuyen o concentran los ingresos brutos a lo largo de los meses, evaluando el riesgo comercial y la liquidez del establecimiento.
+            *   costDistribution: Desglosa el peso porcentual de los rubros principales, calcula e interpreta el costo promedio por kilogramo producido ($/kg) y señala posibles desvíos o subregistros (por ejemplo, si mano de obra o embalaje figuran muy bajos o en $0).
 
         *   **Conclusiones y Recomendaciones**: Basado en tu análisis, proporciona de 3 a 4 conclusiones clave y recomendaciones accionables.
             *   Las recomendaciones deben ser específicas, prácticas y relevantes para el contexto argentino, justificadas con cifras concretas de los datos analizados.
