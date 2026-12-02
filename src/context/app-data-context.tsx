@@ -1321,6 +1321,33 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
                 `Registró labor técnica de ${log.type}${log.product ? ` (${log.product})` : ''}`,
                 'agronomy'
             );
+
+            // Notificar al Productor cuando el Agrónomo (u otro rol) registra un nuevo foco sanitario
+            if (log.type === 'Sanidad') {
+                const producerIds = users
+                    .filter(u => u.role === 'Productor' && u.id !== currentUser?.id)
+                    .map(u => u.id);
+                const lotLabel = log.batchIds && log.batchIds.length > 0
+                    ? `Lote ${log.batchIds.join(', ')}`
+                    : 'Establecimiento';
+                const detail = log.product || 'Nueva observación sanitaria';
+                const reporter = currentUser?.name ? `Registrado por ${currentUser.name}. ` : '';
+                const notesPreview = log.notes
+                    ? (log.notes.length > 180 ? `${log.notes.slice(0, 177)}...` : log.notes)
+                    : 'Revisá el detalle en el Mapa o en la Bitácora del Agrónomo.';
+                const isCritical = /enfermedad|plaga|hongo|arañuela|trips|botrytis|oídio|oidio|ácaro|acaro/i.test(
+                    `${detail} ${log.notes || ''}`
+                );
+
+                sendPushNotification({
+                    title: `Alerta Sanitaria — ${lotLabel}`,
+                    body: `${detail}. ${reporter}${notesPreview}`,
+                    severity: isCritical ? 'critical' : 'warning',
+                    ...(producerIds.length > 0
+                        ? { targetUserIds: producerIds }
+                        : { targetRoles: ['Productor'] }),
+                });
+            }
             
             for (const item of newTasksToEmail) {
                 fetch('/api/send-task-email', {
