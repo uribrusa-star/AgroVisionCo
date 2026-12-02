@@ -46,37 +46,52 @@ export default function DataEntryPage() {
           Registre datos de producción, embalaje, pagos y gestione los lotes.
         </p>
 
-        {/* 3 Iconos Principales de Navegación Rápida centrados en la pantalla */}
+        {/* 3 Accesos Rápidos en estética AgTech B2B sobria */}
         <div className="flex justify-center w-full">
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-xs sm:max-w-sm">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-md">
             <button
               type="button"
               onClick={() => scrollToSection('section-production')}
               aria-label="Ir a Carga de Producción"
               title="Producción"
-              className="flex items-center justify-center p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border-2 border-emerald-500/40 hover:border-emerald-600 text-emerald-700 dark:text-emerald-400 shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer group"
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-white dark:bg-card border border-stone-200/90 dark:border-stone-800 hover:border-[#0D2618]/50 hover:bg-[#FAF9F6] dark:hover:bg-stone-900/70 shadow-2xs transition-all active:scale-[0.98] cursor-pointer group"
             >
-              <Scale className="h-7 w-7 sm:h-8 sm:w-8 group-hover:scale-110 transition-transform" />
+              <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
+                <Scale className="h-4 w-4 sm:h-5 sm:w-5" />
+              </span>
+              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+                Producción
+              </span>
             </button>
-            
+
             <button
               type="button"
               onClick={() => scrollToSection('section-packaging')}
               aria-label="Ir a Costo de Embalaje"
               title="Embalaje"
-              className="flex items-center justify-center p-3.5 sm:p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/25 border-2 border-blue-500/40 hover:border-blue-600 text-blue-700 dark:text-blue-400 shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer group"
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-white dark:bg-card border border-stone-200/90 dark:border-stone-800 hover:border-[#0D2618]/50 hover:bg-[#FAF9F6] dark:hover:bg-stone-900/70 shadow-2xs transition-all active:scale-[0.98] cursor-pointer group"
             >
-              <Package className="h-7 w-7 sm:h-8 sm:w-8 group-hover:scale-110 transition-transform" />
+              <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
+                <Package className="h-4 w-4 sm:h-5 sm:w-5" />
+              </span>
+              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+                Embalaje
+              </span>
             </button>
-            
+
             <button
               type="button"
               onClick={() => scrollToSection('section-cultural')}
               aria-label="Ir a Labores Culturales"
-              title="Labor Cultural"
-              className="flex items-center justify-center p-3.5 sm:p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/25 border-2 border-amber-500/40 hover:border-amber-600 text-amber-700 dark:text-amber-400 shadow-xs hover:shadow-md transition-all active:scale-95 cursor-pointer group"
+              title="Labores Culturales"
+              className="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl bg-white dark:bg-card border border-stone-200/90 dark:border-stone-800 hover:border-[#0D2618]/50 hover:bg-[#FAF9F6] dark:hover:bg-stone-900/70 shadow-2xs transition-all active:scale-[0.98] cursor-pointer group"
             >
-              <Shovel className="h-7 w-7 sm:h-8 sm:w-8 group-hover:scale-110 transition-transform" />
+              <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
+                <Shovel className="h-4 w-4 sm:h-5 sm:w-5" />
+              </span>
+              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+                Labores
+              </span>
             </button>
           </div>
         </div>
