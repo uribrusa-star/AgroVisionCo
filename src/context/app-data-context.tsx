@@ -7,7 +7,7 @@ import { initialEstablishmentData } from '@/lib/data';
 import { useToast } from "@/hooks/use-toast";
 import { sendPushNotification } from "@/lib/send-push";
 import { db } from '@/lib/firebase';
-import { collection, getDocs, doc, setDoc, deleteDoc, writeBatch, query, where, addDoc, getDoc, orderBy, limit, onSnapshot, updateDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc, deleteDoc, writeBatch, query, where, addDoc, getDoc, orderBy, limit, onSnapshot, updateDoc, arrayUnion } from 'firebase/firestore';
 import { getRoleAvatar } from '@/lib/utils';
 import { getBatchPhiStatus } from '@/lib/phi-utils';
 import { format } from 'date-fns';
@@ -1360,13 +1360,36 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
             if (lowStockAlertTriggered) {
                 toast({ title: "Alerta de Stock Bajo", description: `Se ha creado una tarea para reponer insumos y se ha enviado un correo al productor.` });
             }
+            return tempId;
         }
     
         return runAdd().catch(error => {
             console.error("Failed to add agronomist log and update stock:", error);
             setAgronomistLogs(prev => prev.filter(l => l.id !== tempId));
             toast({ title: "Error", description: "No se pudo guardar el registro y actualizar el stock.", variant: "destructive"});
+            return undefined;
         });
+    };
+
+    const appendImagesToAgronomistLog = async (logId: string, newImages: { url: string; hint?: string }[]) => {
+        if (!logId || newImages.length === 0) return;
+        const cleanImages = newImages.map((img) => ({
+            url: img.url,
+            ...(img.hint ? { hint: img.hint } : {}),
+        }));
+        setAgronomistLogs(prev =>
+            prev.map(l =>
+                l.id === logId ? { ...l, images: [...(l.images || []), ...cleanImages] } : l
+            )
+        );
+        try {
+            await updateDoc(doc(db, 'agronomistLogs', logId), {
+                images: arrayUnion(...cleanImages),
+            });
+        } catch (error) {
+            console.error('Failed to append images to agronomist log:', error);
+            throw error;
+        }
     };
 
     const addMultipleAgronomistLogs = async (logs: Omit<AgronomistLog, 'id'>[]) => {
@@ -1515,22 +1538,45 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
         });
     };
 
-    const addPhenologyLog = (log: Omit<PhenologyLog, 'id'>) => {
-        const tempId = `phenologylog_${Date.now()}`;
-        setPhenologyLogs(prev => [{ id: tempId, ...log }, ...prev]);
+    const addPhenologyLog = async (log: Omit<PhenologyLog, 'id'>) => {
+        const newLogRef = doc(collection(db, 'phenologyLogs'));
+        const docId = newLogRef.id;
+        setPhenologyLogs(prev => [{ id: docId, ...log }, ...prev]);
     
-        addDoc(collection(db, 'phenologyLogs'), { ...sanitizeForFirestore(log), establishmentId: currentUser?.establishmentId || 'main' }).then(ref => {
-            setPhenologyLogs(prev => prev.map(l => l.id === tempId ? { ...l, id: ref.id } : l));
+        return setDoc(newLogRef, { ...sanitizeForFirestore(log), establishmentId: currentUser?.establishmentId || 'main' }).then(() => {
             logUserAction(
                 'Monitoreo Fenológico',
-                `Registró etapa ${log.stage} en Lote ${log.batchId}`,
+                `Registró etapa ${log.developmentState} en Lote ${log.batchIds?.join(', ') || 'General'}`,
                 'agronomy'
             );
+            return docId;
         }).catch(error => {
             console.error("Failed to add phenology log:", error);
-            setPhenologyLogs(prev => prev.filter(l => l.id !== tempId));
+            setPhenologyLogs(prev => prev.filter(l => l.id !== docId));
             toast({ title: "Error", description: "No se pudo guardar el registro de fenología.", variant: "destructive"});
+            return undefined;
         });
+    };
+
+    const appendImagesToPhenologyLog = async (logId: string, newImages: { url: string; hint?: string }[]) => {
+        if (!logId || newImages.length === 0) return;
+        const cleanImages = newImages.map((img) => ({
+            url: img.url,
+            ...(img.hint ? { hint: img.hint } : {}),
+        }));
+        setPhenologyLogs(prev =>
+            prev.map(l =>
+                l.id === logId ? { ...l, images: [...(l.images || []), ...cleanImages] } : l
+            )
+        );
+        try {
+            await updateDoc(doc(db, 'phenologyLogs', logId), {
+                images: arrayUnion(...cleanImages),
+            });
+        } catch (error) {
+            console.error('Failed to append images to phenology log:', error);
+            throw error;
+        }
     };
 
     const editPhenologyLog = (updatedLog: PhenologyLog) => {
@@ -2289,9 +2335,11 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
         addAgronomistLog,
         addMultipleAgronomistLogs,
         editAgronomistLog,
+        appendImagesToAgronomistLog,
         deleteAgronomistLog,
         addPhenologyLog,
         editPhenologyLog,
+        appendImagesToPhenologyLog,
         deletePhenologyLog,
         addPredictionLog,
         deletePredictionLog,

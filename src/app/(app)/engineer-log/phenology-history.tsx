@@ -529,60 +529,62 @@ export function PhenologyHistory() {
                         </div>
                         <Card className="border-stone-200/80 dark:border-stone-800 shadow-none">
                             <CardContent className="p-4 space-y-4">
-                                {/* Fila 1: Estado del Cultivo + Lotes lado a lado en PC */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-1.5">
+                                {/* 2 columnas sobrias AgTech B2B: Estado del Cultivo a la izquierda; Lotes, Flores y Frutos agrupados a la derecha */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                                    <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 flex flex-col justify-between gap-2">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                             Estado del Cultivo
                                         </p>
                                         <div>
-                                            <Badge variant={stateInfo.variant as any}>{stateInfo.label}</Badge>
+                                            <Badge variant={stateInfo.variant as any} className="text-xs px-2.5 py-0.5">
+                                                {stateInfo.label}
+                                            </Badge>
                                         </div>
                                     </div>
 
-                                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
-                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                            Lotes
-                                        </p>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
-                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950">{id}</Badge>)
-                                            ) : selectedLog.batchId ? (
-                                                <Badge variant="outline" className="bg-white dark:bg-stone-950">{selectedLog.batchId}</Badge>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">General</span>
-                                            )}
+                                    <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                Lotes
+                                            </span>
+                                            <div className="flex flex-wrap justify-end gap-1">
+                                                {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
+                                                    selectedLog.batchIds.map(id => (
+                                                        <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950 text-[11px] font-mono">
+                                                            {id}
+                                                        </Badge>
+                                                    ))
+                                                ) : selectedLog.batchId ? (
+                                                    <Badge variant="outline" className="bg-white dark:bg-stone-950 text-[11px] font-mono">
+                                                        {selectedLog.batchId}
+                                                    </Badge>
+                                                ) : (
+                                                    <span className="text-xs text-muted-foreground">General</span>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                </div>
 
-                                {/* Fila 2: Flores y Frutos con estética cuidada y emoji sencillo */}
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-center gap-3">
-                                        <span className="text-xl sm:text-2xl leading-none select-none shrink-0" aria-hidden="true">🌸</span>
-                                        <div className="min-w-0">
-                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate">
-                                                Nº Flores (aprox.)
-                                            </p>
-                                            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-foreground mt-0.5">
-                                                {selectedLog.flowerCount !== undefined && selectedLog.flowerCount !== null
-                                                    ? selectedLog.flowerCount.toLocaleString('es-AR')
-                                                    : <span className="text-xs font-sans font-normal text-muted-foreground">No registrado</span>}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 flex items-center gap-3">
-                                        <span className="text-xl sm:text-2xl leading-none select-none shrink-0" aria-hidden="true">🍓</span>
-                                        <div className="min-w-0">
-                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate">
-                                                Nº Frutos (aprox.)
-                                            </p>
-                                            <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-foreground mt-0.5">
-                                                {selectedLog.fruitCount !== undefined && selectedLog.fruitCount !== null
-                                                    ? selectedLog.fruitCount.toLocaleString('es-AR')
-                                                    : <span className="text-xs font-sans font-normal text-muted-foreground">No registrado</span>}
-                                            </p>
+                                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-stone-200/70 dark:border-stone-800">
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                    Flores (aprox.)
+                                                </p>
+                                                <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
+                                                    {selectedLog.flowerCount !== undefined && selectedLog.flowerCount !== null
+                                                        ? selectedLog.flowerCount.toLocaleString('es-AR')
+                                                        : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                    Frutos (aprox.)
+                                                </p>
+                                                <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
+                                                    {selectedLog.fruitCount !== undefined && selectedLog.fruitCount !== null
+                                                        ? selectedLog.fruitCount.toLocaleString('es-AR')
+                                                        : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

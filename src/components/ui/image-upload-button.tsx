@@ -5,10 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Camera, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { isValidImageFile, uploadImageFile } from '@/lib/image-upload-client';
 
 interface ImageUploadButtonProps {
   onImageUploaded?: (url: string) => void;
   onImagesUploaded?: (urls: string[]) => void;
+  /**
+   * Modo instantáneo para subida en segundo plano: entrega los File validados al instante
+   * sin bloquear la UI, para que el formulario guarde el registro y suba las fotos en background.
+   */
+  onFilesSelected?: (files: File[]) => void;
   disabled?: boolean;
   className?: string;
   variant?: 'default' | 'outline' | 'secondary' | 'ghost';
@@ -19,75 +25,10 @@ interface ImageUploadButtonProps {
   maxFiles?: number;
 }
 
-// Compresión en el cliente para evitar el error 413 (Content Too Large) de Nginx/servidor
-// y hacer que la subida sea instantánea incluso en conexiones rurales lentas.
-async function compressImageClient(
-  file: File,
-  maxWidth = 1920,
-  maxHeight = 1920,
-  quality = 0.82
-): Promise<{ blob: Blob; isJpeg: boolean }> {
-  return new Promise((resolve) => {
-    const isStandardRaster = file.type.match(/^image\/(jpeg|jpg|png|webp)$/i);
-    const isHeic = /\.(heic|heif)$/i.test(file.name) || file.type === 'image/heic' || file.type === 'image/heif';
-
-    // Si no es un formato raster común ni HEIC, retornar archivo original
-    if (!isStandardRaster && !isHeic) {
-      resolve({ blob: file, isJpeg: false });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new window.Image();
-      img.onload = () => {
-        let width = img.width;
-        let height = img.height;
-
-        if (width > maxWidth || height > maxHeight) {
-          if (width > height) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          } else {
-            width = Math.round((width * maxHeight) / height);
-            height = maxHeight;
-          }
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve({ blob: file, isJpeg: false });
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob(
-          (blob) => {
-            if (blob && (isHeic || blob.size < file.size)) {
-              resolve({ blob, isJpeg: true });
-            } else {
-              resolve({ blob: file, isJpeg: false });
-            }
-          },
-          'image/jpeg',
-          quality
-        );
-      };
-      // Si el navegador no puede decodificarlo directamente (ej. HEIC en Chrome Windows), enviar archivo original
-      img.onerror = () => resolve({ blob: file, isJpeg: false });
-      img.src = e.target?.result as string;
-    };
-    reader.onerror = () => resolve({ blob: file, isJpeg: false });
-    reader.readAsDataURL(file);
-  });
-}
-
 export function ImageUploadButton({
   onImageUploaded,
   onImagesUploaded,
+  onFilesSelected,
   disabled = false,
   className = '',
   variant,
@@ -113,22 +54,13 @@ export function ImageUploadButton({
 
     const filesToProcess = rawFiles.slice(0, multiple ? maxFiles : 1);
 
-    // Validar tipo de cada archivo
     const validFiles: File[] = [];
     for (const file of filesToProcess) {
-      const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
-      if (!isImage) {
+      const check = isValidImageFile(file);
+      if (!check.valid) {
         toast({
-          title: 'Formato inválido',
-          description: `El archivo ${file.name} no es una imagen compatible (JPG, PNG, WebP, HEIC).`,
-          variant: 'destructive',
-        });
-        continue;
-      }
-      if (file.size > 32 * 1024 * 1024) {
-        toast({
-          title: 'Archivo demasiado pesado',
-          description: `El archivo ${file.name} supera los 32 MB.`,
+          title: 'Archivo no válido',
+          description: check.reason,
           variant: 'destructive',
         });
         continue;
@@ -136,118 +68,100 @@ export function ImageUploadButton({
       validFiles.push(file);
     }
 
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+
     if (validFiles.length === 0) return;
 
+    // Modo instantáneo (subida diferida en segundo plano)
+    if (onFilesSelected) {
+      onFilesSelected(validFiles);
+      return;
+    }
+
+    // Modo directo (comprimido a 1280px / 0.72 y en paralelo)
     setIsUploading(true);
-    const uploadedUrls: string[] = [];
+    setUploadProgress(
+      validFiles.length > 1 ? `Subiendo ${validFiles.length} fotos...` : 'Subiendo...'
+    );
 
     try {
-      for (let i = 0; i < validFiles.length; i++) {
-        const file = validFiles[i];
-        if (validFiles.length > 1) {
-          setUploadProgress(`Subiendo (${i + 1}/${validFiles.length})...`);
+      const results = await Promise.allSettled(
+        validFiles.map((file) => uploadImageFile(file))
+      );
+
+      const uploadedUrls: string[] = [];
+      let firstError: string | null = null;
+
+      results.forEach((res) => {
+        if (res.status === 'fulfilled') {
+          uploadedUrls.push(res.value);
+        } else if (!firstError) {
+          firstError = res.reason?.message || 'No se pudo subir una imagen.';
         }
-
-        // Comprimir en cliente para evitar error 413 de Nginx y acelerar subida
-        const { blob, isJpeg } = await compressImageClient(file);
-        const cleanFileName = isJpeg
-          ? file.name.replace(/\.[^/.]+$/, '') + '.jpg'
-          : file.name;
-
-        const uploadFile = new File([blob], cleanFileName, {
-          type: isJpeg ? 'image/jpeg' : (file.type || 'image/heic'),
-        });
-
-        const formData = new FormData();
-        formData.append('file', uploadFile);
-
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
-
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.success) {
-          throw new Error(data.error || `No se pudo subir ${file.name}.`);
-        }
-
-        const url = data.url;
-        uploadedUrls.push(url);
-        if (onImageUploaded) {
-          onImageUploaded(url);
-        }
-      }
-
-      if (onImagesUploaded && uploadedUrls.length > 0) {
-        onImagesUploaded(uploadedUrls);
-      }
-
-      toast({
-        title: uploadedUrls.length > 1 ? '¡Fotos subidas con éxito!' : '¡Imagen subida con éxito!',
-        description: uploadedUrls.length > 1 
-          ? `Se cargaron ${uploadedUrls.length} imágenes correctamente.` 
-          : 'La foto se ha cargado correctamente.',
       });
+
+      if (uploadedUrls.length > 0) {
+        if (onImagesUploaded) {
+          onImagesUploaded(uploadedUrls);
+        } else if (onImageUploaded) {
+          uploadedUrls.forEach((u) => onImageUploaded(u));
+        }
+
+        toast({
+          title: uploadedUrls.length > 1 ? `¡${uploadedUrls.length} fotos subidas!` : '¡Foto subida!',
+          description:
+            uploadedUrls.length > 1
+              ? `Se adjuntaron ${uploadedUrls.length} imágenes correctamente.`
+              : 'La imagen se guardó y adjuntó correctamente.',
+        });
+      } else if (firstError) {
+        throw new Error(firstError);
+      }
     } catch (error: any) {
-      console.error('Error al subir imagen:', error);
+      console.error('Error uploading image:', error);
       toast({
         title: 'Error al subir imagen',
-        description: error.message || 'Verifique su conexión o intente nuevamente.',
+        description: error.message || 'No se pudo subir la imagen. Intente nuevamente.',
         variant: 'destructive',
       });
     } finally {
       setIsUploading(false);
       setUploadProgress(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   };
 
-  const showLabel = size !== 'icon' && Boolean(label);
-
-  // Si no es un botón de icono o secundario explícito, usar verde bosque corporativo por defecto
-  const isCustomOrIcon = size === 'icon' || variant === 'ghost' || variant === 'outline';
-  const defaultDarkForestClass = "bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8 border-0";
-  const finalClassName = cn(
-    !isCustomOrIcon && defaultDarkForestClass,
-    className
-  );
-  const isDarkForest = finalClassName.includes('bg-[#0D2618]');
+  const IconComponent = icon === 'camera' ? Camera : Upload;
 
   return (
     <>
       <input
         ref={fileInputRef}
         type="file"
+        accept="image/*,.heic,.heif"
         multiple={multiple}
-        accept="image/*,.heic,.heif,.HEIC,.HEIF"
         className="hidden"
         onChange={handleFileChange}
         disabled={disabled || isUploading}
       />
       <Button
         type="button"
-        variant={variant || (isCustomOrIcon ? 'outline' : 'default')}
+        variant={variant}
         size={size}
         onClick={handleButtonClick}
         disabled={disabled || isUploading}
-        className={finalClassName}
-        title={label || 'Subir foto'}
+        className={cn('gap-1.5', className)}
       >
         {isUploading ? (
           <>
-            <Loader2 className={cn("h-4 w-4 animate-spin", isDarkForest ? "text-white" : "text-primary", showLabel && "mr-1.5")} />
-            {showLabel && <span>{uploadProgress || 'Subiendo...'}</span>}
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+            <span className="truncate">{uploadProgress || 'Subiendo...'}</span>
           </>
         ) : (
           <>
-            {icon === 'camera' ? (
-              <Camera className={cn("h-4 w-4", isDarkForest ? "text-white" : "text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
-            ) : (
-              <Upload className={cn("h-4 w-4", isDarkForest ? "text-white" : "text-emerald-700 dark:text-emerald-400", showLabel && "mr-1.5")} />
-            )}
-            {showLabel && <span>{label}</span>}
+            <IconComponent className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{label}</span>
           </>
         )}
       </Button>

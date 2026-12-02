@@ -34,6 +34,7 @@ import { StrawberryIcon, NotebookPen } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { AppDataContext } from '@/context/app-data-context.tsx';
+import { UploadQueueProvider } from '@/context/upload-queue-context';
 import { ConnectivityBanner } from '@/components/connectivity-banner';
 import {
   DropdownMenu,
@@ -355,8 +356,10 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AppLayoutContent>
-      {children}
-    </AppLayoutContent>
+    <UploadQueueProvider>
+      <AppLayoutContent>
+        {children}
+      </AppLayoutContent>
+    </UploadQueueProvider>
   );
 }

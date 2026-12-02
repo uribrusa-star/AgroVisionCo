@@ -29,6 +29,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { MultiSelect } from '@/components/ui/multi-select';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
 import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
+import { useUploadQueue } from '@/context/upload-queue-context';
 
 const LogSchema = z.object({
   date: z.string().min(1, "La fecha es requerida."),
@@ -55,12 +56,14 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function ApplicationHistory() {
-  const { loading, agronomistLogs, addAgronomistLog, editAgronomistLog, deleteAgronomistLog, currentUser, batches, supplies } = useContext(AppDataContext);
+  const { loading, agronomistLogs, addAgronomistLog, editAgronomistLog, appendImagesToAgronomistLog, deleteAgronomistLog, currentUser, batches, supplies } = useContext(AppDataContext);
+  const { enqueueBackgroundUpload } = useUploadQueue();
   const { toast } = useToast();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedLog, setSelectedLog] = useState<AgronomistLog | null>(null);
   const [lightboxState, setLightboxState] = useState<{ images: LightboxImageItem[]; index: number } | null>(null);
+  const [pendingEditPhotos, setPendingEditPhotos] = useState<{ file: File; previewUrl: string }[]>([]);
   const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [displayLimit, setDisplayLimit] = useState(5);
@@ -142,6 +145,10 @@ export function ApplicationHistory() {
 
   const onEditSubmit = (values: LogFormValues) => {
     if (selectedLog) {
+      const targetLogId = selectedLog.id;
+      const targetLabel = values.product || values.type;
+      const photosToUpload = [...pendingEditPhotos];
+
       startTransition(() => {
           const imagesWithHints: ImageWithHint[] = (values.images || [])
             .filter(img => img.url)
@@ -165,9 +172,28 @@ export function ApplicationHistory() {
             supplies: values.supplies,
           });
 
+          if (photosToUpload.length > 0 && appendImagesToAgronomistLog) {
+            enqueueBackgroundUpload({
+              label: targetLabel,
+              files: photosToUpload.map((p) => p.file),
+              onComplete: async (urls) => {
+                await appendImagesToAgronomistLog(
+                  targetLogId,
+                  urls.map((url) => ({ url, hint: 'crop disease pest' }))
+                );
+              },
+            });
+          }
+
+          photosToUpload.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+          setPendingEditPhotos([]);
+
           toast({
             title: "Registro Actualizado",
-            description: "La entrada del registro ha sido actualizada exitosamente.",
+            description:
+              photosToUpload.length > 0
+                ? `Cambios guardados. Subiendo ${photosToUpload.length} ${photosToUpload.length === 1 ? 'foto' : 'fotos'} en segundo plano.`
+                : "La entrada del registro ha sido actualizada exitosamente.",
           });
           setIsEditDialogOpen(false);
           setSelectedLog(null);
@@ -678,7 +704,7 @@ export function ApplicationHistory() {
                 <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                      Imágenes Adjuntas ({fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length}/5)
+                      Imágenes Adjuntas ({pendingEditPhotos.length + fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length}/5)
                     </p>
                     <ImageUploadButton
                       label="Tomar / Subir foto"
@@ -686,22 +712,48 @@ export function ApplicationHistory() {
                       size="sm"
                       variant="outline"
                       multiple
-                      maxFiles={Math.max(1, 5 - fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length)}
-                      disabled={!canManage || isPending || fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length >= 5}
+                      maxFiles={Math.max(1, 5 - pendingEditPhotos.length - fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length)}
+                      disabled={!canManage || isPending || pendingEditPhotos.length + fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length >= 5}
                       className="w-full sm:w-auto h-8 text-xs font-semibold bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700"
-                      onImagesUploaded={(urls) => {
-                        const currentUrls = (form.getValues('images') || [])
-                          .map((img) => img.url?.trim())
-                          .filter(Boolean) as string[];
-                        const merged = [...currentUrls, ...urls].slice(0, 5);
-                        form.setValue(
-                          'images',
-                          merged.map((url) => ({ url })),
-                          { shouldDirty: true, shouldValidate: true }
-                        );
+                      onFilesSelected={(files) => {
+                        const existingCount = (form.getValues('images') || []).filter((img) => Boolean(img.url?.trim())).length;
+                        const remaining = Math.max(0, 5 - existingCount - pendingEditPhotos.length);
+                        const nextItems = files.slice(0, remaining).map((file) => ({
+                          file,
+                          previewUrl: URL.createObjectURL(file),
+                        }));
+                        if (nextItems.length > 0) {
+                          setPendingEditPhotos((prev) => [...prev, ...nextItems]);
+                        }
                       }}
                     />
                   </div>
+
+                  {pendingEditPhotos.length > 0 && (
+                    <div className="p-2.5 rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-950 space-y-2">
+                      <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                        {pendingEditPhotos.length} {pendingEditPhotos.length === 1 ? 'foto lista' : 'fotos listas'} para subir en segundo plano al guardar:
+                      </p>
+                      <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                        {pendingEditPhotos.map((photo, idx) => (
+                          <div key={photo.previewUrl} className="relative h-14 rounded-md overflow-hidden border bg-muted">
+                            <img src={photo.previewUrl} alt={`Pendiente ${idx + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                URL.revokeObjectURL(photo.previewUrl);
+                                setPendingEditPhotos((prev) => prev.filter((_, i) => i !== idx));
+                              }}
+                              className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center"
+                              aria-label="Quitar foto"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     {fields.map((item, index) => {

@@ -20,10 +20,11 @@ import { cn } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Trash2, MapPin, Navigation, WifiOff } from 'lucide-react';
+import { PlusCircle, Trash2, MapPin, Navigation, WifiOff, X } from 'lucide-react';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
+import { useUploadQueue } from '@/context/upload-queue-context';
 import type { ImageWithHint } from '@/lib/types';
 
 const LogSchema = z.object({
@@ -47,11 +48,13 @@ const LogSchema = z.object({
 type LogFormValues = z.infer<typeof LogSchema>;
 
 export function HealthLogForm() {
-  const { addAgronomistLog, currentUser, batches } = React.useContext(AppDataContext);
+  const { addAgronomistLog, appendImagesToAgronomistLog, currentUser, batches } = React.useContext(AppDataContext);
+  const { enqueueBackgroundUpload } = useUploadQueue();
   const isOnline = useOnlineStatus();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [isCapturingGps, setIsCapturingGps] = useState(false);
+  const [pendingPhotos, setPendingPhotos] = useState<{ file: File; previewUrl: string }[]>([]);
   
   if (!currentUser) return null; // Guard clause
   const canManage = currentUser.role === 'Productor' || currentUser.role === 'Ingeniero Agronomo' || currentUser.role === 'Encargado';
@@ -111,25 +114,46 @@ export function HealthLogForm() {
   };
 
   const onSubmit = (data: LogFormValues) => {
-    startTransition(() => {
-        const imagesWithHints: ImageWithHint[] = (data.images || [])
-            .filter(img => img.url)
-            .map(img => ({ url: img.url, hint: 'crop disease pest deficiency'}));
+    const photosToUpload = [...pendingPhotos];
+    startTransition(async () => {
+      const imagesWithHints: ImageWithHint[] = (data.images || [])
+        .filter(img => img.url)
+        .map(img => ({ url: img.url, hint: 'crop disease pest deficiency' }));
 
-      addAgronomistLog({
+      const label = `${data.observationType}: ${data.product}`;
+      const createdId = await addAgronomistLog({
         date: data.date.toISOString(),
         type: 'Sanidad',
         batchIds: data.batchIds && data.batchIds.length > 0 ? data.batchIds : undefined,
-        product: `${data.observationType}: ${data.product}`,
+        product: label,
         notes: `Incidencia: ${data.severity}. Observaciones: ${data.notes}`,
         images: imagesWithHints,
         latitude: data.latitude ? Number(data.latitude) : undefined,
         longitude: data.longitude ? Number(data.longitude) : undefined,
       });
 
+      if (createdId && photosToUpload.length > 0 && appendImagesToAgronomistLog) {
+        enqueueBackgroundUpload({
+          label,
+          files: photosToUpload.map((p) => p.file),
+          onComplete: async (urls) => {
+            await appendImagesToAgronomistLog(
+              createdId,
+              urls.map((url) => ({ url, hint: 'crop disease pest deficiency' }))
+            );
+          },
+        });
+      }
+
+      photosToUpload.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      setPendingPhotos([]);
+
       toast({
         title: "¡Registro de Sanidad Exitoso!",
-        description: `Se ha agregado una nueva observación de ${data.observationType}.`,
+        description:
+          photosToUpload.length > 0
+            ? `Observación guardada. Subiendo ${photosToUpload.length} ${photosToUpload.length === 1 ? 'foto' : 'fotos'} en segundo plano.`
+            : `Se ha agregado una nueva observación de ${data.observationType}.`,
       });
 
       form.reset({
@@ -345,20 +369,52 @@ export function HealthLogForm() {
               <div className="flex items-center justify-between">
                 <FormLabel>Imágenes (Opcional - máx 5)</FormLabel>
                 <ImageUploadButton
-                  onImageUploaded={(url) => {
-                    const current = form.getValues('images') || [];
-                    const emptyIdx = current.findIndex(img => !img.url);
-                    if (emptyIdx !== -1) {
-                      form.setValue(`images.${emptyIdx}.url`, url, { shouldValidate: true });
-                    } else if (current.length < 5) {
-                      append({ url });
+                  multiple
+                  maxFiles={Math.max(1, 5 - pendingPhotos.length - fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length)}
+                  onFilesSelected={(files) => {
+                    const remaining = Math.max(
+                      0,
+                      5 - pendingPhotos.length - (form.getValues('images') || []).filter((img) => Boolean(img.url)).length
+                    );
+                    const nextItems = files.slice(0, remaining).map((file) => ({
+                      file,
+                      previewUrl: URL.createObjectURL(file),
+                    }));
+                    if (nextItems.length > 0) {
+                      setPendingPhotos((prev) => [...prev, ...nextItems]);
                     }
                   }}
-                  disabled={!canManage || isPending || fields.length >= 5}
+                  disabled={!canManage || isPending || pendingPhotos.length + fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length >= 5}
                   label="Tomar / Subir Foto"
                   className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
                 />
               </div>
+
+              {pendingPhotos.length > 0 && (
+                <div className="p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/60 space-y-2">
+                  <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300">
+                    {pendingPhotos.length} {pendingPhotos.length === 1 ? 'foto lista' : 'fotos listas'} para subir en segundo plano al guardar:
+                  </p>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                    {pendingPhotos.map((photo, idx) => (
+                      <div key={photo.previewUrl} className="relative h-16 rounded-md overflow-hidden border bg-background group">
+                        <img src={photo.previewUrl} alt={`Pendiente ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            URL.revokeObjectURL(photo.previewUrl);
+                            setPendingPhotos((prev) => prev.filter((_, i) => i !== idx));
+                          }}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors"
+                          aria-label="Quitar foto"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {fields.map((item, index) => {
                 const currentUrl = form.watch(`images.${index}.url`);
