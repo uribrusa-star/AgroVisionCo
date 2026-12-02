@@ -98,104 +98,57 @@ function TaskDetailsDialog({
     if (!task) return null;
 
     const priorityInfo = {
-        alta: { label: 'Alta Prioridad', color: 'bg-red-500/10 text-red-600 border-red-300 dark:border-red-800' },
-        media: { label: 'Prioridad Media', color: 'bg-yellow-500/10 text-yellow-600 border-yellow-300 dark:border-yellow-800' },
-        baja: { label: 'Baja Prioridad', color: 'bg-blue-500/10 text-blue-600 border-blue-300 dark:border-blue-800' },
+        alta: { label: 'Alta', color: 'bg-red-500/20 text-red-200 border-red-400/40', dot: 'bg-red-400' },
+        media: { label: 'Media', color: 'bg-amber-500/20 text-amber-200 border-amber-400/40', dot: 'bg-amber-400' },
+        baja: { label: 'Baja', color: 'bg-white/15 text-stone-200 border-white/25', dot: 'bg-stone-300' },
     }[task.priority || 'media'];
 
     const statusInfo = {
-        pending: { label: 'Pendiente', color: 'bg-amber-500/10 text-amber-700 border-amber-300' },
-        'in-progress': { label: 'En Progreso', color: 'bg-blue-500/10 text-blue-700 border-blue-300' },
-        completed: { label: 'Completada', color: 'bg-emerald-500/10 text-emerald-700 border-emerald-300' },
+        pending: { label: 'Pendiente', color: 'bg-white/15 text-stone-100 border-white/25', dot: 'bg-stone-300' },
+        'in-progress': { label: 'En Progreso', color: 'bg-amber-500/20 text-amber-200 border-amber-400/40', dot: 'bg-amber-400' },
+        completed: { label: 'Completada', color: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40', dot: 'bg-emerald-400' },
     }[task.status];
 
     const assignedPerson = assignablePeople.find(u => u.id === task.assignedTo.id);
+    const isTaskOverdue = Boolean(task.dueDate && isPast(new Date(task.dueDate)) && task.status !== 'completed');
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-            <DialogContent className="w-[95vw] sm:max-w-lg p-4 sm:p-6 max-h-[90vh] overflow-y-auto rounded-2xl">
-                <DialogHeader className="space-y-2 text-left">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className={cn("text-xs font-semibold", priorityInfo.color)}>
-                            {priorityInfo.label}
-                        </Badge>
-                        <Badge variant="outline" className={cn("text-xs font-semibold", statusInfo.color)}>
+            <DialogContent className="w-[95vw] sm:max-w-lg max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+                {/* Cabecera formal AgTech B2B */}
+                <DialogHeader className="p-4 sm:px-5 sm:py-4 pr-12 bg-[#0D2618] text-white space-y-2 text-left shrink-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border", statusInfo.color)}>
+                            <span className={cn("h-1.5 w-1.5 rounded-full", statusInfo.dot)} />
                             {statusInfo.label}
-                        </Badge>
-                        {task.dueDate && (
-                            <Badge variant="outline" className={cn("text-xs", isPast(new Date(task.dueDate)) && task.status !== 'completed' ? "bg-red-500/10 text-red-600 border-red-300" : "bg-muted text-muted-foreground")}>
-                                <CalendarIcon className="h-3 w-3 mr-1" />
-                                {isPast(new Date(task.dueDate)) && task.status !== 'completed'
-                                    ? `Vencida (${format(new Date(task.dueDate), 'dd/MM/yyyy')})`
-                                    : `Vence: ${format(new Date(task.dueDate), 'dd/MM/yyyy')}`
-                                }
-                            </Badge>
+                        </span>
+                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border", priorityInfo.color)}>
+                            Prioridad {priorityInfo.label}
+                        </span>
+                        {isTaskOverdue && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-red-500/25 text-red-100 border-red-400/50">
+                                Vencida
+                            </span>
                         )}
                     </div>
-                    <DialogTitle className="text-base sm:text-xl font-bold text-foreground leading-snug pt-1">
+                    <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white leading-snug text-left">
                         {task.title}
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="space-y-4 py-2">
-                    {/* Lotes asociados */}
-                    {((task.batchIds && task.batchIds.length > 0) || task.batchId) && (
-                        <div className="space-y-1.5">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                                <Box className="h-3.5 w-3.5 text-primary" /> Lote(s) de Aplicación
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                                {(task.batchIds && task.batchIds.length > 0 ? task.batchIds : [task.batchId]).map(id => id && (
-                                    <Badge key={id} variant="secondary" className="text-xs px-2.5 py-0.5 bg-primary/10 text-primary border border-primary/20 font-medium">
-                                        {formatBatchLabel(id, batches, establishmentData)}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Descripción completa */}
-                    <div className="space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Descripción e Instrucciones
-                        </span>
-                        <div className="bg-muted/40 p-3.5 rounded-xl border border-border/60 text-xs sm:text-sm text-foreground whitespace-pre-wrap leading-relaxed select-text">
-                            {task.description}
-                        </div>
-                    </div>
-
-                    {/* Materiales e Insumos */}
-                    {task.materials && task.materials.length > 0 && (
-                        <div className="space-y-1.5">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                                <Wrench className="h-3.5 w-3.5 text-muted-foreground" /> Insumos / Materiales Requeridos
-                            </span>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {task.materials.map((m, i) => (
-                                    <div key={i} className="flex items-center justify-between p-2 bg-background border rounded-lg text-xs">
-                                        <span className="font-semibold text-foreground truncate pr-2">{m.name}</span>
-                                        {m.quantity ? (
-                                            <Badge variant="outline" className="text-[10px] bg-muted shrink-0">
-                                                {m.quantity} un.
-                                            </Badge>
-                                        ) : null}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
+                {/* Cuerpo scrollable */}
+                <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
                     {/* Responsable y Plazo */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <div className="p-3 bg-muted/20 border rounded-xl flex items-center gap-3">
-                            <Avatar className="h-9 w-9 border border-border">
-                                <AvatarFallback className="text-xs font-bold bg-primary/10 text-primary">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="p-3 bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 rounded-xl flex items-center gap-2.5">
+                            <Avatar className="h-8 w-8 border border-stone-200 dark:border-stone-700 shrink-0">
+                                <AvatarFallback className="text-xs font-bold bg-[#0D2618]/10 text-[#0D2618] dark:bg-emerald-950 dark:text-emerald-300">
                                     {(assignedPerson?.name || task.assignedTo.name || '?').charAt(0)}
                                 </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0">
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase">Asignado a</p>
-                                <p className="text-xs sm:text-sm font-bold text-foreground truncate">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Responsable</p>
+                                <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
                                     {assignedPerson?.name || task.assignedTo.name}
                                 </p>
                                 {assignedPerson?.role && (
@@ -204,66 +157,129 @@ function TaskDetailsDialog({
                             </div>
                         </div>
 
-                        {task.dueDate && (
-                            <div className="p-3 bg-muted/20 border rounded-xl flex items-center gap-3">
-                                <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                                    <CalendarIcon className="h-5 w-5" />
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Plazo de Entrega</p>
-                                    <p className="text-xs sm:text-sm font-bold text-foreground">
-                                        {format(new Date(task.dueDate), "d 'de' MMMM, yyyy", { locale: es })}
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {isPast(new Date(task.dueDate))
-                                            ? `Venció hace ${formatDistanceToNow(new Date(task.dueDate), { locale: es })}`
-                                            : `Vence en ${formatDistanceToNow(new Date(task.dueDate), { locale: es })}`
-                                        }
-                                    </p>
-                                </div>
+                        <div className={cn(
+                            "p-3 border rounded-xl flex items-center gap-2.5",
+                            isTaskOverdue
+                                ? "bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900"
+                                : "bg-stone-50/70 dark:bg-stone-900/60 border-stone-200/70 dark:border-stone-800"
+                        )}>
+                            <div className={cn(
+                                "p-2 rounded-lg shrink-0",
+                                isTaskOverdue ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-white dark:bg-stone-950 border border-stone-200/70 dark:border-stone-800 text-stone-600 dark:text-stone-300"
+                            )}>
+                                <CalendarIcon className="h-4 w-4" />
                             </div>
-                        )}
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Fecha Límite</p>
+                                {task.dueDate ? (
+                                    <>
+                                        <p className={cn("text-xs sm:text-sm font-semibold font-mono tabular-nums", isTaskOverdue ? "text-red-700 dark:text-red-300" : "text-foreground")}>
+                                            {format(new Date(task.dueDate), "dd/MM/yyyy", { locale: es })}
+                                        </p>
+                                        <p className="text-[10px] text-muted-foreground truncate">
+                                            {isPast(new Date(task.dueDate))
+                                                ? `Venció hace ${formatDistanceToNow(new Date(task.dueDate), { locale: es })}`
+                                                : `Vence en ${formatDistanceToNow(new Date(task.dueDate), { locale: es })}`
+                                            }
+                                        </p>
+                                    </>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground mt-0.5">Sin fecha límite</p>
+                                )}
+                            </div>
+                        </div>
                     </div>
+
+                    {/* Lotes asociados */}
+                    {((task.batchIds && task.batchIds.length > 0) || task.batchId) && (
+                        <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Lotes Vinculados
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                                {(task.batchIds && task.batchIds.length > 0 ? task.batchIds : [task.batchId]).map(id => id && (
+                                    <Badge key={id} variant="outline" className="text-xs px-2 py-0.5 bg-white dark:bg-stone-950 font-medium">
+                                        {formatBatchLabel(id, batches, establishmentData)}
+                                    </Badge>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Descripción completa */}
+                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                            Descripción e Instrucciones
+                        </p>
+                        <p className="text-xs sm:text-sm text-foreground whitespace-pre-wrap leading-relaxed select-text">
+                            {task.description}
+                        </p>
+                    </div>
+
+                    {/* Materiales e Insumos */}
+                    {task.materials && task.materials.length > 0 && (
+                        <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Insumos Requeridos
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                {task.materials.map((m, i) => (
+                                    <div key={i} className="flex items-center justify-between px-2.5 py-1.5 bg-white dark:bg-stone-950 border border-stone-200/80 dark:border-stone-800 rounded-lg text-xs">
+                                        <span className="font-medium text-foreground truncate pr-2">{m.name}</span>
+                                        {m.quantity ? (
+                                            <span className="text-[11px] font-mono tabular-nums text-stone-500 shrink-0">
+                                                {m.quantity} un.
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
-                <DialogFooter className="flex flex-col sm:flex-row gap-2 pt-2 border-t mt-2">
+                {/* Pie fijo */}
+                <div className="px-4 sm:px-5 py-3 bg-stone-50/90 dark:bg-stone-900/80 border-t border-stone-200/80 dark:border-stone-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 shrink-0">
+                    <Button type="button" variant="outline" onClick={onClose} className="w-full sm:w-auto h-9 text-xs sm:text-sm font-medium">
+                        Cerrar
+                    </Button>
                     {canUpdateStatus && (
                         <>
                             {task.status === 'pending' && (
                                 <Button
                                     type="button"
-                                    className="w-full sm:w-auto flex-1 bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+                                    className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white gap-1.5"
                                     onClick={() => {
                                         setConfirmAction({
                                             status: 'in-progress',
                                             title: '¿Desea iniciar esta tarea?',
                                             description: `La tarea "${task.title}" pasará al estado "En Progreso" para comenzar los trabajos.`,
                                             confirmLabel: 'Iniciar Tarea',
-                                            confirmColor: 'bg-blue-600 hover:bg-blue-700 text-white',
+                                            confirmColor: 'bg-[#0D2618] hover:bg-[#153e27] text-white',
                                         });
                                     }}
                                     disabled={isPending}
                                 >
                                     <span>Iniciar Tarea</span>
-                                    <ArrowRight className="h-4 w-4" />
+                                    <ArrowRight className="h-3.5 w-3.5" />
                                 </Button>
                             )}
                             {task.status === 'in-progress' && (
                                 <Button
                                     type="button"
-                                    className="w-full sm:w-auto flex-1 bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                                    className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white gap-1.5"
                                     onClick={() => {
                                         setConfirmAction({
                                             status: 'completed',
                                             title: '¿Confirmar finalización de la tarea?',
                                             description: `¿Confirma que se han completado todas las labores de "${task.title}"? Pasará a "Completado".`,
                                             confirmLabel: 'Sí, Completar Tarea',
-                                            confirmColor: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+                                            confirmColor: 'bg-emerald-700 hover:bg-emerald-800 text-white',
                                         });
                                     }}
                                     disabled={isPending}
                                 >
-                                    <Check className="h-4 w-4" />
+                                    <Check className="h-3.5 w-3.5" />
                                     <span>Completar Tarea</span>
                                 </Button>
                             )}
@@ -271,7 +287,7 @@ function TaskDetailsDialog({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="w-full sm:w-auto flex-1 gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700/60 font-semibold"
+                                    className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800"
                                     onClick={() => {
                                         setConfirmAction({
                                             status: 'in-progress',
@@ -283,16 +299,13 @@ function TaskDetailsDialog({
                                     }}
                                     disabled={isPending}
                                 >
-                                    <RotateCcw className="h-4 w-4" />
+                                    <RotateCcw className="h-3.5 w-3.5" />
                                     <span>Reabrir Tarea</span>
                                 </Button>
                             )}
                         </>
                     )}
-                    <Button type="button" variant="secondary" onClick={onClose} className="w-full sm:w-auto">
-                        Cerrar
-                    </Button>
-                </DialogFooter>
+                </div>
             </DialogContent>
 
             {confirmAction && (
@@ -382,97 +395,105 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
     const canDeleteTask = currentUser?.role === 'Productor' || currentUser?.role === 'Encargado' || currentUser?.role === 'SuperAdmin' || currentUser?.id === task.createdBy.id;
     
     const priorityInfo = {
-        alta: { label: 'Alta', color: 'bg-red-500', iconColor: 'text-red-500', borderColor: 'border-l-red-500' },
-        media: { label: 'Media', color: 'bg-yellow-500', iconColor: 'text-yellow-500', borderColor: 'border-l-yellow-500' },
-        baja: { label: 'Baja', color: 'bg-blue-500', iconColor: 'text-blue-500', borderColor: 'border-l-blue-500' },
+        alta: { label: 'Alta', pillClass: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900', dot: 'bg-red-600' },
+        media: { label: 'Media', pillClass: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800', dot: 'bg-amber-500' },
+        baja: { label: 'Baja', pillClass: 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700', dot: 'bg-stone-400' },
     }[task.priority || 'media'];
 
+    const isTaskOverdue = Boolean(task.dueDate && isPast(new Date(task.dueDate)) && task.status !== 'completed');
+
     return (
-        <div ref={setNodeRef} style={style} className={cn(isOverlay && "z-50 shadow-2xl scale-105")}>
+        <div ref={setNodeRef} style={style} className={cn(isOverlay && "z-50 shadow-2xl scale-[1.02]")}>
             <Card 
                 {...attributes} 
                 {...listeners}
-                className={cn("hover:shadow-md transition-shadow relative overflow-hidden group border-l-4 cursor-grab active:cursor-grabbing", priorityInfo.borderColor)}
+                className="rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-none hover:border-stone-300 dark:hover:border-stone-700 transition-colors relative overflow-hidden group cursor-grab active:cursor-grabbing"
             >
-                <CardHeader className="pb-2">
-                    <div className="flex justify-between items-start">
-                        <CardTitle 
-                           className="text-sm font-bold flex items-center gap-2 cursor-pointer hover:text-primary transition-colors flex-1"
-                           onPointerDown={(e) => e.stopPropagation()}
-                           onClick={(e) => {
-                               e.stopPropagation();
-                               onViewDetails?.(task);
-                           }}
-                           title="Toca para ver detalles de la tarea"
-                        >
-                           <Flag className={cn("h-3.5 w-3.5 shrink-0", priorityInfo.iconColor)} />
-                           <span className="line-clamp-2">{task.title}</span>
-                        </CardTitle>
-                        <AlertDialog>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" disabled={isPending}>
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    {onViewDetails && (
-                                        <>
-                                            <DropdownMenuItem onSelect={() => onViewDetails(task)}>
-                                                <Eye className="mr-2 h-4 w-4 text-primary" />
-                                                <span>Ver detalles</span>
-                                            </DropdownMenuItem>
-                                            <DropdownMenuSeparator />
-                                        </>
-                                    )}
-                                    <DropdownMenuLabel>Mover a</DropdownMenuLabel>
-                                    {task.status !== 'pending' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('pending')}><ArrowRight className="mr-2 h-4 w-4" />Pendiente</DropdownMenuItem>}
-                                    {task.status !== 'in-progress' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('in-progress')}><ArrowRight className="mr-2 h-4 w-4" />En Progreso</DropdownMenuItem>}
-                                    {task.status !== 'completed' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('completed')}><ArrowRight className="mr-2 h-4 w-4" />Completado</DropdownMenuItem>}
-                                    {canDeleteTask && (
-                                        <>
-                                            <DropdownMenuSeparator />
-                                            <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    Eliminar
+                <CardHeader className="p-3.5 pb-2 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                        <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0", priorityInfo.pillClass)}>
+                            <span className={cn("h-1.5 w-1.5 rounded-full", priorityInfo.dot)} />
+                            {priorityInfo.label}
+                        </span>
+                        <div className="hidden sm:flex items-center shrink-0" onPointerDown={(e) => e.stopPropagation()}>
+                            <AlertDialog>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-stone-400 hover:text-foreground" disabled={isPending}>
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        {onViewDetails && (
+                                            <>
+                                                <DropdownMenuItem onSelect={() => onViewDetails(task)}>
+                                                    <Eye className="mr-2 h-4 w-4 text-primary" />
+                                                    <span>Ver detalles</span>
                                                 </DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                        </>
-                                    )}
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Está absolutamente seguro?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Esta acción no se puede deshacer. Esto eliminará permanentemente la tarea.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleDelete}>Continuar y Eliminar</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                                                <DropdownMenuSeparator />
+                                            </>
+                                        )}
+                                        <DropdownMenuLabel>Mover a</DropdownMenuLabel>
+                                        {task.status !== 'pending' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('pending')}><ArrowRight className="mr-2 h-4 w-4" />Pendiente</DropdownMenuItem>}
+                                        {task.status !== 'in-progress' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('in-progress')}><ArrowRight className="mr-2 h-4 w-4" />En Progreso</DropdownMenuItem>}
+                                        {task.status !== 'completed' && canUpdateStatus && <DropdownMenuItem onSelect={() => handleUpdateStatus('completed')}><ArrowRight className="mr-2 h-4 w-4" />Completado</DropdownMenuItem>}
+                                        {canDeleteTask && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <AlertDialogTrigger asChild>
+                                                    <DropdownMenuItem className="text-destructive" onSelect={(e) => e.preventDefault()}>
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        Eliminar
+                                                    </DropdownMenuItem>
+                                                </AlertDialogTrigger>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>¿Está absolutamente seguro?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Esta acción no se puede deshacer. Esto eliminará permanentemente la tarea.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleDelete}>Continuar y Eliminar</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
                     </div>
+
+                    <CardTitle 
+                       className="text-sm font-semibold text-foreground leading-snug cursor-pointer hover:text-[#0D2618] dark:hover:text-emerald-400 transition-colors"
+                       onPointerDown={(e) => e.stopPropagation()}
+                       onClick={(e) => {
+                           e.stopPropagation();
+                           onViewDetails?.(task);
+                       }}
+                       title="Toca para ver detalles de la tarea"
+                    >
+                       <span className="line-clamp-2">{task.title}</span>
+                    </CardTitle>
+
                     {((task.batchIds && task.batchIds.length > 0) || task.batchId) && (
-                        <div className="flex items-center gap-1 mt-1 flex-wrap">
+                        <div className="flex items-center gap-1 flex-wrap">
                             {(task.batchIds && task.batchIds.length > 0 ? task.batchIds : [task.batchId]).map(id => id && (
-                                <Badge key={id} variant="outline" className="text-[10px] py-0 px-1 bg-primary/5 text-primary border-primary/20">
-                                    <Box className="h-2.5 w-2.5 mr-1 flex-shrink-0" />
+                                <Badge key={id} variant="outline" className="text-[10px] py-0 px-1.5 bg-[#FAF9F6] dark:bg-stone-950 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-700 font-medium">
                                     {formatBatchLabel(id, batches, establishmentData)}
                                 </Badge>
                             ))}
                         </div>
                     )}
                 </CardHeader>
-                <CardContent className="text-xs text-muted-foreground pb-3 space-y-2.5">
+                <CardContent className="px-3.5 pb-3 pt-0 text-xs text-muted-foreground space-y-2.5">
                     <div>
-                        <p className={cn("leading-relaxed transition-all", !isExpanded && "line-clamp-2")}>
+                        <p className={cn("leading-relaxed transition-all text-stone-600 dark:text-stone-400", !isExpanded && "line-clamp-2")}>
                             {task.description}
                         </p>
-                        <div className="flex items-center justify-between gap-2 mt-1.5 pt-0.5" onPointerDown={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-between gap-2 mt-1.5" onPointerDown={(e) => e.stopPropagation()}>
                             {task.description && task.description.length > 70 ? (
                                 <button
                                     type="button"
@@ -480,7 +501,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                         e.stopPropagation();
                                         setIsExpanded(prev => !prev);
                                     }}
-                                    className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-0.5"
+                                    className="text-[11px] font-medium text-stone-500 hover:text-foreground inline-flex items-center gap-0.5"
                                 >
                                     {isExpanded ? (
                                         <>
@@ -503,37 +524,34 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                         e.stopPropagation();
                                         onViewDetails(task);
                                     }}
-                                    className="text-[11px] font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline ml-auto"
+                                    className="text-[11px] font-semibold text-[#0D2618] dark:text-emerald-400 hover:underline inline-flex items-center gap-1 ml-auto"
                                     title="Ver todos los detalles"
                                 >
-                                    <Eye className="h-3 w-3 text-primary" />
-                                    <span>Detalles</span>
+                                    <span>Ver detalle</span>
                                 </button>
                             )}
                         </div>
                     </div>
                      {task.materials && task.materials.length > 0 && (
-                        <div className="flex items-start gap-2">
-                            <Wrench className="h-3.5 w-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
+                        <div className="flex items-start gap-1.5 pt-0.5">
+                            <Wrench className="h-3 w-3 mt-0.5 text-stone-400 flex-shrink-0" />
                             <div className="flex flex-wrap gap-1">
                                 {task.materials.map((m, i) => (
-                                    <Badge key={i} variant="secondary" className="text-[10px]">
-                                        {m.name}
-                                        {m.quantity ? ` (${m.quantity})` : ''}
-                                    </Badge>
+                                    <span key={i} className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300">
+                                        {m.name}{m.quantity ? ` · ${m.quantity}` : ''}
+                                    </span>
                                 ))}
                             </div>
                         </div>
                     )}
                 </CardContent>
                 {canUpdateStatus && !isOverlay && (
-                    <div className="px-4 pb-3 pt-0" onPointerDown={(e) => e.stopPropagation()}>
+                    <div className="px-3.5 pb-3 pt-0" onPointerDown={(e) => e.stopPropagation()}>
                         {task.status === 'pending' && (
                             <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
-                                className="w-full h-8 text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50/50 hover:bg-blue-100/70 border-blue-200/80 transition-all flex items-center justify-center gap-1.5 shadow-none"
+                                className="w-full h-8 text-xs font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white flex items-center justify-center gap-1.5 shadow-none"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setConfirmAction({
@@ -541,7 +559,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                         title: '¿Desea iniciar esta tarea?',
                                         description: `La tarea "${task.title}" pasará al estado "En Progreso" para comenzar los trabajos.`,
                                         confirmLabel: 'Iniciar Tarea',
-                                        confirmColor: 'bg-blue-600 hover:bg-blue-700 text-white',
+                                        confirmColor: 'bg-[#0D2618] hover:bg-[#153e27] text-white',
                                     });
                                 }}
                                 disabled={isPending}
@@ -556,7 +574,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted border-dashed shrink-0"
+                                    className="h-8 px-2.5 text-xs text-stone-500 hover:text-foreground border-stone-200 dark:border-stone-700 shrink-0"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         setConfirmAction({
@@ -564,7 +582,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                             title: '¿Regresar tarea a Pendiente?',
                                             description: `La tarea "${task.title}" regresará al estado Pendiente.`,
                                             confirmLabel: 'Mover a Pendiente',
-                                            confirmColor: 'bg-muted-foreground hover:bg-foreground text-white',
+                                            confirmColor: 'bg-stone-700 hover:bg-stone-800 text-white',
                                         });
                                     }}
                                     disabled={isPending}
@@ -575,7 +593,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                 <Button
                                     type="button"
                                     size="sm"
-                                    className="flex-1 h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center gap-1.5 shadow-sm"
+                                    className="flex-1 h-8 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center gap-1.5 shadow-none"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         setConfirmAction({
@@ -583,13 +601,13 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                             title: '¿Confirmar finalización de la tarea?',
                                             description: `¿Confirma que se han completado todas las labores de "${task.title}"? Pasará a "Completado".`,
                                             confirmLabel: 'Sí, Completar Tarea',
-                                            confirmColor: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+                                            confirmColor: 'bg-emerald-700 hover:bg-emerald-800 text-white',
                                         });
                                     }}
                                     disabled={isPending}
                                 >
                                     <Check className="h-3.5 w-3.5" />
-                                    <span>Completar Tarea</span>
+                                    <span>Completar</span>
                                 </Button>
                             </div>
                         )}
@@ -598,7 +616,7 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                                 type="button"
                                 size="sm"
                                 variant="outline"
-                                className="w-full h-8 text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60 transition-all flex items-center justify-center gap-1.5 shadow-none"
+                                className="w-full h-8 text-xs font-semibold bg-amber-50 hover:bg-amber-100/80 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 border-amber-200 dark:border-amber-800 transition-colors flex items-center justify-center gap-1.5 shadow-none"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setConfirmAction({
@@ -617,24 +635,24 @@ const SortableTaskCard = ({ task, isOverlay = false, onViewDetails }: { task: Ta
                         )}
                     </div>
                 )}
-                 <CardFooter className="flex justify-between items-center text-[10px] pb-3">
-                        <div className="flex items-center gap-1.5">
-                            <Avatar className="h-5 w-5">
+                 <CardFooter className="px-3.5 py-2.5 border-t border-stone-100 dark:border-stone-800/80 flex justify-between items-center text-[10.5px] bg-stone-50/40 dark:bg-stone-950/30">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <Avatar className="h-5 w-5 shrink-0">
                                 <AvatarImage src={assignedUser ? getRoleAvatar(assignedUser.role) : undefined} />
-                                <AvatarFallback className="text-[10px]">{(assignedUser?.name || task.assignedTo?.name || '?').charAt(0)}</AvatarFallback>
+                                <AvatarFallback className="text-[9px] font-bold">{(assignedUser?.name || task.assignedTo?.name || '?').charAt(0)}</AvatarFallback>
                             </Avatar>
-                            <span className="font-medium text-muted-foreground">{assignedUser?.name || task.assignedTo?.name}</span>
+                            <span className="font-medium text-stone-600 dark:text-stone-400 truncate">{assignedUser?.name || task.assignedTo?.name}</span>
                         </div>
                         {task.status === 'completed' ? (
-                            <div className="flex items-center gap-1 text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
                                 <Check className="h-3 w-3" />
-                                <span>Completada</span>
-                            </div>
+                                Completada
+                            </span>
                         ) : task.dueDate ? (
-                            <div className={cn("flex items-center gap-1", isPast(new Date(task.dueDate)) ? "text-red-500 font-semibold" : "text-muted-foreground")}>
+                            <span className={cn("inline-flex items-center gap-1 font-mono tabular-nums shrink-0", isTaskOverdue ? "text-red-600 font-semibold" : "text-stone-500")}>
                                 <CalendarIcon className="h-3 w-3" />
-                                <span>{isPast(new Date(task.dueDate)) ? 'Vencida hace ' + formatDistanceToNow(new Date(task.dueDate), { locale: es }) : 'Vence en ' + formatDistanceToNow(new Date(task.dueDate), { locale: es })}</span>
-                            </div>
+                                {format(new Date(task.dueDate), 'dd/MM')}
+                            </span>
                         ) : null}
                     </CardFooter>
             </Card>
@@ -670,25 +688,33 @@ const KanbanColumn = ({ id, title, tasks, onViewDetails }: { id: TaskStatus, tit
         id: id,
     });
 
+    const dotClass =
+        id === 'completed'
+            ? 'bg-emerald-500'
+            : id === 'in-progress'
+                ? 'bg-amber-500'
+                : 'bg-stone-400';
+
     return (
-        <Card ref={setNodeRef} className="bg-muted/30 border-none shadow-none flex flex-col min-h-[500px]">
-            <CardHeader className="py-4 px-4">
+        <Card ref={setNodeRef} className="bg-stone-50/70 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800 rounded-2xl shadow-none flex flex-col min-h-[420px]">
+            <CardHeader className="py-3.5 px-4 border-b border-stone-200/70 dark:border-stone-800/80">
                 <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-semibold flex items-center gap-2 uppercase tracking-wider text-muted-foreground">
-                        {title}
-                        <Badge variant="secondary" className="rounded-full h-5 min-w-5 flex items-center justify-center p-0 text-[10px]">
-                            {tasks.length}
-                        </Badge>
+                    <CardTitle className="text-[11px] font-semibold flex items-center gap-2 uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                        <span className={cn("h-2 w-2 rounded-full shrink-0", dotClass)} />
+                        <span>{title}</span>
                     </CardTitle>
+                    <span className="inline-flex items-center justify-center rounded-full h-5 min-w-5 px-1.5 text-[11px] font-mono tabular-nums font-semibold bg-white dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/80 dark:border-stone-700">
+                        {tasks.length}
+                    </span>
                 </div>
             </CardHeader>
-            <CardContent className="flex-grow p-2 space-y-3">
+            <CardContent className="flex-grow p-3 space-y-2.5">
                 <SortableContext id={id} items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
                     {tasks.length > 0 ? (
                         tasks.map(task => <SortableTaskCard key={task.id} task={task} onViewDetails={onViewDetails} />)
                     ) : (
-                        <div className="border-2 border-dashed border-muted-foreground/20 rounded-xl h-32 flex flex-col items-center justify-center bg-muted/10">
-                            <p className="text-sm text-muted-foreground font-medium">Arrastra una tarea aquí</p>
+                        <div className="border border-dashed border-stone-300/80 dark:border-stone-700 rounded-xl h-28 flex flex-col items-center justify-center bg-white/50 dark:bg-stone-950/30">
+                            <p className="text-xs text-stone-400 font-medium">Sin tareas en esta columna</p>
                         </div>
                     )}
                 </SortableContext>
@@ -753,6 +779,17 @@ export default function TasksPage() {
         });
         return list;
     }, [users, collectors, packers]);
+
+    const taskStats = useMemo(() => {
+        const pending = tasks.filter(t => t.status === 'pending' || !t.status).length;
+        const inProgress = tasks.filter(t => t.status === 'in-progress').length;
+        const completed = tasks.filter(t => t.status === 'completed').length;
+        const overdue = tasks.filter(t => t.status !== 'completed' && t.dueDate && isPast(new Date(t.dueDate))).length;
+        const myTasks = tasks.filter(t => t.assignedTo.id === currentUser.id).length;
+        const highPriority = tasks.filter(t => t.priority === 'alta').length;
+        const completionRate = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0;
+        return { pending, inProgress, completed, overdue, myTasks, highPriority, completionRate };
+    }, [tasks, currentUser.id]);
 
     const filteredTasks = useMemo(() => {
         return tasks.filter(task => {
@@ -862,128 +899,168 @@ export default function TasksPage() {
     <>
       <PageHeader
         title="Gestión de Tareas"
-        description="Cree, asigne y siga el progreso de las tareas mediante el tablero interactivo."
+        description="Asigne y siga el avance operativo de las labores del establecimiento."
       >
         {canCreateTasks && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
-                    <Button variant="default" className="shadow-sm">Crear Nueva Tarea</Button>
+                    <Button className="bg-[#0D2618] hover:bg-[#153e27] text-white font-semibold h-9 px-3.5 text-xs sm:text-sm shadow-none gap-1.5">
+                        <PlusCircle className="h-4 w-4" />
+                        <span>Nueva Tarea</span>
+                    </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle>Crear Nueva Tarea</DialogTitle>
-                        <DialogDescription>Complete los detalles para asignar una nueva tarea al equipo.</DialogDescription>
+                <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+                    <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                                <PlusCircle className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0 flex-1 text-left">
+                                <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                                    Crear Nueva Tarea
+                                </DialogTitle>
+                                <DialogDescription className="text-[11px] text-stone-300 mt-0.5 text-left">
+                                    Completá los datos para asignar una labor al equipo.
+                                </DialogDescription>
+                            </div>
+                        </div>
                     </DialogHeader>
                     <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onAddTask)} className="space-y-4 overflow-y-auto pr-6 flex-grow py-4">
-                            <FormField control={form.control} name="title" render={({ field }) => (<FormItem><FormLabel>Título</FormLabel><FormControl><Input {...field} placeholder="Ej. Revisar riego en Lote 005" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-                            <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Descripción de la Tarea</FormLabel><FormControl><Textarea {...field} placeholder="Proporcione instrucciones detalladas..." className="min-h-32" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
+                        <form onSubmit={form.handleSubmit(onAddTask)} className="flex flex-col flex-1 min-h-0">
+                          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white dark:bg-stone-950">
+                            {/* 1. Información */}
+                            <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    Información de la Tarea
+                                </p>
+                                <FormField control={form.control} name="title" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="text-xs font-medium">Título</FormLabel>
+                                        <FormControl><Input {...field} placeholder="Ej. Revisar riego en Lote L001" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                                <FormField control={form.control} name="description" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="text-xs font-medium">Descripción e Instrucciones</FormLabel>
+                                        <FormControl><Textarea {...field} placeholder="Proporcione instrucciones detalladas..." className="min-h-[84px] resize-none bg-white dark:bg-stone-950 text-xs sm:text-sm" rows={3} disabled={isPending} /></FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )} />
+                            </div>
                             
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={form.control} name="assignedToId" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Responsable</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
-                                            <FormControl><SelectTrigger><SelectValue placeholder="Seleccione un responsable" /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                {assignablePeople.map(person => (
-                                                    <SelectItem key={person.id} value={person.id}>
-                                                        <div className="flex items-center gap-2">
-                                                            <span>{person.name}</span>
-                                                            <span className="text-[11px] text-muted-foreground">({person.role})</span>
-                                                        </div>
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="batchIds" render={({ field }) => (
-                                    <FormItem className="flex flex-col justify-end">
-                                        <FormLabel className="mb-2">Vincular a Lotes (Opcional)</FormLabel>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <FormControl>
-                                                    <Button variant="outline" role="combobox" className={cn("justify-between w-full font-normal", !(field.value && field.value.length > 0) && "text-muted-foreground")} disabled={isPending}>
-                                                        {field.value && field.value.length > 0 ? `${field.value.length} lote(s) seleccionado(s)` : "Seleccionar lotes"}
-                                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                                    </Button>
-                                                </FormControl>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-[240px] p-2">
-                                                <div className="space-y-1 max-h-60 overflow-y-auto">
-                                                    {batches.map(batch => (
-                                                        <div key={batch.id} className="flex items-center space-x-2 p-1 hover:bg-muted rounded cursor-pointer" onClick={() => {
-                                                            const current = field.value || [];
-                                                            const isSelected = current.includes(batch.id);
-                                                            field.onChange(isSelected ? current.filter(id => id !== batch.id) : [...current, batch.id]);
-                                                        }}>
-                                                            <div className={cn("flex h-4 w-4 items-center justify-center rounded-sm border border-primary shrink-0", (field.value || []).includes(batch.id) ? "bg-primary text-primary-foreground" : "opacity-50")}>
-                                                                {(field.value || []).includes(batch.id) && <Check className="h-3 w-3" />}
+                            {/* 2. Asignación y Lotes */}
+                            <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    Asignación y Planificación
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <FormField control={form.control} name="assignedToId" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="text-xs font-medium">Responsable</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
+                                                <FormControl><SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm"><SelectValue placeholder="Seleccione un responsable" /></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    {assignablePeople.map(person => (
+                                                        <SelectItem key={person.id} value={person.id}>
+                                                            <div className="flex items-center gap-2">
+                                                                <span>{person.name}</span>
+                                                                <span className="text-[11px] text-muted-foreground">({person.role})</span>
                                                             </div>
-                                                            <span className="text-sm truncate">{formatBatchLabel(batch, batches, establishmentData)}</span>
-                                                        </div>
+                                                        </SelectItem>
                                                     ))}
-                                                </div>
-                                            </PopoverContent>
-                                        </Popover>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="batchIds" render={({ field }) => (
+                                        <FormItem className="flex flex-col justify-end">
+                                            <FormLabel className="text-xs font-medium">Vincular a Lotes (Opcional)</FormLabel>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <FormControl>
+                                                        <Button variant="outline" role="combobox" className={cn("justify-between w-full h-9 font-normal text-xs sm:text-sm bg-white dark:bg-stone-950", !(field.value && field.value.length > 0) && "text-muted-foreground")} disabled={isPending}>
+                                                            {field.value && field.value.length > 0 ? `${field.value.length} lote(s) seleccionado(s)` : "Seleccionar lotes"}
+                                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                        </Button>
+                                                    </FormControl>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-[240px] p-2">
+                                                    <div className="space-y-1 max-h-60 overflow-y-auto">
+                                                        {batches.map(batch => (
+                                                            <div key={batch.id} className="flex items-center space-x-2 p-1 hover:bg-muted rounded cursor-pointer" onClick={() => {
+                                                                const current = field.value || [];
+                                                                const isSelected = current.includes(batch.id);
+                                                                field.onChange(isSelected ? current.filter(id => id !== batch.id) : [...current, batch.id]);
+                                                            }}>
+                                                                <div className={cn("flex h-4 w-4 items-center justify-center rounded-sm border border-primary shrink-0", (field.value || []).includes(batch.id) ? "bg-primary text-primary-foreground" : "opacity-50")}>
+                                                                    {(field.value || []).includes(batch.id) && <Check className="h-3 w-3" />}
+                                                                </div>
+                                                                <span className="text-sm truncate">{formatBatchLabel(batch, batches, establishmentData)}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </PopoverContent>
+                                            </Popover>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <FormField control={form.control} name="dueDate" render={({ field }) => (
+                                        <FormItem className="flex flex-col">
+                                            <FormLabel className="text-xs font-medium">Fecha Límite</FormLabel>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <FormControl>
+                                                        <Button variant={"outline"} className={cn("h-9 pl-3 text-left font-normal text-xs sm:text-sm bg-white dark:bg-stone-950", !field.value && "text-muted-foreground")} disabled={isPending}>
+                                                            {field.value ? format(field.value, "PPP", { locale: es }) : <span>Sin fecha límite</span>}
+                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                        </Button>
+                                                    </FormControl>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0" align="start">
+                                                    <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date()} initialFocus />
+                                                </PopoverContent>
+                                            </Popover>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )} />
+                                     <FormField control={form.control} name="priority" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="text-xs font-medium">Prioridad</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
+                                                <FormControl><SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm"><SelectValue/></SelectTrigger></FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="baja">Baja</SelectItem>
+                                                    <SelectItem value="media">Media</SelectItem>
+                                                    <SelectItem value="alta">Alta</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}/>
+                                </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <FormField control={form.control} name="dueDate" render={({ field }) => (
-                                    <FormItem className="flex flex-col">
-                                        <FormLabel>Fecha Límite</FormLabel>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <FormControl>
-                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")} disabled={isPending}>
-                                                        {field.value ? format(field.value, "PPP", { locale: es }) : <span>Sin fecha límite</span>}
-                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                    </Button>
-                                                </FormControl>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0" align="start">
-                                                <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date < new Date()} initialFocus />
-                                            </PopoverContent>
-                                        </Popover>
-                                        <FormMessage />
-                                    </FormItem>
-                                )} />
-                                 <FormField control={form.control} name="priority" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Prioridad</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
-                                            <FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="baja">Baja</SelectItem>
-                                                <SelectItem value="media">Media</SelectItem>
-                                                <SelectItem value="alta">Alta</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}/>
-                            </div>
-
-                            <div className="space-y-4 pt-4 border-t">
-                                <FormLabel className="flex items-center gap-2">
-                                    <Wrench className="h-4 w-4" /> Esenciales e Insumos (Opcional)
-                                </FormLabel>
+                            {/* 3. Insumos Opcionales */}
+                            <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                                    <Wrench className="h-3.5 w-3.5" /> Insumos Requeridos (Opcional)
+                                </p>
                                 {fields.map((item, index) => (
                                     <div key={item.id} className="flex items-center gap-2">
                                         <FormField
                                             control={form.control}
                                             name={`materials.${index}.supplyId`}
                                             render={({ field }) => (
-                                            <FormItem className="flex-grow">
+                                            <FormItem className="flex-grow min-w-0">
                                                 <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
-                                                    <FormControl><SelectTrigger><SelectValue placeholder="Seleccione insumo..." /></SelectTrigger></FormControl>
+                                                    <FormControl><SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs"><SelectValue placeholder="Seleccione insumo..." /></SelectTrigger></FormControl>
                                                     <SelectContent>
-                                                        {supplies.map(supply => <SelectItem key={supply.id} value={supply.id}>{supply.name} ({supply.stock} und.)</SelectItem>)}
+                                                        {supplies.map(supply => <SelectItem key={supply.id} value={supply.id}>{supply.name} ({supply.stock} kg/L)</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
                                                 <FormMessage />
@@ -995,20 +1072,24 @@ export default function TasksPage() {
                                             name={`materials.${index}.quantity`}
                                             render={({ field }) => (
                                                 <FormItem>
-                                                    <FormControl><Input type="number" {...field} placeholder="Cant." className="w-20" disabled={isPending} /></FormControl>
+                                                    <FormControl><Input type="number" step="any" {...field} placeholder="Cant." className="w-20 bg-white dark:bg-stone-950 h-9 text-xs font-mono" disabled={isPending} /></FormControl>
                                                     <FormMessage />
                                                 </FormItem>
                                             )}
                                         />
-                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={isPending}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)} disabled={isPending} className="h-9 w-9 text-destructive hover:bg-destructive/10 shrink-0"><Trash2 className="h-4 w-4" /></Button>
                                     </div>
                                 ))}
-                                <Button type="button" variant="outline" size="sm" onClick={() => append({ supplyId: '', quantity: 0 })} disabled={isPending} className="w-full border-dashed"><PlusCircle className="mr-2 h-4 w-4" />Añadir Insumo Requerido</Button>
+                                <Button type="button" variant="outline" size="sm" onClick={() => append({ supplyId: '', quantity: 0 })} disabled={isPending} className="w-full h-8 text-xs border-dashed bg-white dark:bg-stone-950">
+                                    <PlusCircle className="mr-1.5 h-3.5 w-3.5" />Añadir Insumo
+                                </Button>
                             </div>
-                            <DialogFooter className="pt-6">
-                                <DialogClose asChild><Button type="button" variant="ghost">Cancelar</Button></DialogClose>
-                                <Button type="submit" disabled={isPending} className="min-w-32">{isPending ? "Agendando..." : "Asignar Tarea"}</Button>
-                            </DialogFooter>
+                          </div>
+
+                          <div className="px-4 sm:px-5 py-3 bg-stone-50/90 dark:bg-stone-900/80 border-t border-stone-200/80 dark:border-stone-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
+                              <DialogClose asChild><Button type="button" variant="outline" className="w-full sm:w-auto h-9 text-xs sm:text-sm font-medium">Cancelar</Button></DialogClose>
+                              <Button type="submit" disabled={isPending} className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white min-w-32">{isPending ? "Agendando..." : "Asignar Tarea"}</Button>
+                          </div>
                         </form>
                     </Form>
                 </DialogContent>
@@ -1016,21 +1097,118 @@ export default function TasksPage() {
         )}
       </PageHeader>
 
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 mt-4">
-          <div className="flex flex-wrap gap-2">
-              <Badge variant={filterType === 'all' ? 'default' : 'secondary'} className="cursor-pointer text-xs py-1" onClick={() => setFilterType('all')}>Todas</Badge>
-              <Badge variant={filterType === 'my-tasks' ? 'default' : 'secondary'} className="cursor-pointer text-xs py-1" onClick={() => setFilterType('my-tasks')}>Mis Tareas</Badge>
-              <Badge variant={filterType === 'high-priority' ? 'default' : 'secondary'} className="cursor-pointer text-xs py-1" onClick={() => setFilterType('high-priority')}>Alta Prioridad</Badge>
-              <Badge variant={filterType === 'overdue' ? 'default' : 'outline'} className="cursor-pointer text-xs py-1 text-red-600 border-red-200" onClick={() => setFilterType('overdue')}>Atrasadas</Badge>
+      {/* 1. Franja de KPIs Operativos */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-3 mb-5">
+          <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Pendientes
+              </p>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+                  {taskStats.pending}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                  Por iniciar
+              </p>
           </div>
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-              <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input type="text" placeholder="Buscar tareas..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 h-9 text-sm" />
+
+          <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  En Progreso
+              </p>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 mt-1">
+                  {taskStats.inProgress}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                  En ejecución actualmente
+              </p>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Atrasadas
+              </p>
+              <p className={cn("text-xl sm:text-2xl font-bold font-mono tabular-nums mt-1", taskStats.overdue > 0 ? "text-red-600 dark:text-red-400" : "text-foreground")}>
+                  {taskStats.overdue}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                  {taskStats.overdue > 0 ? 'Requieren atención' : 'Sin vencimientos pendientes'}
+              </p>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+              <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Completadas
+              </p>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
+                  {taskStats.completed} <span className="text-xs font-normal text-muted-foreground">({taskStats.completionRate}%)</span>
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                  De {tasks.length} tareas totales
+              </p>
+          </div>
+      </div>
+
+      {/* 2. Barra de Filtros, Búsqueda y Vista */}
+      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 mb-5 p-3 rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-900/40">
+          <div className="flex flex-wrap gap-1.5">
+              {[
+                  { id: 'all' as const, label: 'Todas', count: tasks.length },
+                  { id: 'my-tasks' as const, label: 'Mis Tareas', count: taskStats.myTasks },
+                  { id: 'high-priority' as const, label: 'Alta Prioridad', count: taskStats.highPriority },
+                  { id: 'overdue' as const, label: 'Atrasadas', count: taskStats.overdue, danger: true },
+              ].map((f) => {
+                  const isActive = filterType === f.id;
+                  return (
+                      <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setFilterType(f.id)}
+                          className={cn(
+                              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer',
+                              isActive
+                                  ? f.danger
+                                      ? 'bg-red-600 text-white border-red-600'
+                                      : 'bg-[#0D2618] text-white border-[#0D2618]'
+                                  : f.danger && f.count > 0
+                                      ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/70 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                      : 'bg-white dark:bg-stone-950 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800'
+                          )}
+                      >
+                          <span>{f.label}</span>
+                          <span className={cn(
+                              'text-[10px] font-mono tabular-nums px-1.5 rounded-full',
+                              isActive ? 'bg-white/20 text-white' : 'bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400'
+                          )}>
+                              {f.count}
+                          </span>
+                      </button>
+                  );
+              })}
+          </div>
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+              <div className="relative flex-1 lg:w-64">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input type="text" placeholder="Buscar tareas..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-8 h-8 text-xs sm:text-sm bg-white dark:bg-stone-950" />
               </div>
-              <div className="flex bg-background rounded-md p-1 border shadow-sm">
-                  <Button variant={viewMode === 'board' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7 rounded-sm" onClick={() => setViewMode('board')}><LayoutGrid className="h-4 w-4" /></Button>
-                  <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="icon" className="h-7 w-7 rounded-sm" onClick={() => setViewMode('list')}><List className="h-4 w-4" /></Button>
+              <div className="inline-flex bg-white dark:bg-stone-950 rounded-lg p-0.5 border border-stone-200/80 dark:border-stone-700 shrink-0">
+                  <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn("h-7 w-7 rounded-md", viewMode === 'board' ? 'bg-[#0D2618] text-white hover:bg-[#0D2618] hover:text-white' : 'text-stone-500')}
+                      onClick={() => setViewMode('board')}
+                      title="Vista Tablero"
+                  >
+                      <LayoutGrid className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn("h-7 w-7 rounded-md", viewMode === 'list' ? 'bg-[#0D2618] text-white hover:bg-[#0D2618] hover:text-white' : 'text-stone-500')}
+                      onClick={() => setViewMode('list')}
+                      title="Vista Lista"
+                  >
+                      <List className="h-3.5 w-3.5" />
+                  </Button>
               </div>
           </div>
       </div>
@@ -1064,61 +1242,86 @@ export default function TasksPage() {
             </DragOverlay>
         </DndContext>
         ) : (
-            <Card>
+            <Card className="rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
                 <CardContent className="p-0 overflow-x-auto">
-                    <table className="w-full text-sm text-left whitespace-nowrap">
-                        <thead className="bg-muted/50 border-b">
+                    <table className="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+                        <thead className="bg-stone-50/80 dark:bg-stone-900/50 border-b border-border/60">
                             <tr>
-                                <th className="p-4 font-medium text-muted-foreground">Tarea</th>
-                                <th className="p-4 font-medium text-muted-foreground">Estado</th>
-                                <th className="p-4 font-medium text-muted-foreground">Prioridad</th>
-                                <th className="p-4 font-medium text-muted-foreground">Responsable</th>
-                                <th className="p-4 font-medium text-muted-foreground">Vencimiento</th>
-                                <th className="p-4 font-medium text-muted-foreground text-right">Detalles</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500">Tarea</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500">Estado</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500">Prioridad</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500">Responsable</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500">Vencimiento</th>
+                                <th className="px-4 py-3 text-[11px] uppercase tracking-wider font-semibold text-stone-500 text-right">Acción</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y">
-                            {filteredTasks.length > 0 ? filteredTasks.map(task => (
-                                <tr key={task.id} className="hover:bg-muted/10 transition-colors cursor-pointer" onClick={() => setSelectedTaskDetail(task)}>
-                                    <td className="p-4 font-medium flex items-center gap-2">
-                                        <Flag className={cn("h-4 w-4 flex-shrink-0", task.priority === 'alta' ? 'text-red-500' : task.priority === 'media' ? 'text-yellow-500' : 'text-blue-500')} />
-                                        <span className="truncate max-w-[200px] sm:max-w-xs">{task.title}</span>
-                                    </td>
-                                    <td className="p-4"><Badge variant="secondary">{task.status === 'in-progress' ? 'En Progreso' : task.status === 'completed' ? 'Completado' : 'Pendiente'}</Badge></td>
-                                    <td className="p-4"><Badge variant="outline" className={task.priority === 'alta' ? 'text-red-500 border-red-200' : ''}>{task.priority}</Badge></td>
-                                    <td className="p-4 flex items-center gap-2">
-                                        <Avatar className="h-6 w-6"><AvatarFallback className="text-[10px]">{(assignablePeople.find(u => u.id === task.assignedTo.id)?.name || task.assignedTo.name || '?').charAt(0)}</AvatarFallback></Avatar>
-                                        <span className="truncate max-w-[120px]">{assignablePeople.find(u => u.id === task.assignedTo.id)?.name || task.assignedTo.name}</span>
-                                    </td>
-                                    <td className="p-4">
-                                        {task.status === 'completed' ? (
-                                            <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
-                                                <Check className="h-3.5 w-3.5" /> Completada
+                        <tbody className="divide-y divide-border/50">
+                            {filteredTasks.length > 0 ? filteredTasks.map(task => {
+                                const isOverdue = Boolean(task.dueDate && isPast(new Date(task.dueDate)) && task.status !== 'completed');
+                                return (
+                                    <tr key={task.id} className="hover:bg-stone-50/70 dark:hover:bg-stone-900/40 transition-colors cursor-pointer" onClick={() => setSelectedTaskDetail(task)}>
+                                        <td className="px-4 py-3 font-semibold text-foreground">
+                                            <span className="truncate block max-w-[200px] sm:max-w-xs">{task.title}</span>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className={cn(
+                                                "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border",
+                                                task.status === 'completed'
+                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                                    : task.status === 'in-progress'
+                                                        ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                                        : 'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                                            )}>
+                                                {task.status === 'in-progress' ? 'En Progreso' : task.status === 'completed' ? 'Completada' : 'Pendiente'}
                                             </span>
-                                        ) : task.dueDate ? (
-                                            <span className={isPast(new Date(task.dueDate)) ? 'text-red-500 font-medium' : ''}>
-                                                {new Date(task.dueDate).toLocaleDateString()}
-                                                {isPast(new Date(task.dueDate)) && ' (Vencida)'}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className={cn(
+                                                "inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border capitalize",
+                                                task.priority === 'alta'
+                                                    ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
+                                                    : task.priority === 'media'
+                                                        ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                                        : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                                            )}>
+                                                {task.priority}
                                             </span>
-                                        ) : '-'}
-                                    </td>
-                                    <td className="p-4 text-right">
-                                        <Button 
-                                            variant="ghost" 
-                                            size="sm" 
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedTaskDetail(task);
-                                            }}
-                                            className="h-7 px-2 text-xs text-primary gap-1"
-                                        >
-                                            <Eye className="h-3.5 w-3.5" />
-                                            <span className="hidden sm:inline">Detalles</span>
-                                        </Button>
-                                    </td>
-                                </tr>
-                            )) : (
-                                <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No se encontraron tareas.</td></tr>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex items-center gap-2">
+                                                <Avatar className="h-6 w-6"><AvatarFallback className="text-[10px] font-bold">{(assignablePeople.find(u => u.id === task.assignedTo.id)?.name || task.assignedTo.name || '?').charAt(0)}</AvatarFallback></Avatar>
+                                                <span className="truncate max-w-[120px] text-stone-700 dark:text-stone-300">{assignablePeople.find(u => u.id === task.assignedTo.id)?.name || task.assignedTo.name}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3 font-mono tabular-nums text-xs">
+                                            {task.status === 'completed' ? (
+                                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold font-sans">
+                                                    <Check className="h-3.5 w-3.5" /> Completada
+                                                </span>
+                                            ) : task.dueDate ? (
+                                                <span className={isOverdue ? 'text-red-600 font-semibold' : 'text-stone-600 dark:text-stone-300'}>
+                                                    {format(new Date(task.dueDate), 'dd/MM/yyyy')}
+                                                    {isOverdue && ' (Vencida)'}
+                                                </span>
+                                            ) : <span className="text-muted-foreground">—</span>}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                            <Button 
+                                                variant="ghost" 
+                                                size="sm" 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedTaskDetail(task);
+                                                }}
+                                                className="h-7 px-2.5 text-xs font-semibold text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800"
+                                            >
+                                                Ver detalle
+                                            </Button>
+                                        </td>
+                                    </tr>
+                                );
+                            }) : (
+                                <tr><td colSpan={6} className="p-8 text-center text-muted-foreground text-xs sm:text-sm">No se encontraron tareas.</td></tr>
                             )}
                         </tbody>
                     </table>
