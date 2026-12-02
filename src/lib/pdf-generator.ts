@@ -187,6 +187,8 @@ export const generateTraceabilityPDF = (
 
   autoTable(doc, {
     startY: yPos,
+    margin: { left: 15, right: 15 },
+    tableWidth: pageWidth - 30,
     head: [['Dato', 'Detalle']],
     body: [
       ['Estado Actual', batch.status === 'completed' ? 'Finalizado' : 'En curso'],
@@ -220,14 +222,16 @@ export const generateTraceabilityPDF = (
       type: `Bitácora: ${a.type}`, 
       desc: (a.supplies && a.supplies.length > 0 
         ? a.supplies.map(s => `${s.name} (${s.quantity})`).join(', ') 
-        : (a.product ? `${a.product} (${a.quantityUsed})` : '-')) + (a.dissolution ? ` [Prep: ${a.dissolution}]` : ''), 
+        : (a.product ? (a.quantityUsed ? `${a.product} (${a.quantityUsed})` : a.product) : '-')) + (a.dissolution ? ` [Prep: ${a.dissolution}]` : ''), 
       notes: a.notes 
     })),
-    ...harvests.map(h => ({ date: new Date(h.date), type: 'Cosecha', desc: `${h.kilograms} kg`, notes: `ID: ${h.traceabilityId}` })),
+    ...harvests.map(h => ({ date: new Date(h.date), type: 'Cosecha', desc: `${Number(h.kilograms).toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg`, notes: `ID: ${h.traceabilityId}` })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime());
 
   autoTable(doc, {
     startY: yPos,
+    margin: { left: 15, right: 15 },
+    tableWidth: pageWidth - 30,
     head: [['Fecha', 'Tipo de Evento', 'Descripción', 'Notas']],
     body: events.map(e => [
       format(e.date, 'dd/MM/yyyy'),
@@ -235,14 +239,14 @@ export const generateTraceabilityPDF = (
       e.desc,
       e.notes || '-'
     ]),
-    headStyles: { fillColor: darkGreen, textColor: 255 },
+    headStyles: { fillColor: darkGreen, textColor: 255, fontStyle: 'bold' },
     alternateRowStyles: { fillColor: lightGreen },
-    styles: { fontSize: 9, cellPadding: 4, overflow: 'linebreak' },
+    styles: { fontSize: 9, cellPadding: 3.5, overflow: 'linebreak' },
     columnStyles: {
-      0: { cellWidth: 20 },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 45 },
-      3: { cellWidth: 60 }
+      0: { cellWidth: 23 },
+      1: { cellWidth: 34 },
+      2: { cellWidth: 46 },
+      3: { cellWidth: 'auto' }
     }
   });
 
