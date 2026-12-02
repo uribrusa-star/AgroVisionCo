@@ -127,15 +127,52 @@ export function HarvestSummary() {
             Object.entries(costByCategory).map(([key, value]) => [key, `$${Math.round(value).toLocaleString('es-AR')}`])
         );
 
+        // Resúmenes mensuales y por lote para que la IA analice cada gráfico con datos reales
+        const monthlyHarvestMap: Record<string, number> = {};
+        const batchHarvestMap: Record<string, number> = {};
+        harvests.forEach(h => {
+            const d = new Date(h.date);
+            if (!isNaN(d.getTime())) {
+                const monthKey = d.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' });
+                monthlyHarvestMap[monthKey] = Math.round(((monthlyHarvestMap[monthKey] || 0) + h.kilograms) * 10) / 10;
+            }
+            const batchKey = h.batchNumber || 'Sin lote';
+            batchHarvestMap[batchKey] = Math.round(((batchHarvestMap[batchKey] || 0) + h.kilograms) * 10) / 10;
+        });
+
+        const monthlyIncomeMap: Record<string, number> = {};
+        const monthlyExpenseMap: Record<string, number> = {};
+        transactions.forEach(t => {
+            const d = new Date(t.date);
+            if (isNaN(d.getTime())) return;
+            const monthKey = d.toLocaleDateString('es-AR', { month: 'short', year: '2-digit' });
+            if (t.type === 'Ingreso') {
+                monthlyIncomeMap[monthKey] = Math.round((monthlyIncomeMap[monthKey] || 0) + t.amount);
+            } else {
+                monthlyExpenseMap[monthKey] = Math.round((monthlyExpenseMap[monthKey] || 0) + t.amount);
+            }
+        });
+
+        const costPerKg = totalProduction > 0 ? Math.round(totalCost / totalProduction) : 0;
+
         const aiInput = {
             productionData: JSON.stringify({
               "Superficie Cultivada (ha)": farmArea,
-              "Producción Total (kg)": totalProduction.toLocaleString('es-ES'),
-              "Rendimiento (kg/ha)": (totalProduction / farmArea).toLocaleString('es-ES', {maximumFractionDigits: 0})
+              "Producción Total (kg)": Math.round(totalProduction * 10) / 10,
+              "Rendimiento (kg/ha)": Math.round(totalProduction / farmArea),
+              "Ingresos Totales (ARS)": `$${Math.round(totalIncome).toLocaleString('es-AR')}`,
+              "Margen Bruto (ARS)": `$${Math.round(totalIncome - totalCost).toLocaleString('es-AR')}`,
+              "Costo Promedio por Kg (ARS/kg)": `$${costPerKg.toLocaleString('es-AR')}`
             }),
             costData: JSON.stringify({
               "Costo Total (ARS)": `$${Math.round(totalCost).toLocaleString('es-AR')}`,
               "Costos por Categoría (ARS)": formattedCostByCategory
+            }),
+            monthlyAndBatchData: JSON.stringify({
+              cosechaMensualKg: monthlyHarvestMap,
+              cosechaPorLoteKg: batchHarvestMap,
+              ingresosMensualesARS: monthlyIncomeMap,
+              gastosMensualesARS: monthlyExpenseMap,
             }),
             agronomistLogs: JSON.stringify(agronomistLogs.slice(0, 15).map(l => ({type: l.type, product: l.product, notes: l.notes}))),
         };
@@ -193,19 +230,19 @@ export function HarvestSummary() {
             </p>
             {/* Hidden elements for rendering and capturing */}
             <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} aria-hidden="true">
-              <div ref={costChartRef} className='p-4 bg-white text-stone-900 w-[480px] overflow-visible'>
+              <div ref={costChartRef} className='p-4 bg-white text-stone-900 w-[620px] overflow-visible'>
                  <CostDistributionChart isForPdf={true} />
               </div>
-               <div ref={monthlyChartRef} className="p-4 bg-white text-stone-900 w-[480px] overflow-visible">
+               <div ref={monthlyChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
                    <MonthlyHarvestChart harvests={harvests} />
                </div>
-               <div ref={batchYieldChartRef} className="p-4 bg-white text-stone-900 w-[480px] overflow-visible">
+               <div ref={batchYieldChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
                     <BatchYieldChart />
                </div>
-               <div ref={profitabilityChartRef} className="p-4 bg-white text-stone-900 w-[480px] overflow-visible">
+               <div ref={profitabilityChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
                     <ProfitabilityTrendChart />
                </div>
-               <div ref={incomeChartRef} className="p-4 bg-white text-stone-900 w-[480px] overflow-visible">
+               <div ref={incomeChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
                     <IncomeChart transactions={transactions} />
                </div>
             </div>
@@ -214,7 +251,7 @@ export function HarvestSummary() {
           <Button 
             onClick={handleGeneratePdf} 
             disabled={isPending || !canManage}
-            className="bg-[#2d4a22] hover:bg-[#1a2d13] text-white font-bold transition-all duration-300 shadow-md"
+            className="font-semibold transition-all duration-300 shadow-xs"
           >
             {isPending ? (
               <>

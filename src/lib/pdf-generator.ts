@@ -1141,15 +1141,19 @@ export const generateProducerHarvestReportPDF = (
   const pageWidth = doc.internal.pageSize.width;
   const pageHeight = doc.internal.pageSize.height;
   
-  // Colors
-  const darkBlue = [30, 58, 138];   // #1E3A8A (Brand Primary)
-  const mediumBlue = [59, 130, 246]; // #3B82F6
-  const lightBlue = [239, 246, 255]; // #EFF6FF
-  const techGrey = [75, 85, 99];     // #4B5563
+  // Paleta unificada AgroVista Verde Bosque (#0D2618)
+  const darkGreen: [number, number, number] = [13, 38, 24];   // #0D2618 (Brand Primary)
+  const lightGreen: [number, number, number] = [244, 248, 245]; // Tintado verde muy sutil
+  const techGrey: [number, number, number] = [75, 85, 99];      // #4B5563
+
+  const formatKg = (val: number) =>
+    (Math.round((val || 0) * 10) / 10).toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  const formatArs = (val: number) =>
+    Math.round(val || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
 
   const addHeader = (isCover = false) => {
     if (!isCover) {
-      doc.setFillColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+      doc.setFillColor(darkGreen[0], darkGreen[1], darkGreen[2]);
       doc.rect(0, 0, pageWidth, 20, 'F');
       if (logoDataUri) {
         doc.addImage(logoDataUri, 'PNG', 10, 4, 12, 12);
@@ -1157,8 +1161,9 @@ export const generateProducerHarvestReportPDF = (
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('INFORME DE PRODUCCIÓN Y COSTOS', 25, 12);
+      doc.text('INFORME DE PRODUCCIÓN Y COSTOS', 25, 11.5);
       doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
       doc.text(establishment.producer, 25, 16);
       doc.text(format(new Date(), 'dd/MM/yyyy'), pageWidth - 10, 12, { align: 'right' });
     }
@@ -1168,7 +1173,7 @@ export const generateProducerHarvestReportPDF = (
     const totalPages = (doc as any).internal.getNumberOfPages();
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
-      doc.setFillColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+      doc.setFillColor(darkGreen[0], darkGreen[1], darkGreen[2]);
       doc.rect(0, pageHeight - 15, pageWidth, 15, 'F');
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(8);
@@ -1289,217 +1294,270 @@ export const generateProducerHarvestReportPDF = (
   // --- RESUMEN DE DATOS ---
   doc.addPage();
   addHeader();
-  let yPos = 35;
+  let yPos = 32;
 
-  doc.setFontSize(18);
+  doc.setFontSize(15);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('DATOS DEL ESTABLECIMIENTO', 15, yPos);
-  yPos += 10;
+  yPos += 6;
 
   autoTable(doc, {
     startY: yPos,
+    margin: { left: 15, right: 15 },
+    tableWidth: pageWidth - 30,
     head: [['Productor', 'Localidad', 'Superficie (ha)', 'Variedad']],
     body: [[establishment.producer, `${establishment.location.locality}, ${establishment.location.province}`, establishment.area.strawberry, establishment.planting.variety]],
-    headStyles: { fillColor: darkBlue, textColor: 255 },
-    alternateRowStyles: { fillColor: lightBlue },
-    styles: { cellPadding: 5 }
+    headStyles: { fillColor: darkGreen, textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: lightGreen },
+    styles: { cellPadding: 3.5, fontSize: 9.5 }
   });
 
-  yPos = (doc as any).lastAutoTable.finalY + 15;
+  yPos = (doc as any).lastAutoTable.finalY + 10;
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
-  const executiveLines = doc.splitTextToSize(reportData.executiveSummary, pageWidth - 40);
-  const executiveHeight = (executiveLines.length * 4.2) + 8;
+  const executiveLines = doc.splitTextToSize(reportData.executiveSummary, pageWidth - 38);
+  const executiveHeight = (executiveLines.length * 4.5) + 10;
 
   if (yPos + 8 + executiveHeight > pageHeight - 20) {
     doc.addPage();
     addHeader();
-    yPos = 35;
+    yPos = 32;
   }
 
-  doc.setFontSize(18);
+  doc.setFontSize(15);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('RESUMEN EJECUTIVO (IA)', 15, yPos);
-  yPos += 8;
+  yPos += 6;
 
-
-
-  doc.setFillColor(lightBlue[0], lightBlue[1], lightBlue[2]);
-  doc.roundedRect(15, yPos, pageWidth - 30, executiveHeight, 2, 2, 'F');
-  doc.setFontSize(10);
+  doc.setFillColor(lightGreen[0], lightGreen[1], lightGreen[2]);
+  doc.setDrawColor(214, 224, 218);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(15, yPos, pageWidth - 30, executiveHeight, 2, 2, 'FD');
+  doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(30, 30, 30);
-  doc.text(executiveLines, 20, yPos + 8);
+  doc.text(executiveLines, 19, yPos + 7);
 
-  yPos += executiveHeight + 15;
+  yPos += executiveHeight + 8;
 
-  // Key Stats Cards
+  // Key Stats Cards (compactas para optimizar el espacio de la página 2)
   const cardWidth = (pageWidth - 40) / 3;
-  
+
   const renderStatCard = (title: string, val: string, sub: string, x: number, y: number) => {
-    doc.setFillColor(255, 255, 255);
-    doc.setDrawColor(229, 231, 235);
-    doc.roundedRect(x, y, cardWidth, 30, 2, 2, 'FD');
-    doc.setFontSize(8);
+    doc.setFillColor(250, 249, 246);
+    doc.setDrawColor(220, 224, 221);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, y, cardWidth, 24, 2, 2, 'FD');
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica', 'bold');
     doc.setTextColor(techGrey[0], techGrey[1], techGrey[2]);
-    doc.text(title.toUpperCase(), x + 5, y + 8);
+    doc.text(title.toUpperCase(), x + 4.5, y + 6.5);
     doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
-    doc.text(val, x + 5, y + 18);
+    doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+    doc.text(val, x + 4.5, y + 14.5);
     doc.setFontSize(7);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(techGrey[0], techGrey[1], techGrey[2]);
-    doc.text(sub, x + 5, y + 25);
+    doc.text(sub, x + 4.5, y + 20.5);
   };
 
-  renderStatCard('Producción Total', `${stats.totalProduction.toLocaleString('es-ES')} kg`, 'Volumen acumulado', 15, yPos);
-  renderStatCard('Rendimiento', `${(stats.totalProduction / stats.farmArea).toLocaleString('es-ES', {maximumFractionDigits: 0})} kg/ha`, 'Eficiencia por Ha', pageWidth / 2 - cardWidth / 2, yPos);
-  renderStatCard('Margen Bruto', `$${(stats.totalIncome - stats.totalCost).toLocaleString('es-AR', {maximumFractionDigits: 0})}`, 'Ingresos - Costos', pageWidth - cardWidth - 15, yPos);
+  renderStatCard('Producción Total', `${formatKg(stats.totalProduction)} kg`, 'Volumen acumulado', 15, yPos);
+  renderStatCard('Rendimiento', `${Math.round(stats.totalProduction / stats.farmArea).toLocaleString('es-AR')} kg/ha`, 'Eficiencia por Ha', pageWidth / 2 - cardWidth / 2, yPos);
+  renderStatCard('Margen Bruto', `$${formatArs(stats.totalIncome - stats.totalCost)}`, 'Ingresos - Costos', pageWidth - cardWidth - 15, yPos);
 
-  yPos += 45;
+  yPos += 34;
 
   // --- ANÁLISIS E INTERPRETACIÓN ---
-  if (yPos > pageHeight - 40) {
+  if (yPos > pageHeight - 45) {
     doc.addPage();
     addHeader();
-    yPos = 35;
+    yPos = 32;
   }
 
-  doc.setFontSize(18);
+  doc.setFontSize(15);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('ANÁLISIS E INTERPRETACIÓN (IA)', 15, yPos);
-  yPos += 12;
+  yPos += 9;
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(30, 30, 30);
   yPos = renderRichMarkdown(reportData.analysisAndInterpretation, 15, yPos, pageWidth - 30);
-
-  yPos += 15;
 
   // --- ANÁLISIS GRÁFICO ---
   doc.addPage();
   addHeader();
-  yPos = 35;
+  yPos = 32;
 
-  doc.setFontSize(18);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
-  doc.text('ANÁLISIS GRÁFICO', 15, yPos);
-  yPos += 8;
-  
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'italic');
-  doc.setTextColor(100, 100, 100);
-  const noteLines = doc.splitTextToSize('Nota: Los siguientes gráficos ilustran la evolución de la cosecha, el rendimiento por lote, la tendencia de rentabilidad, los ingresos mensuales y la distribución de costos.', pageWidth - 30);
-  doc.text(noteLines, 15, yPos);
-  yPos += (noteLines.length * 5) + 5;
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+  doc.text('ANÁLISIS GRÁFICO Y FINANCIERO', 15, yPos);
+  yPos += 6;
 
-  const renderChart = (title: string, imgData: string, description: string) => {
-    const props = doc.getImageProperties(imgData);
-    const scaledHeight = (props.height * 170) / props.width;
-    
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const descLines = doc.splitTextToSize(description, 170);
-    const textHeight = descLines.length * 5 + 5;
-    
-    if (yPos + scaledHeight + textHeight + 20 > pageHeight - 20) {
-      doc.addPage();
-      addHeader();
-      yPos = 35;
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'italic');
+  doc.setTextColor(95, 100, 105);
+  const noteLines = doc.splitTextToSize('Evolución productiva y financiera de la campaña con lectura técnica asistida por IA sobre cada indicador.', pageWidth - 30);
+  doc.text(noteLines, 15, yPos);
+  yPos += (noteLines.length * 4.5) + 6;
+
+  const renderChartWithAnalysis = (title: string, imgData: string, analysis: string) => {
+    if (!imgData && !analysis) return;
+
+    const fullW = pageWidth - 30; // 180mm
+    const maxImgW = 156;
+    const maxImgH = 66;
+    let drawW = maxImgW;
+    let drawH = 55;
+
+    if (imgData) {
+      const props = doc.getImageProperties(imgData);
+      const ratio = props.height / props.width;
+      drawH = maxImgW * ratio;
+      if (drawH > maxImgH) {
+        drawH = maxImgH;
+        drawW = drawH / ratio;
+      }
     }
 
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
-    doc.text(title, 20, yPos);
-    yPos += 5;
-    
-    doc.addImage(imgData, 'PNG', 20, yPos, 170, scaledHeight);
-    yPos += scaledHeight + 10;
-    
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(30, 30, 30);
-    doc.text(descLines, 20, yPos);
-    yPos += textHeight + 10;
+    const estLines = doc.splitTextToSize(analysis || '', fullW);
+    const estTextH = estLines.length * 4.7 + 6;
+    const blockH = 7 + (imgData ? drawH + 6 : 0) + estTextH + 8;
+
+    if (yPos + blockH > pageHeight - 18) {
+      doc.addPage();
+      addHeader();
+      yPos = 32;
+    }
+
+    doc.setFontSize(11.5);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+    doc.text(title.toUpperCase(), 15, yPos);
+    yPos += 3.5;
+
+    if (imgData) {
+      const xOffset = 15 + (fullW - drawW) / 2;
+      doc.setDrawColor(225, 229, 232);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(xOffset - 1, yPos, drawW + 2, drawH + 2, 1.5, 1.5, 'S');
+      doc.addImage(imgData, 'PNG', xOffset, yPos + 1, drawW, drawH, undefined, 'NONE');
+      yPos += drawH + 7;
+    }
+
+    if (analysis) {
+      doc.setFontSize(9.5);
+      doc.setTextColor(30, 30, 30);
+      yPos = renderRichMarkdown(analysis, 15, yPos, fullW) + 4;
+    }
   };
 
-  renderChart(
+  const highestCostCategory = Object.entries(stats.costByCategory).sort((a, b) => b[1] - a[1])[0];
+  const costPerKgVal = stats.totalProduction > 0 ? Math.round(stats.totalCost / stats.totalProduction) : 0;
+
+  renderChartWithAnalysis(
     'Evolución de Cosecha Mensual',
     charts.monthlyHarvest,
-    `La evolución de cosecha refleja los picos de producción mensuales. Se registraron ${stats.totalProduction.toLocaleString('es-AR')} kg totales en la campaña.`
+    reportData.graphicalAnalysis?.monthlyHarvest ||
+      `La campaña acumula ${formatKg(stats.totalProduction)} kg totales distribuidos a lo largo de los meses productivos, con marcada estacionalidad en el pico de primavera.`
   );
 
-  renderChart(
+  renderChartWithAnalysis(
     'Rendimiento por Lote',
     charts.batchYield,
-    `Rendimiento por lote comparativo. El rendimiento promedio general es de ${(stats.totalProduction / stats.farmArea).toLocaleString('es-AR', {maximumFractionDigits: 0})} kg/ha.`
+    reportData.graphicalAnalysis?.batchYield ||
+      `Comparativa de volumen acumulado entre los lotes activos del establecimiento, alcanzando un rendimiento global de ${Math.round(stats.totalProduction / stats.farmArea).toLocaleString('es-AR')} kg/ha sobre ${stats.farmArea} ha.`
   );
-  
-  renderChart(
+
+  renderChartWithAnalysis(
     'Tendencia de Rentabilidad',
     charts.profitabilityTrend,
-    `Evolución histórica de la rentabilidad del cultivo, comparando ingresos versus costos a lo largo de los meses productivos.`
+    reportData.graphicalAnalysis?.profitabilityTrend ||
+      `Evolución mensual del margen neto (ingresos menos costos operativos), reflejando la inversión inicial de implantación y el posterior recupero comercial con un margen acumulado de $${formatArs(stats.totalIncome - stats.totalCost)} ARS.`
   );
 
-  renderChart(
+  renderChartWithAnalysis(
     'Ingresos Mensuales',
     charts.monthlyIncome,
-    `Ingresos brutos generados por la venta de la producción en cada mes de la campaña.`
+    reportData.graphicalAnalysis?.monthlyIncome ||
+      `Los ingresos brutos acumulados alcanzan $${formatArs(stats.totalIncome)} ARS en la campaña, mostrando la concentración temporal de las ventas registradas.`
   );
 
-  const highestCostCategory = Object.entries(stats.costByCategory).sort((a,b) => b[1] - a[1])[0];
-  renderChart(
+  renderChartWithAnalysis(
     'Distribución de Costos Operativos',
     charts.costDistribution,
-    `Distribución de los $${stats.totalCost.toLocaleString('es-AR')} ARS en gastos operativos. La categoría principal es ${highestCostCategory ? highestCostCategory[0] : 'Insumos'} con un ${highestCostCategory && stats.totalCost > 0 ? ((highestCostCategory[1]/stats.totalCost)*100).toFixed(1) : 0}%.`
+    reportData.graphicalAnalysis?.costDistribution ||
+      `El costo operativo total asciende a $${formatArs(stats.totalCost)} ARS (equivalente a $${costPerKgVal.toLocaleString('es-AR')}/kg producido). La categoría de mayor incidencia es ${highestCostCategory ? highestCostCategory[0] : 'Insumos'} con un ${highestCostCategory && stats.totalCost > 0 ? ((highestCostCategory[1] / stats.totalCost) * 100).toFixed(1) : '0'}%.`
   );
 
   // --- DESGLOSE DE COSTOS ---
-  if (yPos > pageHeight - 60) {
+  const costEntries = Object.entries(stats.costByCategory);
+  const estimatedTableH = (costEntries.length + 2) * 10 + 18;
+  if (yPos + estimatedTableH > pageHeight - 18) {
     doc.addPage();
     addHeader();
-    yPos = 35;
+    yPos = 32;
+  } else {
+    yPos += 4;
   }
-  doc.setFontSize(18);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
-  doc.text('DESGLOSE DE COSTOS OPERATIVOS', 15, yPos);
-  yPos += 8;
 
-  const costTableBody = Object.entries(stats.costByCategory).map(([category, amount]) => [
-    category,
-    `$${amount.toLocaleString('es-AR', {maximumFractionDigits: 2})}`
-  ]);
-  costTableBody.push(['COSTO TOTAL', `$${stats.totalCost.toLocaleString('es-AR', {maximumFractionDigits: 2})}`]);
+  doc.setFontSize(15);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+  doc.text('DESGLOSE DE COSTOS OPERATIVOS', 15, yPos);
+  yPos += 6;
+
+  const costTableBody = costEntries.map(([category, amount]) => {
+    const pct = stats.totalCost > 0 ? ((amount / stats.totalCost) * 100).toFixed(1) : '0.0';
+    return [category, `$${formatArs(amount)}`, `${pct}%`];
+  });
+  costTableBody.push(['COSTO TOTAL', `$${formatArs(stats.totalCost)}`, '100,0%']);
 
   autoTable(doc, {
     startY: yPos,
-    head: [['Categoría', 'Costo Total (ARS)']],
+    margin: { top: 28, left: 15, right: 15 },
+    tableWidth: pageWidth - 30,
+    head: [['Categoría', 'Costo Total (ARS)', '% del Total']],
     body: costTableBody,
-    headStyles: { fillColor: darkBlue, textColor: 255 },
-    alternateRowStyles: { fillColor: lightBlue },
-    styles: { cellPadding: 4 }
+    headStyles: { fillColor: darkGreen, textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: lightGreen },
+    styles: { cellPadding: 3.5, fontSize: 9.5 },
+    columnStyles: {
+      0: { cellWidth: 95 },
+      1: { cellWidth: 50, halign: 'right' },
+      2: { cellWidth: 35, halign: 'right' },
+    },
+    didParseCell: (data) => {
+      if (data.row.index === costTableBody.length - 1 && data.section === 'body') {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [232, 240, 235];
+        data.cell.styles.textColor = darkGreen;
+      }
+    },
+    didDrawPage: () => {
+      addHeader();
+    },
   });
 
   // --- CONCLUSIONES Y RECOMENDACIONES ---
   doc.addPage();
   addHeader();
-  yPos = 35;
+  yPos = 32;
 
-  doc.setFontSize(18);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(darkBlue[0], darkBlue[1], darkBlue[2]);
+  doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('CONCLUSIONES Y RECOMENDACIONES (IA)', 15, yPos);
-  yPos += 12;
+  yPos += 10;
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(30, 30, 30);
   yPos = renderRichMarkdown(reportData.conclusionsAndRecommendations, 15, yPos, pageWidth - 30);
 
