@@ -450,7 +450,7 @@ const MapComponent = ({
               />
               <div className="flex justify-between text-[9px] text-stone-600 dark:text-stone-300 mt-1 font-medium">
                 <span>Bajo</span>
-                <span>Óptimo (kg/ha)</span>
+                <span>Mayor cosecha (kg)</span>
               </div>
             </div>
           )}
@@ -564,8 +564,13 @@ const MapComponent = ({
                     {lot.totalKilos.toLocaleString('es-AR')} kg
                   </p>
                   <p className="text-[10px] sm:text-xs font-mono tabular-nums text-stone-500 dark:text-stone-400 mt-0.5 truncate">
-                    {lot.kgPerHa !== null ? `${lot.kgPerHa.toLocaleString('es-AR')} kg/ha` : `${lot.harvestCount} cosechas`}
-                    {lot.gramsPerPlant !== null ? ` · ${lot.gramsPerPlant} g/pl` : ''}
+                    {lot.gramsPerPlant !== null ? `${lot.gramsPerPlant.toLocaleString('es-AR')} g/pl` : ''}
+                    {lot.gramsPerPlant !== null && lot.harvestCount > 0 ? ' · ' : ''}
+                    {lot.harvestCount > 0
+                      ? `${lot.harvestCount} ${lot.harvestCount === 1 ? 'cosecha' : 'cosechas'}`
+                      : lot.gramsPerPlant === null
+                        ? 'Sin cosechas registradas'
+                        : ''}
                   </p>
                 </div>
 

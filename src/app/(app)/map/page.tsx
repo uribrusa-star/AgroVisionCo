@@ -262,7 +262,7 @@ const AIAlertsPanel = ({
 
 const LAYER_OPTIONS: { id: MapLayerMode; label: string }[] = [
     { id: 'status', label: 'Estado Operativo' },
-    { id: 'yield', label: 'Rendimiento (kg/ha)' },
+    { id: 'yield', label: 'Rendimiento (kg)' },
     { id: 'phenology', label: 'Fenología' },
     { id: 'alerts', label: 'Sanidad y Tareas' },
 ];
@@ -412,15 +412,13 @@ export default function MapPage() {
 
                     <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
                         <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                            Rinde Promedio
+                            Cosecha Acumulada
                         </p>
                         <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 truncate">
-                            {summary.avgKgPerHa !== null
-                                ? `${summary.avgKgPerHa.toLocaleString('es-AR')} kg/ha`
-                                : `${summary.totalKilos.toLocaleString('es-AR')} kg`}
+                            {summary.totalKilos.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg
                         </p>
                         <p className="text-[11px] text-muted-foreground mt-0.5 truncate font-mono tabular-nums">
-                            {summary.totalKilosLast7Days.toLocaleString('es-AR')} kg últimos 7 días
+                            {summary.totalKilosLast7Days.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg últimos 7 días
                         </p>
                     </div>
                 </div>
@@ -582,15 +580,17 @@ export default function MapPage() {
 
                                                     <TableCell className="py-3 text-right whitespace-nowrap">
                                                         <p className="text-xs font-mono tabular-nums font-semibold text-foreground">
-                                                            {lot.kgPerHa !== null
-                                                                ? `${lot.kgPerHa.toLocaleString('es-AR')} kg/ha`
-                                                                : `${lot.totalKilos.toLocaleString('es-AR')} kg`}
+                                                            {lot.totalKilos.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg
                                                         </p>
-                                                        {lot.kgPerHa !== null && (
+                                                        {lot.gramsPerPlant !== null ? (
                                                             <p className="text-[10.5px] font-mono tabular-nums text-muted-foreground">
-                                                                {lot.totalKilos.toLocaleString('es-AR')} kg totales
+                                                                {lot.gramsPerPlant.toLocaleString('es-AR')} g/planta
                                                             </p>
-                                                        )}
+                                                        ) : lot.harvestCount > 0 ? (
+                                                            <p className="text-[10.5px] font-mono tabular-nums text-muted-foreground">
+                                                                {lot.harvestCount} {lot.harvestCount === 1 ? 'cosecha' : 'cosechas'}
+                                                            </p>
+                                                        ) : null}
                                                     </TableCell>
 
                                                     <TableCell className="py-3 text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap font-mono tabular-nums">
@@ -677,9 +677,7 @@ export default function MapPage() {
 
                                             <div className="text-right shrink-0">
                                                 <p className="text-xs font-mono tabular-nums font-semibold text-foreground">
-                                                    {lot.kgPerHa !== null
-                                                        ? `${lot.kgPerHa.toLocaleString('es-AR')} kg/ha`
-                                                        : `${lot.totalKilos.toLocaleString('es-AR')} kg`}
+                                                    {lot.totalKilos.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg
                                                 </p>
                                                 <p className={`text-[10px] font-medium mt-0.5 ${lot.phiStatus.isBlocked ? 'text-red-600' : 'text-emerald-700 dark:text-emerald-400'}`}>
                                                     {lot.phiStatus.isBlocked ? 'PHI bloqueado' : 'Habilitado'}

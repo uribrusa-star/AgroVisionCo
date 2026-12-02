@@ -323,8 +323,8 @@ export function getPolygonStyleForLayer(
   }
 
   if (layerMode === 'yield') {
-    const metric = lot.kgPerHa !== null ? lot.kgPerHa : lot.totalKilos;
-    const maxVal = lot.kgPerHa !== null ? summary.maxKgPerHa : summary.maxTotalKilos;
+    const metric = lot.totalKilos;
+    const maxVal = summary.maxTotalKilos;
 
     if (metric <= 0 || maxVal <= 0) {
       return {
