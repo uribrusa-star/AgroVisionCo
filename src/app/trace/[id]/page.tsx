@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getOptimizedImageUrl } from '@/lib/image-optimizer';
+import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 import type { BpaChecklist, BpaItemStatus } from '@/lib/types';
 
 type TraceabilityData = {
@@ -66,11 +67,48 @@ export default function TracePage() {
     const [data, setData] = useState<TraceabilityData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [selectedImage, setSelectedImage] = useState<string | null>(null);
-    const [selectedLogInfo, setSelectedLogInfo] = useState<{ state: string; date: string } | null>(null);
+    const [lightboxState, setLightboxState] = useState<{
+        images: LightboxImageItem[];
+        index: number;
+        source: 'phenology' | 'establishment';
+    } | null>(null);
     const [showBpaModal, setShowBpaModal] = useState(false);
     const [showEstablishmentModal, setShowEstablishmentModal] = useState(false);
     const [activeEstablishmentImg, setActiveEstablishmentImg] = useState<number>(0);
+
+    const openPhenologyLightbox = (targetLogIdx: number, targetImgIdx: number) => {
+        if (!data?.phenologyLogs) return;
+        const allImages: LightboxImageItem[] = [];
+        let initialIndex = 0;
+
+        data.phenologyLogs.forEach((entry, lIdx) => {
+            if (!entry.images || entry.images.length === 0) return;
+            const formattedDate = new Date(entry.date).toLocaleDateString('es-AR', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric',
+            });
+            entry.images.forEach((photo, pIdx) => {
+                if (lIdx === targetLogIdx && pIdx === targetImgIdx) {
+                    initialIndex = allImages.length;
+                }
+                allImages.push({
+                    url: getOptimizedImageUrl(photo.url, { width: 1200, quality: 80 }),
+                    fallbackUrl: photo.url,
+                    title: entry.developmentState,
+                    subtitle: formattedDate,
+                });
+            });
+        });
+
+        if (allImages.length > 0) {
+            setLightboxState({
+                images: allImages,
+                index: initialIndex,
+                source: 'phenology',
+            });
+        }
+    };
 
     useEffect(() => {
         if (id) {
@@ -529,13 +567,7 @@ export default function TracePage() {
                                                             <div 
                                                                 key={imgIdx}
                                                                 className="relative aspect-square rounded-lg overflow-hidden border border-stone-300 shadow-2xs cursor-pointer group bg-stone-100"
-                                                                onClick={() => {
-                                                                    setSelectedImage(img.url);
-                                                                    setSelectedLogInfo({ 
-                                                                        state: log.developmentState, 
-                                                                        date: new Date(log.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }) 
-                                                                    });
-                                                                }}
+                                                                onClick={() => openPhenologyLightbox(index, imgIdx)}
                                                             >
                                                                 <img 
                                                                     src={thumbUrl} 
@@ -581,46 +613,18 @@ export default function TracePage() {
                 </div>
             </footer>
 
-            {/* MODAL IMAGEN AMPLIADA */}
-            <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
-                <DialogContent className="max-w-4xl p-0 overflow-hidden bg-black/95 border-none shadow-2xl [&>button]:z-[100] [&>button]:text-white [&>button]:bg-white/20 [&>button]:hover:bg-white/40">
-                    <DialogHeader className="absolute top-0 left-0 right-14 z-10 p-4 bg-gradient-to-b from-black/60 to-transparent text-white pointer-events-none">
-                        <DialogTitle className="text-base font-semibold flex items-center gap-2">
-                            {selectedLogInfo?.state}
-                            <span className="text-xs font-normal opacity-80">— {selectedLogInfo?.date}</span>
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="relative w-full h-[80vh] flex items-center justify-center p-2 sm:p-4">
-                        <AnimatePresence mode="wait">
-                            {selectedImage && (() => {
-                                const optimizedFull = getOptimizedImageUrl(selectedImage, { width: 1200, quality: 80 });
-                                return (
-                                    <motion.div
-                                        key={selectedImage}
-                                        initial={{ opacity: 0, scale: 0.95 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 0.95 }}
-                                        transition={{ duration: 0.2 }}
-                                        className="relative w-full h-full flex items-center justify-center"
-                                    >
-                                        <img
-                                            src={optimizedFull}
-                                            alt="Imagen ampliada"
-                                            className="max-w-full max-h-[78vh] object-contain rounded-lg"
-                                            loading="eager"
-                                            decoding="async"
-                                            onError={(e) => {
-                                                const target = e.target as HTMLImageElement;
-                                                if (target.src !== selectedImage) target.src = selectedImage;
-                                            }}
-                                        />
-                                    </motion.div>
-                                );
-                            })()}
-                        </AnimatePresence>
-                    </div>
-                </DialogContent>
-            </Dialog>
+            {/* VISOR LIGHTBOX UNIFICADO CON NAVEGACIÓN Y DESLIZAMIENTO */}
+            <ImageLightbox
+                images={lightboxState?.images || []}
+                index={lightboxState?.index ?? null}
+                onClose={() => setLightboxState(null)}
+                onIndexChange={(nextIndex) => {
+                    setLightboxState((prev) => (prev ? { ...prev, index: nextIndex } : null));
+                    if (lightboxState?.source === 'establishment') {
+                        setActiveEstablishmentImg(nextIndex);
+                    }
+                }}
+            />
 
             {/* MODAL BPA CERTIFICACIÓN CON SELLO AL 100% */}
             <Dialog open={showBpaModal} onOpenChange={setShowBpaModal}>
@@ -716,7 +720,16 @@ export default function TracePage() {
             </Dialog>
 
             {/* MODAL PERFIL E INSTALACIONES DEL ESTABLECIMIENTO */}
-            <Dialog open={showEstablishmentModal} onOpenChange={setShowEstablishmentModal}>
+            <Dialog
+                open={showEstablishmentModal}
+                onOpenChange={(open) => {
+                    if (!open && lightboxState) {
+                        setLightboxState(null);
+                        return;
+                    }
+                    setShowEstablishmentModal(open);
+                }}
+            >
                 <DialogContent className="w-[95vw] sm:max-w-2xl bg-white text-[#18201C] border border-stone-200 p-0 overflow-hidden rounded-2xl shadow-2xl max-h-[90vh] flex flex-col">
                     <DialogHeader className="p-4 sm:p-5 pb-3 border-b border-emerald-950 bg-[#0F2A1D] text-white shrink-0">
                         <div className="flex items-center gap-3">
@@ -755,8 +768,17 @@ export default function TracePage() {
                                     <div 
                                         className="relative h-44 sm:h-56 rounded-xl overflow-hidden border border-stone-200 bg-stone-100 shadow-2xs group cursor-pointer"
                                         onClick={() => {
-                                            setSelectedImage(currentRawUrl);
-                                            setSelectedLogInfo({ state: 'Instalaciones del Establecimiento', date: data?.establishmentData?.producer || 'Quinta Las Fresas' });
+                                            const subtitle = data?.establishmentData?.producer || data?.establishmentName || 'Quinta Las Fresas';
+                                            setLightboxState({
+                                                images: rawImages.map((imgUrl) => ({
+                                                    url: getOptimizedImageUrl(imgUrl, { width: 1200, quality: 80 }),
+                                                    fallbackUrl: imgUrl,
+                                                    title: 'Instalaciones del Establecimiento',
+                                                    subtitle,
+                                                })),
+                                                index: activeEstablishmentImg,
+                                                source: 'establishment',
+                                            });
                                         }}
                                     >
                                         <img 

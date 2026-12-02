@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 export interface LightboxImageItem {
   url: string;
+  fallbackUrl?: string;
   title?: string;
   subtitle?: string;
 }
@@ -28,6 +29,7 @@ export function ImageLightbox({
   const [mounted, setMounted] = useState(false);
   const [internalIndex, setInternalIndex] = useState<number>(index ?? 0);
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -166,15 +168,44 @@ export function ImageLightbox({
 
       {/* Imagen + Pie */}
       <div
-        className="relative max-w-4xl w-full max-h-[88vh] flex flex-col items-center gap-3 px-6 sm:px-12"
+        className="relative max-w-4xl w-full max-h-[88vh] flex flex-col items-center gap-3 px-6 sm:px-12 touch-pan-y select-none"
         onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => {
+          if (!hasMultiple || e.touches.length !== 1) return;
+          touchStartRef.current = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+          };
+        }}
+        onTouchEnd={(e) => {
+          if (!hasMultiple || !touchStartRef.current || e.changedTouches.length !== 1) {
+            touchStartRef.current = null;
+            return;
+          }
+          const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+          const deltaY = e.changedTouches[0].clientY - touchStartRef.current.y;
+          touchStartRef.current = null;
+          if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            if (deltaX < 0) goNext();
+            else goPrev();
+          }
+        }}
       >
         <div className="relative w-full flex items-center justify-center">
           <img
             src={current.url}
             alt={current.title || 'Imagen ampliada'}
             referrerPolicy="no-referrer"
-            className="max-h-[78vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10"
+            draggable={false}
+            onError={(e) => {
+              if (current.fallbackUrl) {
+                const target = e.target as HTMLImageElement;
+                if (target.src !== current.fallbackUrl) {
+                  target.src = current.fallbackUrl;
+                }
+              }
+            }}
+            className="max-h-[78vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10 select-none"
           />
         </div>
         {(current.title || current.subtitle) && (
