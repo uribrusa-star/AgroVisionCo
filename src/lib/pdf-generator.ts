@@ -958,7 +958,7 @@ export const generateAgronomistReportPDF = (
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('RESUMEN EJECUTIVO Y DIAGNÓSTICO', 15, yPos);
-  yPos += 10;
+  yPos += 15;
 
   doc.setFontSize(12.5);
   doc.setFont('helvetica', 'bold');
