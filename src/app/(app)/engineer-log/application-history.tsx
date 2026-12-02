@@ -154,6 +154,11 @@ export function ApplicationHistory() {
             .filter(img => img.url)
             .map(img => ({ url: img.url, hint: 'crop disease pest'}));
 
+          const isSupplyActivity = values.type === 'Fertilización' || values.type === 'Fumigación';
+          const cleanSupplies = isSupplyActivity
+            ? (values.supplies || []).filter((s) => s.name?.trim())
+            : undefined;
+
           // Update the current log with the selected batches
           editAgronomistLog({
             ...selectedLog,
@@ -161,7 +166,7 @@ export function ApplicationHistory() {
             type: values.type as AgronomistLogType,
             batchIds: values.batchIds && values.batchIds.length > 0 ? values.batchIds : undefined,
             product: values.product,
-            quantityUsed: values.quantityUsed,
+            quantityUsed: isSupplyActivity ? values.quantityUsed : undefined,
             notes: values.notes,
             dissolution: values.dissolution,
             diagnosis: values.diagnosis,
@@ -169,7 +174,7 @@ export function ApplicationHistory() {
             latitude: values.latitude,
             longitude: values.longitude,
             images: imagesWithHints,
-            supplies: values.supplies,
+            supplies: cleanSupplies && cleanSupplies.length > 0 ? cleanSupplies : undefined,
           });
 
           if (photosToUpload.length > 0 && appendImagesToAgronomistLog) {
@@ -943,40 +948,62 @@ export function ApplicationHistory() {
                                         </div>
                                     </div>
 
-                                    {selectedLog.supplies && selectedLog.supplies.length > 0 ? (
-                                        <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
-                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                                Insumos Aplicados
-                                            </p>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {selectedLog.supplies.map((s, i) => (
-                                                    <Badge key={i} variant="secondary" className="px-2 py-0.5 font-mono tabular-nums">
-                                                        {s.name}: {s.quantity} kg/L
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            {selectedLog.product && (
-                                                <div className={`p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1 ${!selectedLog.quantityUsed && !selectedLog.dissolution && !selectedLog.diagnosis ? 'sm:col-span-2' : ''}`}>
-                                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                                        Producto / Detalle
-                                                    </p>
-                                                    <p className="text-sm font-semibold text-foreground leading-snug">{selectedLog.product}</p>
-                                                </div>
-                                            )}
+                                    {(() => {
+                                        const isSupplyType =
+                                            selectedLog.type === 'Fertilización' || selectedLog.type === 'Fumigación';
+                                        const validSupplies = isSupplyType
+                                            ? (selectedLog.supplies || []).filter((s) => s.name?.trim())
+                                            : [];
+                                        const detailLabelByType: Record<string, string> = {
+                                            Sanidad: 'Detalle de Sanidad',
+                                            'Condiciones Ambientales': 'Registro Climático',
+                                            Riego: 'Detalle de Riego',
+                                            'Labor Cultural': 'Labor Realizada',
+                                            Control: 'Detalle de Control',
+                                            Fertilización: 'Producto Aplicado',
+                                            Fumigación: 'Producto Aplicado',
+                                        };
+                                        const detailLabel = detailLabelByType[selectedLog.type] || 'Detalle';
 
-                                            {selectedLog.quantityUsed && selectedLog.quantityUsed > 0 && (
-                                                <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                        if (validSupplies.length > 0) {
+                                            return (
+                                                <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
                                                     <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                                        Cantidad Aplicada
+                                                        Insumos Aplicados
                                                     </p>
-                                                    <p className="text-sm font-semibold font-mono tabular-nums text-foreground">{selectedLog.quantityUsed} kg/L</p>
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {validSupplies.map((s, i) => (
+                                                            <Badge key={i} variant="secondary" className="px-2 py-0.5 font-mono tabular-nums">
+                                                                {s.name}: {s.quantity} kg/L
+                                                            </Badge>
+                                                        ))}
+                                                    </div>
                                                 </div>
-                                            )}
-                                        </>
-                                    )}
+                                            );
+                                        }
+
+                                        return (
+                                            <>
+                                                {selectedLog.product && (
+                                                    <div className={`p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1 ${!(isSupplyType && selectedLog.quantityUsed) && !selectedLog.dissolution && !selectedLog.diagnosis ? 'sm:col-span-2' : ''}`}>
+                                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                            {detailLabel}
+                                                        </p>
+                                                        <p className="text-sm font-semibold text-foreground leading-snug">{selectedLog.product}</p>
+                                                    </div>
+                                                )}
+
+                                                {isSupplyType && selectedLog.quantityUsed && selectedLog.quantityUsed > 0 && (
+                                                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                            Cantidad Aplicada
+                                                        </p>
+                                                        <p className="text-sm font-semibold font-mono tabular-nums text-foreground">{selectedLog.quantityUsed} kg/L</p>
+                                                    </div>
+                                                )}
+                                            </>
+                                        );
+                                    })()}
 
                                     {selectedLog.diagnosis && (
                                         <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
