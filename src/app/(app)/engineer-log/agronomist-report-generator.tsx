@@ -211,7 +211,7 @@ export function AgronomistReportGenerator() {
             </p>
             {/* Elementos ocultos en alta resolución y proporción 4:3 para la captura PDF con html2canvas */}
             <div style={{ position: 'fixed', opacity: 0, pointerEvents: 'none', zIndex: -100, left: 0, top: 0, width: 'auto', height: 'auto' }} aria-hidden="true">
-              <div ref={phenologyRef} className="p-3 bg-white w-[540px]">
+              <div ref={phenologyRef} className="p-3 bg-white w-[660px]">
                   <PhenologyEvolutionChart />
               </div>
               <div ref={monthlyRef} className="p-3 bg-white w-[460px]">

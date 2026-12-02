@@ -468,20 +468,20 @@ export const generateAgronomistReportPDF = (
 
     paragraphs.forEach(paragraph => {
       if (!paragraph.trim()) {
-        currentY += 4;
+        currentY += 2;
         return;
       }
 
-      if (currentY > pageHeight - 30) {
+      if (currentY > pageHeight - 25) {
         doc.addPage();
         addHeader();
         doc.setTextColor(30, 30, 30);
-        currentY = 35;
+        currentY = 32;
       }
 
       const parts = paragraph.split('**');
       let currentX = startX;
-      let lineHeight = 5;
+      const lineHeight = 4.6;
 
       parts.forEach((part, index) => {
         if (!part) return;
@@ -496,11 +496,11 @@ export const generateAgronomistReportPDF = (
           if (currentX + wordWidth > startX + maxW && word.trim() !== '') {
             currentY += lineHeight;
             currentX = startX;
-            if (currentY > pageHeight - 30) {
+            if (currentY > pageHeight - 25) {
               doc.addPage();
               addHeader();
               doc.setTextColor(30, 30, 30);
-              currentY = 35;
+              currentY = 32;
               doc.setFont('helvetica', isBold ? 'bold' : 'normal');
             }
             if (word.trim() === '') return;
@@ -510,7 +510,7 @@ export const generateAgronomistReportPDF = (
           currentX += wordWidth;
         });
       });
-      currentY += lineHeight + 4;
+      currentY += lineHeight + 2.2;
     });
     return currentY;
   };
@@ -838,36 +838,7 @@ export const generateAgronomistReportPDF = (
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('RESUMEN EJECUTIVO Y DIAGNÓSTICO', 15, yPos);
-  yPos += 8;
-
-  const kpiW = (pageWidth - 45) / 4;
-  const drawKpi = (title: string, value: string, riskLevel: string | number, x: number) => {
-    let col = darkGreen;
-    const rStr = String(riskLevel).toLowerCase();
-    if (rStr.includes('medio') || rStr.includes('atenci') || rStr.includes('alerta')) col = alertYellow;
-    if (rStr.includes('alto') || rStr.includes('riesgo') || rStr.includes('criti')) col = alertRed;
-
-    doc.setFillColor(lightGreen[0], lightGreen[1], lightGreen[2]);
-    doc.setDrawColor(col[0], col[1], col[2]);
-    doc.setLineWidth(0.5);
-    doc.roundedRect(x, yPos, kpiW, 18, 2, 2, 'FD');
-
-    doc.setFontSize(7); doc.setFont('helvetica', 'bold');
-    doc.setTextColor(techGrey[0], techGrey[1], techGrey[2]);
-    doc.text(title, x + 4.5, yPos + 5.5);
-
-    doc.setFontSize(9.5); doc.setFont('helvetica', 'bold');
-    doc.setTextColor(col[0], col[1], col[2]);
-    const valText = doc.splitTextToSize(String(value).toUpperCase(), kpiW - 8);
-    doc.text(valText, x + 4.5, yPos + 13);
-  };
-
-  drawKpi('ESTADO GENERAL', reportData.executiveSummary.generalStatus, reportData.executiveSummary.generalStatus, 15);
-  drawKpi('RIESGO CLIMÁTICO', reportData.executiveSummary.climateRisk, reportData.executiveSummary.climateRisk, 15 + kpiW + 5);
-  drawKpi('RIESGO SANITARIO', reportData.technicalAnalysis.health.risk, reportData.technicalAnalysis.health.risk, 15 + (kpiW + 5) * 2);
-  drawKpi('ALERTAS ACTIVAS', `${reportData.executiveSummary.criticalAlertsCount} ALERTAS`, reportData.executiveSummary.criticalAlertsCount, 15 + (kpiW + 5) * 3);
-
-  yPos += 25;
+  yPos += 10;
 
   doc.setFontSize(12.5);
   doc.setFont('helvetica', 'bold');
@@ -946,17 +917,17 @@ export const generateAgronomistReportPDF = (
       }
     }
 
-    doc.setFontSize(12.5);
+    doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(col[0], col[1], col[2]);
     const headerTitle = normalizedRisk ? `${title.toUpperCase()}  ·  [Riesgo: ${normalizedRisk}]` : title.toUpperCase();
     const headerLines = doc.splitTextToSize(headerTitle, pageWidth - 30);
     doc.text(headerLines, 15, yPos);
-    yPos += headerLines.length * 5.5 + 2;
+    yPos += headerLines.length * 5 + 1.5;
 
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.setTextColor(30, 30, 30);
-    yPos = renderMarkdown(desc || '', 15, yPos, pageWidth - 30) + 8;
+    yPos = renderMarkdown(desc || '', 15, yPos, pageWidth - 30) + 4;
   };
 
   renderAnalysisSection('Clima y Ambiente', reportData.technicalAnalysis.climate.desc, reportData.technicalAnalysis.climate.risk);
@@ -1019,24 +990,32 @@ export const generateAgronomistReportPDF = (
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text(graphTitle.toUpperCase(), 15, yPos);
-    doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
+    const imgTop = yPos + 4;
     if (imgUri) {
       const imgX = 15 + (imgColW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(imgX - 0.5, yPos + 3.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
-      doc.addImage(imgUri, 'PNG', imgX, yPos + 4, drawW, drawH, undefined, 'NONE');
+      doc.roundedRect(imgX - 0.5, imgTop - 0.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgUri, 'PNG', imgX, imgTop, drawW, drawH, undefined, 'NONE');
     }
 
     if (analysisText) {
+      // Título de interpretación alineado con la parte superior de la imagen
+      const textStartY = imgTop + 5;
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+      doc.text(analysisTitle.toUpperCase(), textColX, textStartY);
+
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(35, 35, 35);
-      doc.text(lines, textColX, yPos + 8);
+      doc.text(lines, textColX, textStartY + 5);
     }
 
-    yPos += Math.max(drawH + 6, textH + 6) + 12;
+    const totalTextH = analysisText ? 10 + lines.length * 4.4 : 0;
+    yPos = imgTop + Math.max(drawH, totalTextH) + 12;
   };
 
   renderGraphSideBySide('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
@@ -1045,13 +1024,11 @@ export const generateAgronomistReportPDF = (
   renderGraphSideBySide('Evolución de Cosechas por Lote', chartImages?.harvestsOverTime, 'Tendencia Cosechas por Lote', reportData.graphicalAnalysis?.harvestsOverTime);
 
   // ═══════════════════════════════════════════════════════════════════════
-  // PÁG 6 — PLAN DE ACCIÓN RECOMENDADO
+  // PLAN DE ACCIÓN RECOMENDADO (siempre inicia en página nueva)
   // ═══════════════════════════════════════════════════════════════════════
-  if (yPos > pageHeight - 50) {
-    doc.addPage();
-    addHeader();
-    yPos = 35;
-  }
+  doc.addPage();
+  addHeader();
+  yPos = 32;
 
   doc.setFontSize(18);
   doc.setFont('helvetica', 'bold');
@@ -1190,20 +1167,20 @@ export const generateProducerHarvestReportPDF = (
 
     paragraphs.forEach(paragraph => {
       if (!paragraph.trim()) {
-        currentY += 4;
+        currentY += 2;
         return;
       }
 
-      if (currentY > pageHeight - 30) {
+      if (currentY > pageHeight - 25) {
         doc.addPage();
         addHeader();
         doc.setTextColor(30, 30, 30);
-        currentY = 35;
+        currentY = 32;
       }
 
       const parts = paragraph.split('**');
       let currentX = startX;
-      let lineHeight = 5;
+      const lineHeight = 4.6;
 
       parts.forEach((part, index) => {
         if (!part) return;
@@ -1218,11 +1195,11 @@ export const generateProducerHarvestReportPDF = (
           if (currentX + wordWidth > startX + maxW && word.trim() !== '') {
             currentY += lineHeight;
             currentX = startX;
-            if (currentY > pageHeight - 30) {
+            if (currentY > pageHeight - 25) {
               doc.addPage();
               addHeader();
               doc.setTextColor(30, 30, 30);
-              currentY = 35;
+              currentY = 32;
               doc.setFont('helvetica', isBold ? 'bold' : 'normal');
             }
             if (word.trim() === '') return;
@@ -1232,7 +1209,7 @@ export const generateProducerHarvestReportPDF = (
           currentX += wordWidth;
         });
       });
-      currentY += lineHeight + 4;
+      currentY += lineHeight + 2.2;
     });
     return currentY;
   };
@@ -1448,24 +1425,31 @@ export const generateProducerHarvestReportPDF = (
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text(graphTitle.toUpperCase(), 15, yPos);
-    doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
+    const imgTop = yPos + 4;
     if (imgData) {
       const imgX = 15 + (imgColW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(imgX - 0.5, yPos + 3.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
-      doc.addImage(imgData, 'PNG', imgX, yPos + 4, drawW, drawH, undefined, 'NONE');
+      doc.roundedRect(imgX - 0.5, imgTop - 0.5, drawW + 1, drawH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgData, 'PNG', imgX, imgTop, drawW, drawH, undefined, 'NONE');
     }
 
     if (cleanAnalysis) {
+      const textStartY = imgTop + 5;
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+      doc.text(analysisTitle.toUpperCase(), textColX, textStartY);
+
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(35, 35, 35);
-      doc.text(lines, textColX, yPos + 8);
+      doc.text(lines, textColX, textStartY + 5);
     }
 
-    yPos += Math.max(drawH + 6, textH + 6) + 12;
+    const totalTextH = cleanAnalysis ? 10 + lines.length * 4.4 : 0;
+    yPos = imgTop + Math.max(drawH, totalTextH) + 12;
   };
 
   const highestCostCategory = Object.entries(stats.costByCategory).sort((a, b) => b[1] - a[1])[0];
