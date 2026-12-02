@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { getOptimizedImageUrl } from "@/lib/image-optimizer";
 import { ImageUploadButton } from "@/components/ui/image-upload-button";
+import { ImageLightbox, type LightboxImageItem } from "@/components/ui/image-lightbox";
 
 const MapComponent = dynamic(() => import('@/components/map'), { ssr: false });
 
@@ -228,6 +229,7 @@ export default function EstablishmentPage() {
   const { toast } = useToast();
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [isBatchBuilderOpen, setIsBatchBuilderOpen] = useState(false);
+  const [lightboxState, setLightboxState] = useState<{ images: LightboxImageItem[]; index: number } | null>(null);
 
   // Auto-calculate total strawberry surface from all batch areas
   const totalBatchStrawberryArea = React.useMemo(() => {
@@ -706,15 +708,47 @@ export default function EstablishmentPage() {
               <div className="space-y-2.5">
                 <p className="text-[11px] leading-snug text-muted-foreground">Imágenes para ficha técnica y trazabilidad pública.</p>
                 <div className="grid grid-cols-3 gap-2">
-                  {(establishmentData.images && establishmentData.images.length > 0 ? establishmentData.images : [
-                    'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80',
-                    'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80'
-                  ]).slice(0, 3).map((url, idx) => (
-                    <div key={idx} className="relative h-16 sm:h-[68px] rounded-md overflow-hidden bg-muted border">
-                      <img src={getOptimizedImageUrl(url, { width: 250, quality: 60 })} alt={`Establecimiento ${idx + 1}`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                    </div>
-                  ))}
+                  {(() => {
+                    const galleryUrls =
+                      establishmentData.images && establishmentData.images.length > 0
+                        ? establishmentData.images
+                        : [
+                            'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=800&q=80',
+                            'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=800&q=80',
+                            'https://images.unsplash.com/photo-1589923188900-85dae523342b?auto=format&fit=crop&w=800&q=80',
+                          ];
+                    return galleryUrls.slice(0, 3).map((url, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() =>
+                          setLightboxState({
+                            images: galleryUrls.map((u, i) => ({
+                              url: u,
+                              title: establishmentData.producer || 'Fotos del Establecimiento',
+                              subtitle: `Foto ${i + 1} de ${galleryUrls.length}`,
+                            })),
+                            index: idx,
+                          })
+                        }
+                        className="relative h-16 sm:h-[68px] rounded-md overflow-hidden bg-muted border group cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                      >
+                        <img
+                          src={getOptimizedImageUrl(url, { width: 250, quality: 60 })}
+                          alt={`Establecimiento ${idx + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            if (target.src !== url) target.src = url;
+                          }}
+                        />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors" />
+                      </button>
+                    ));
+                  })()}
                 </div>
                 <Button variant="outline" size="sm" onClick={() => handleEdit('gallery')} className="w-full h-8 text-xs font-semibold gap-1.5">
                   {isProducer ? (
@@ -1081,6 +1115,14 @@ export default function EstablishmentPage() {
         onSave={handleBatchBuilderSave}
         initialCenter={mapCenter}
         existingGeoJson={parsedGeoJson}
+      />
+      <ImageLightbox
+        images={lightboxState?.images || []}
+        index={lightboxState?.index ?? null}
+        onClose={() => setLightboxState(null)}
+        onIndexChange={(nextIndex) =>
+          setLightboxState((prev) => (prev ? { ...prev, index: nextIndex } : null))
+        }
       />
     </>
   );

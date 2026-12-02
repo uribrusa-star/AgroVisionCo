@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pencil } from 'lucide-react';
+import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 
 const LogSchema = z.object({
   date: z.string().min(1, "La fecha es requerida."),
@@ -38,6 +39,7 @@ export function NotesHistory() {
   const { loading, producerLogs, editProducerLog, deleteProducerLog, currentUser } = useContext(AppDataContext);
   const { toast } = useToast();
   const [selectedLog, setSelectedLog] = useState<ProducerLog | null>(null);
+  const [lightboxState, setLightboxState] = useState<{ images: LightboxImageItem[]; index: number } | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -175,7 +177,16 @@ export function NotesHistory() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedLog} onOpenChange={(open) => !open && setSelectedLog(null)}>
+      <Dialog
+        open={!!selectedLog}
+        onOpenChange={(open) => {
+          if (!open && lightboxState) {
+            setLightboxState(null);
+            return;
+          }
+          if (!open) setSelectedLog(null);
+        }}
+      >
         <DialogContent className="sm:max-w-xl">
           {selectedLog && (() => {
             const { icon: Icon, title } = getLogTypeInfo(selectedLog);
@@ -210,33 +221,37 @@ export function NotesHistory() {
                                             <CarouselContent>
                                                 {selectedLog.images.map((image, index) => (
                                                 <CarouselItem key={index}>
-                                                   <Dialog>
-                                                      <DialogTrigger asChild>
-                                                        <div className="relative w-full aspect-video rounded-md overflow-hidden border cursor-pointer">
-                                                          <Image
-                                                            src={image.url}
-                                                            alt={`${selectedLog.notes} - Imagen ${index + 1}`}
-                                                            fill
-                                                            className="object-cover"
-                                                            data-ai-hint={image.hint}
-                                                          />
-                                                        </div>
-                                                      </DialogTrigger>
-                                                      <DialogContent className="max-w-4xl h-[90vh] flex items-center justify-center p-2">
-                                                        <DialogHeader>
-                                                          <DialogTitle className="sr-only">Imagen: {`${selectedLog.notes} - ${index + 1}`}</DialogTitle>
-                                                          <DialogDescription className="sr-only">Vista ampliada de la imagen adjunta</DialogDescription>
-                                                        </DialogHeader>
-                                                        <Image
-                                                          src={image.url}
-                                                          alt={`${selectedLog.notes} - Imagen ${index + 1}`}
-                                                          width={1920}
-                                                          height={1080}
-                                                          className="object-contain max-h-full max-w-full"
-                                                          data-ai-hint={image.hint}
-                                                        />
-                                                      </DialogContent>
-                                                    </Dialog>
+                                                   <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        const subtitle = new Date(selectedLog.date).toLocaleString('es-AR', {
+                                                          dateStyle: 'medium',
+                                                          timeStyle: 'short',
+                                                        });
+                                                        setLightboxState({
+                                                          images: (selectedLog.images || []).map((img) => ({
+                                                            url: img.url,
+                                                            title,
+                                                            subtitle,
+                                                          })),
+                                                          index,
+                                                        });
+                                                      }}
+                                                      className="relative w-full aspect-video rounded-md overflow-hidden border cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                                                    >
+                                                      <Image
+                                                        src={image.url}
+                                                        alt={`${selectedLog.notes} - Imagen ${index + 1}`}
+                                                        fill
+                                                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                                        data-ai-hint={image.hint}
+                                                      />
+                                                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                                        <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-xs font-medium px-2.5 py-1 rounded-md">
+                                                          Ampliar imagen
+                                                        </span>
+                                                      </div>
+                                                    </button>
                                                 </CarouselItem>
                                                 ))}
                                             </CarouselContent>
@@ -385,6 +400,15 @@ export function NotesHistory() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      <ImageLightbox
+        images={lightboxState?.images || []}
+        index={lightboxState?.index ?? null}
+        onClose={() => setLightboxState(null)}
+        onIndexChange={(nextIndex) =>
+          setLightboxState((prev) => (prev ? { ...prev, index: nextIndex } : null))
+        }
+      />
     </>
   )
 }

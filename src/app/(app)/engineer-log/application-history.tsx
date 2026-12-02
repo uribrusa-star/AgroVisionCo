@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 
 const LogSchema = z.object({
   date: z.string().min(1, "La fecha es requerida."),
@@ -58,7 +59,7 @@ export function ApplicationHistory() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedLog, setSelectedLog] = useState<AgronomistLog | null>(null);
-  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string; date: string } | null>(null);
+  const [lightboxState, setLightboxState] = useState<{ images: LightboxImageItem[]; index: number } | null>(null);
   const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [displayLimit, setDisplayLimit] = useState(5);
@@ -683,8 +684,8 @@ export function ApplicationHistory() {
      <Dialog
         open={isDetailOpen}
         onOpenChange={(open) => {
-          if (!open && lightboxImage) {
-            setLightboxImage(null);
+          if (!open && lightboxState) {
+            setLightboxState(null);
             return;
           }
           setIsDetailOpen(open);
@@ -819,16 +820,20 @@ export function ApplicationHistory() {
                                               <CarouselItem key={index}>
                                                 <button
                                                   type="button"
-                                                  onClick={() =>
-                                                    setLightboxImage({
-                                                      url: image.url,
-                                                      title: selectedLog.product || typeInfo.label,
-                                                      date: new Date(selectedLog.date).toLocaleString('es-AR', {
-                                                        dateStyle: 'medium',
-                                                        timeStyle: 'short',
-                                                      }),
-                                                    })
-                                                  }
+                                                  onClick={() => {
+                                                    const subtitle = new Date(selectedLog.date).toLocaleString('es-AR', {
+                                                      dateStyle: 'medium',
+                                                      timeStyle: 'short',
+                                                    });
+                                                    setLightboxState({
+                                                      images: imagesToShow.map((img) => ({
+                                                        url: img.url,
+                                                        title: selectedLog.product || typeInfo.label,
+                                                        subtitle,
+                                                      })),
+                                                      index,
+                                                    });
+                                                  }}
                                                   className="relative w-full aspect-video rounded-md overflow-hidden border cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
                                                 >
                                                   <Image
@@ -904,39 +909,14 @@ export function ApplicationHistory() {
         </DialogContent>
      </Dialog>
 
-     {/* Visor Lightbox Oscuro para Evidencia Fotográfica (misma estética que Historia de tu Frutilla) */}
-     {lightboxImage && (
-        <div
-          className="fixed inset-0 z-[1100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
-          onClick={() => setLightboxImage(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxImage(null)}
-            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-md"
-            aria-label="Cerrar imagen"
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          <div
-            className="relative max-w-4xl w-full max-h-[88vh] flex flex-col items-center gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative w-full flex items-center justify-center">
-              <img
-                src={lightboxImage.url}
-                alt={lightboxImage.title}
-                className="max-h-[78vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10"
-              />
-            </div>
-            <div className="text-center text-white/90 px-4">
-              <p className="text-sm font-semibold">{lightboxImage.title}</p>
-              <p className="text-xs text-white/60 font-mono tabular-nums mt-0.5">{lightboxImage.date}</p>
-            </div>
-          </div>
-        </div>
-     )}
+     <ImageLightbox
+        images={lightboxState?.images || []}
+        index={lightboxState?.index ?? null}
+        onClose={() => setLightboxState(null)}
+        onIndexChange={(nextIndex) =>
+          setLightboxState((prev) => (prev ? { ...prev, index: nextIndex } : null))
+        }
+     />
     </>
   )
 }

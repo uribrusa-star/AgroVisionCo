@@ -26,6 +26,7 @@ import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
+import { ImageLightbox } from '@/components/ui/image-lightbox';
 
 
 const SupplySchema = z.object({
@@ -196,9 +197,20 @@ const SupplyDialog = ({
 
 
 const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: { open: boolean, onOpenChange: (open: boolean) => void, supply: Supply | null, onEdit: (supply: Supply) => void, onDelete: (supplyId: string) => void }) => {
+    const [lightboxOpen, setLightboxOpen] = useState(false);
     if (!supply) return null;
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <>
+        <Dialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                if (!nextOpen && lightboxOpen) {
+                    setLightboxOpen(false);
+                    return;
+                }
+                onOpenChange(nextOpen);
+            }}
+        >
             <DialogContent className="sm:max-w-xl">
                  <AlertDialog>
                     <DialogHeader>
@@ -207,25 +219,18 @@ const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: {
                     </DialogHeader>
                     <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
                         {supply.photoUrl && (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <div className="relative w-full aspect-video rounded-md overflow-hidden bg-muted cursor-pointer">
-                                  <Image src={supply.photoUrl} alt={supply.name} fill className="object-contain" />
+                          <button
+                            type="button"
+                            onClick={() => setLightboxOpen(true)}
+                            className="relative w-full aspect-video rounded-md overflow-hidden bg-muted cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                          >
+                              <Image src={supply.photoUrl} alt={supply.name} fill className="object-contain transition-transform duration-300 group-hover:scale-105" />
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-xs font-medium px-2.5 py-1 rounded-md">
+                                  Ampliar imagen
+                                </span>
                               </div>
-                            </DialogTrigger>
-                             <DialogContent className="max-w-4xl h-[90vh] flex items-center justify-center p-2">
-                                <DialogHeader>
-                                  <DialogTitle className="sr-only">Imagen: {supply.name}</DialogTitle>
-                                </DialogHeader>
-                                <Image
-                                  src={supply.photoUrl}
-                                  alt={supply.name}
-                                  width={1920}
-                                  height={1080}
-                                  className="object-contain max-h-full max-w-full"
-                                />
-                              </DialogContent>
-                          </Dialog>
+                          </button>
                         )}
                         <Table>
                             <TableBody>
@@ -259,6 +264,14 @@ const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: {
                  </AlertDialog>
             </DialogContent>
         </Dialog>
+        {supply.photoUrl && (
+            <ImageLightbox
+                images={[{ url: supply.photoUrl, title: supply.name, subtitle: supply.type }]}
+                index={lightboxOpen ? 0 : null}
+                onClose={() => setLightboxOpen(false)}
+            />
+        )}
+        </>
     );
 };
 
