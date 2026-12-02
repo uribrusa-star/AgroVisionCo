@@ -3,6 +3,8 @@ import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { Batch, Harvest, AgronomistLog, PhenologyLog, EstablishmentData } from './types';
+import { getSanitaryStatus } from './types';
+import { getBatchPhiStatus } from './phi-utils';
 import type { SummarizeAgronomistReportOutput } from '@/ai/flows/summarize-agronomist-report';
 import type { SummarizeHarvestDataOutput } from '@/ai/flows/summarize-harvest-data';
 
@@ -415,7 +417,9 @@ export const generateAgronomistReportPDF = (
   logoDataUri?: string,
   batches?: Batch[],
   harvests?: Harvest[],
-  mapImageUri?: string
+  mapImageUri?: string,
+  agronomistLogs?: AgronomistLog[],
+  phenologyLogs?: PhenologyLog[]
 ) => {
   const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.width;
@@ -439,10 +443,12 @@ export const generateAgronomistReportPDF = (
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('INFORME TÉCNICO AGRONÓMICO', 25, 12);
+      doc.text('INFORME TÉCNICO AGRONÓMICO', 25, 9.2);
       doc.setFont('helvetica', 'normal');
-      doc.text(establishment.producer || 'AgroVista', 25, 16);
-      doc.text(format(new Date(), 'dd/MM/yyyy'), pageWidth - 10, 12, { align: 'right' });
+      doc.setFontSize(8.5);
+      doc.text(establishment.producer || 'AgroVista', 25, 13.8);
+      doc.setFontSize(9);
+      doc.text(format(new Date(), 'dd/MM/yyyy'), pageWidth - 10, 11.2, { align: 'right' });
     }
   };
 
@@ -772,14 +778,39 @@ export const generateAgronomistReportPDF = (
     });
   }
 
-  yPos += mapH + 10;
+  yPos += mapH + 3;
+
+  // Tira compacta de referencia geográfica y técnica debajo del mapa
+  const totalPlants = (batches || []).reduce(
+    (sum, b) => sum + (b.varieties?.reduce((vs, v) => vs + (Number(v.plantCount) || 0), 0) || 0),
+    0
+  );
+  const coordLabel = `${Number(centerLat).toFixed(4)}, ${Number(centerLng).toFixed(4)}`;
+  const metaParts = [
+    `GPS: ${coordLabel}`,
+    `Lotes: ${(batches || []).length}`,
+    `Superficie: ${establishment.area.strawberry} ha`,
+    totalPlants > 0 ? `Plantas: ${totalPlants.toLocaleString('es-AR')}` : null,
+    establishment.system ? `Sistema: ${establishment.system}` : null,
+  ].filter(Boolean);
+
+  doc.setFillColor(250, 249, 246);
+  doc.setDrawColor(224, 228, 225);
+  doc.setLineWidth(0.3);
+  doc.roundedRect(15, yPos, pageWidth - 30, 8, 1.5, 1.5, 'FD');
+  doc.setFontSize(7.8);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(65, 72, 68);
+  doc.text(metaParts.join('   ·   '), pageWidth / 2, yPos + 5.1, { align: 'center' });
+
+  yPos += 13;
 
   // 4. RENDIMIENTO POR LOTE (Compartiendo la misma página justo debajo del mapa)
   if (harvests && harvests.length > 0 && batches && batches.length > 0) {
     if (yPos > pageHeight - 45) {
       doc.addPage();
       addHeader();
-      yPos = 35;
+      yPos = 32;
     }
 
     const totalKg = harvests.reduce((s, h) => s + (h.kilograms || 0), 0);
@@ -791,30 +822,32 @@ export const generateAgronomistReportPDF = (
 
       const area = b.varieties?.reduce((s, v) => s + (v.area || 0), 0) || 0;
       const variety = b.varieties?.map(v => v.name).filter(Boolean).join(', ') || '—';
-      const yieldText = area > 0 ? `${(bKg / area).toFixed(1)} kg/ha` : '—';
+      const yieldText = area > 0 ? `${Math.round(bKg / area).toLocaleString('es-AR')} kg/ha` : '—';
 
-      return [b.id, variety, `${area.toFixed(2)} ha`, `${bKg.toFixed(2)} kg`, yieldText];
+      return [b.id, variety, `${area.toFixed(2)} ha`, `${(Math.round(bKg * 10) / 10).toLocaleString('es-AR')} kg`, yieldText];
     });
 
-    doc.setFontSize(13);
+    doc.setFontSize(12);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text('RENDIMIENTO ACUMULADO POR LOTE', 15, yPos);
-    yPos += 5;
+    yPos += 4.5;
 
     autoTable(doc, {
       startY: yPos,
+      margin: { left: 15, right: 15 },
+      tableWidth: pageWidth - 30,
       head: [['Lote', 'Variedad', 'Superficie', 'Total Cosechado', 'Rendimiento']],
-      body: [...harvestRows, ['TOTAL', '—', `${establishment.area.strawberry} ha`, `${totalKg.toFixed(2)} kg`, '—']],
+      body: [...harvestRows, ['TOTAL', '—', `${establishment.area.strawberry} ha`, `${(Math.round(totalKg * 10) / 10).toLocaleString('es-AR')} kg`, '—']],
       headStyles: { fillColor: darkGreen, textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: lightGreen },
       columnStyles: {
-        0: { cellWidth: 20, fontStyle: 'bold', textColor: [20, 83, 45] },
+        0: { cellWidth: 20, fontStyle: 'bold', textColor: darkGreen },
         2: { halign: 'center' },
         3: { halign: 'center' },
         4: { halign: 'center' }
       },
-      styles: { fontSize: 8, cellPadding: 2.5 },
+      styles: { fontSize: 8, cellPadding: 2.2 },
       didParseCell: (data: any) => {
         if (data.row.index === harvestRows.length && data.section === 'body') {
           data.cell.styles.fontStyle = 'bold';
@@ -824,7 +857,96 @@ export const generateAgronomistReportPDF = (
       }
     });
 
-    yPos = (doc as any).lastAutoTable.finalY + 10;
+    yPos = (doc as any).lastAutoTable.finalY + 8;
+  }
+
+  // 5. ESTADO OPERATIVO Y SANITARIO POR LOTE (aprovecha el tercio inferior de la página del mapa)
+  if (batches && batches.length > 0 && ((agronomistLogs && agronomistLogs.length > 0) || (phenologyLogs && phenologyLogs.length > 0))) {
+    const estStatusH = (batches.length + 2) * 7.5 + 12;
+    if (yPos + estStatusH > pageHeight - 18) {
+      doc.addPage();
+      addHeader();
+      yPos = 32;
+    }
+
+    const agroList = agronomistLogs || [];
+    const phenoList = phenologyLogs || [];
+    const harvestList = harvests || [];
+
+    const matchesLot = (ids: string[] | undefined, singleId: string | undefined, targetId: string) => {
+      if (ids && ids.some(id => id.includes(targetId))) return true;
+      if (singleId && singleId.includes(targetId)) return true;
+      return false;
+    };
+
+    const statusRows = batches.map(b => {
+      const lotPheno = phenoList
+        .filter(p => matchesLot(p.batchIds, (p as any).batchId, b.id))
+        .sort((a, c) => new Date(c.date).getTime() - new Date(a.date).getTime());
+      const latestStage = lotPheno[0]?.developmentState || 'Sin registro';
+
+      const phi = getBatchPhiStatus(b.id, agroList);
+      const phiLabel = phi.isBlocked
+        ? `En carencia (${phi.remainingDays || 0}d)`
+        : 'Habilitado';
+
+      const activeSanity = agroList.filter(
+        l => l.type === 'Sanidad' && matchesLot(l.batchIds, (l as any).batchId, b.id) && getSanitaryStatus(l) !== 'resolved'
+      ).length;
+      const sanityLabel = activeSanity === 0 ? 'Sin alertas' : `${activeSanity} foco${activeSanity > 1 ? 's' : ''} activo${activeSanity > 1 ? 's' : ''}`;
+
+      const lotHarvests = harvestList
+        .filter(h => h.batchNumber && h.batchNumber.includes(b.id))
+        .sort((a, c) => new Date(c.date).getTime() - new Date(a.date).getTime());
+      const lastHarvestLabel = lotHarvests[0]?.date
+        ? format(new Date(lotHarvests[0].date), 'dd/MM/yyyy')
+        : '—';
+
+      return [b.id, latestStage, phiLabel, sanityLabel, lastHarvestLabel];
+    });
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+    doc.text('ESTADO OPERATIVO Y SANITARIO POR LOTE', 15, yPos);
+    yPos += 4.5;
+
+    autoTable(doc, {
+      startY: yPos,
+      margin: { left: 15, right: 15 },
+      tableWidth: pageWidth - 30,
+      head: [['Lote', 'Etapa Fenológica', 'Estado PHI', 'Sanidad', 'Última Cosecha']],
+      body: statusRows,
+      headStyles: { fillColor: darkGreen, textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: lightGreen },
+      columnStyles: {
+        0: { cellWidth: 20, fontStyle: 'bold', textColor: darkGreen },
+        2: { halign: 'center' },
+        3: { halign: 'center' },
+        4: { halign: 'center', cellWidth: 28 },
+      },
+      styles: { fontSize: 8, cellPadding: 2.2 },
+      didParseCell: (data: any) => {
+        if (data.section === 'body' && data.column.index === 2) {
+          const val = String(data.cell.raw || '');
+          if (val.includes('carencia')) {
+            data.cell.styles.textColor = alertRed;
+            data.cell.styles.fontStyle = 'bold';
+          } else {
+            data.cell.styles.textColor = darkGreen;
+          }
+        }
+        if (data.section === 'body' && data.column.index === 3) {
+          const val = String(data.cell.raw || '');
+          if (val.includes('foco')) {
+            data.cell.styles.textColor = alertYellow;
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      },
+    });
+
+    yPos = (doc as any).lastAutoTable.finalY + 8;
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1137,11 +1259,12 @@ export const generateProducerHarvestReportPDF = (
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('INFORME DE PRODUCCIÓN Y COSTOS', 25, 11.5);
+      doc.text('INFORME DE PRODUCCIÓN Y COSTOS', 25, 9.2);
       doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(establishment.producer, 25, 13.8);
       doc.setFontSize(9);
-      doc.text(establishment.producer, 25, 16);
-      doc.text(format(new Date(), 'dd/MM/yyyy'), pageWidth - 10, 12, { align: 'right' });
+      doc.text(format(new Date(), 'dd/MM/yyyy'), pageWidth - 10, 11.2, { align: 'right' });
     }
   };
 

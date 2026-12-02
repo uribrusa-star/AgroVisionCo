@@ -176,7 +176,9 @@ export function AgronomistReportGenerator() {
             logoPngDataUri,
             batches,
             harvests,
-            mapImg
+            mapImg,
+            agronomistLogs,
+            phenologyLogs
         );
         
         toast({
