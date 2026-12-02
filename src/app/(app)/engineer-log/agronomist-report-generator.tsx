@@ -110,30 +110,43 @@ export function AgronomistReportGenerator() {
             recommendedDose: s.info.dose
         }));
 
+        const cleanAgronomistLogs = agronomistLogs.map(({ images, ...rest }: any) => rest);
+        const cleanPhenologyLogs = phenologyLogs.map(({ images, ...rest }: any) => rest);
+        const cleanEstablishmentData = {
+            ...establishmentData,
+            images: undefined,
+            geoJsonData: undefined,
+        };
+
         const aiInput = {
-            agronomistLogs: JSON.stringify(agronomistLogs),
-            phenologyLogs: JSON.stringify(phenologyLogs),
+            agronomistLogs: JSON.stringify(cleanAgronomistLogs),
+            phenologyLogs: JSON.stringify(cleanPhenologyLogs),
             harvestLogs: JSON.stringify(harvests.map(h => ({ date: h.date, kg: h.kilograms, batch: h.batchNumber }))),
-            establishmentData: JSON.stringify(establishmentData),
+            establishmentData: JSON.stringify(cleanEstablishmentData),
             batchesData: JSON.stringify(batchesData),
             suppliesData: JSON.stringify(suppliesData),
             varietyKnowledge: varietyKnowledge,
         };
         const aiResult = await summarizeAgronomistReport(aiInput);
 
-        const captureChart = async (ref: React.RefObject<HTMLDivElement>) => {
+        const captureChart = async (ref: React.RefObject<HTMLDivElement>, scale = 3) => {
             if (!ref.current) return '';
             const html2canvas = (await import('html2canvas')).default;
-            const canvas = await html2canvas(ref.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+            const canvas = await html2canvas(ref.current, {
+                scale,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+            });
             return canvas.toDataURL('image/png');
         };
 
         const [phenologyImg, monthlyHarvestImg, batchYieldImg, harvestsOverTimeImg, capturedMapImg] = await Promise.all([
-            captureChart(phenologyRef),
-            captureChart(monthlyRef),
-            captureChart(batchRef),
-            captureChart(harvestsOverTimeRef),
-            captureChart(mapRef)
+            captureChart(phenologyRef, 3),
+            captureChart(monthlyRef, 3),
+            captureChart(batchRef, 3),
+            captureChart(harvestsOverTimeRef, 3),
+            captureChart(mapRef, 2)
         ]);
 
         let mapImg = capturedMapImg;
@@ -196,30 +209,30 @@ export function AgronomistReportGenerator() {
             <p className="text-sm text-muted-foreground">
                 El informe compilará y analizará las últimas entradas de las bitácoras para ofrecer conclusiones y recomendaciones, junto con un análisis gráfico.
             </p>
-            {/* Elementos ocultos para la captura PDF con html2canvas */}
-            <div style={{ position: 'fixed', opacity: 0, zIndex: -100, left: 0, top: 0, width: 'auto', height: 'auto' }} aria-hidden="true">
-              <div ref={phenologyRef} className="p-4 bg-card w-[600px]">
+            {/* Elementos ocultos en alta resolución para la captura PDF con html2canvas */}
+            <div style={{ position: 'fixed', opacity: 0, pointerEvents: 'none', zIndex: -100, left: 0, top: 0, width: 'auto', height: 'auto' }} aria-hidden="true">
+              <div ref={phenologyRef} className="p-5 bg-white w-[820px]">
                   <PhenologyEvolutionChart />
               </div>
-              <div ref={monthlyRef} className="p-4 bg-card w-[600px]">
+              <div ref={monthlyRef} className="p-5 bg-white w-[820px]">
                   <MonthlyHarvestChart harvests={harvests} />
               </div>
-              <div ref={batchRef} className="p-4 bg-card w-[600px]">
+              <div ref={batchRef} className="p-5 bg-white w-[820px]">
                   <BatchYieldChart />
               </div>
-              <div ref={harvestsOverTimeRef} className="p-4 bg-card w-[600px]">
+              <div ref={harvestsOverTimeRef} className="p-5 bg-white w-[820px]">
                   <HarvestsOverTimeChart harvests={harvests} />
               </div>
-              <div ref={mapRef} className="w-[700px] h-[400px] bg-card p-2" data-map-container="true">
+              <div ref={mapRef} className="w-[760px] h-[420px] bg-white p-2" data-map-container="true">
                   <MapComponent center={mapCenter} geoJsonData={parsedGeoJson} />
               </div>
             </div>
         </CardContent>
         <CardFooter>
-          <Button 
-            onClick={handleGeneratePdf} 
-            disabled={isPending || !canManage} 
-            className="bg-[#2d4a22] hover:bg-[#1a2d13] text-white font-bold transition-all duration-300 shadow-md"
+          <Button
+            onClick={handleGeneratePdf}
+            disabled={isPending || !canManage}
+            className="font-semibold transition-all duration-300 shadow-xs"
           >
             {isPending ? (
               <>

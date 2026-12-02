@@ -875,7 +875,7 @@ export const generateAgronomistReportPDF = (
   doc.text('SÍNTESIS DEL ESTADO PRODUCTIVO', 15, yPos);
   yPos += 8;
 
-  const executiveSummaryFull = (reportData.executiveSummary.conclusions || []).join(' ');
+  const executiveSummaryFull = (reportData.executiveSummary.conclusions || []).join('\n\n');
   doc.setFontSize(10);
   doc.setTextColor(30, 30, 30);
   yPos = renderMarkdown(executiveSummaryFull, 15, yPos, pageWidth - 30) + 8;
@@ -923,28 +923,40 @@ export const generateAgronomistReportPDF = (
   yPos += 12;
 
   const renderAnalysisSection = (title: string, desc: string, riskLevel?: string) => {
-    if (yPos > pageHeight - 40) {
+    if (yPos > pageHeight - 45) {
       doc.addPage();
       addHeader();
       yPos = 35;
     }
+
+    // Normalizar nivel de riesgo a etiqueta corta para evitar cortes fuera de margen
     let col = darkGreen;
+    let normalizedRisk = '';
     if (riskLevel) {
       const rStr = riskLevel.toLowerCase();
-      if (rStr.includes('medio') || rStr.includes('atenci')) col = alertYellow;
-      if (rStr.includes('alto') || rStr.includes('riesgo') || rStr.includes('criti')) col = alertRed;
+      if (rStr.includes('alto') || rStr.includes('crít') || rStr.includes('criti')) {
+        col = alertRed;
+        normalizedRisk = 'ALTO';
+      } else if (rStr.includes('medio') || rStr.includes('atenci') || rStr.includes('moderad')) {
+        col = alertYellow;
+        normalizedRisk = 'MEDIO';
+      } else {
+        col = darkGreen;
+        normalizedRisk = 'BAJO';
+      }
     }
 
-    doc.setFontSize(13);
+    doc.setFontSize(12.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(col[0], col[1], col[2]);
-    const headerTitle = riskLevel ? `${title.toUpperCase()} · [Nivel: ${riskLevel.toUpperCase()}]` : title.toUpperCase();
-    doc.text(headerTitle, 15, yPos);
-    yPos += 6;
+    const headerTitle = normalizedRisk ? `${title.toUpperCase()}  ·  [Riesgo: ${normalizedRisk}]` : title.toUpperCase();
+    const headerLines = doc.splitTextToSize(headerTitle, pageWidth - 30);
+    doc.text(headerLines, 15, yPos);
+    yPos += headerLines.length * 5.5 + 2;
 
     doc.setFontSize(10);
     doc.setTextColor(30, 30, 30);
-    yPos = renderMarkdown(desc, 15, yPos, pageWidth - 30) + 6;
+    yPos = renderMarkdown(desc || '', 15, yPos, pageWidth - 30) + 8;
   };
 
   renderAnalysisSection('Clima y Ambiente', reportData.technicalAnalysis.climate.desc, reportData.technicalAnalysis.climate.risk);
@@ -965,7 +977,7 @@ export const generateAgronomistReportPDF = (
   doc.text('ANÁLISIS GRÁFICO Y EVOLUCIÓN', 15, yPos);
   yPos += 12;
 
-  const renderGraphSideBySide = (
+  const renderGraphFullWidth = (
     graphTitle: string,
     imgUri: string | undefined,
     analysisTitle: string,
@@ -973,49 +985,65 @@ export const generateAgronomistReportPDF = (
   ) => {
     if (!imgUri && !analysisText) return;
 
-    if (yPos > pageHeight - 78) {
+    const fullW = pageWidth - 30; // 180mm
+    let graphH = 0;
+    let drawW = fullW;
+    if (imgUri) {
+      const props = doc.getImageProperties(imgUri);
+      const maxH = 82;
+      const ratio = props.height / props.width;
+      graphH = fullW * ratio;
+      if (graphH > maxH) {
+        graphH = maxH;
+        drawW = graphH / ratio;
+      }
+    }
+
+    doc.setFontSize(9.5);
+    doc.setFont('helvetica', 'normal');
+    const textLines = analysisText ? doc.splitTextToSize(analysisText, fullW) : [];
+    const estimatedBlockH = 8 + (imgUri ? graphH + 6 : 0) + (analysisText ? 7 + textLines.length * 4.8 + 8 : 8);
+
+    if (yPos + estimatedBlockH > pageHeight - 20) {
       doc.addPage();
       addHeader();
       yPos = 35;
     }
 
-    const colW = 95;
-
-    doc.setFontSize(11);
+    doc.setFontSize(11.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text(graphTitle.toUpperCase(), 15, yPos);
+    yPos += 4;
 
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
-    doc.text(analysisTitle.toUpperCase(), 15 + colW + 6, yPos);
-
-    let graphH = 58;
     if (imgUri) {
-      const props = doc.getImageProperties(imgUri);
-      graphH = Math.min((props.height * colW) / props.width, 62);
-      doc.addImage(imgUri, 'PNG', 15, yPos + 4, colW, graphH);
+      const xOffset = 15 + (fullW - drawW) / 2;
+      doc.setDrawColor(225, 229, 232);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(xOffset - 1, yPos, drawW + 2, graphH + 2, 1.5, 1.5, 'S');
+      doc.addImage(imgUri, 'PNG', xOffset, yPos + 1, drawW, graphH, undefined, 'NONE');
+      yPos += graphH + 8;
     }
 
-    let textY = yPos + 4;
     if (analysisText) {
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
+      doc.text(analysisTitle.toUpperCase(), 15, yPos);
+      yPos += 5.5;
+
       doc.setFontSize(9.5);
       doc.setTextColor(30, 30, 30);
-      const lines = doc.splitTextToSize(analysisText, colW - 6);
-      doc.setFont('helvetica', 'normal');
-      doc.text(lines, 15 + colW + 6, textY + 4);
-      const textH = lines.length * 4.8 + 4;
-      yPos += Math.max(graphH, textH) + 14;
+      yPos = renderMarkdown(analysisText, 15, yPos, fullW) + 8;
     } else {
-      yPos += graphH + 14;
+      yPos += 6;
     }
   };
 
-  renderGraphSideBySide('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
-  renderGraphSideBySide('Cosecha Mensual', chartImages?.monthlyHarvest, 'Análisis de Cosecha', reportData.graphicalAnalysis?.monthlyHarvest);
-  renderGraphSideBySide('Rendimiento por Lote', chartImages?.batchYield, 'Análisis por Lote', reportData.graphicalAnalysis?.batchYield);
-  renderGraphSideBySide('Evolución de Cosechas por Lote', chartImages?.harvestsOverTime, 'Tendencia Cosechas por Lote', reportData.graphicalAnalysis?.harvestsOverTime);
+  renderGraphFullWidth('Evolución Fenológica', chartImages?.phenology, 'Interpretación Fenológica', reportData.graphicalAnalysis?.phenology);
+  renderGraphFullWidth('Cosecha Mensual', chartImages?.monthlyHarvest, 'Análisis de Cosecha', reportData.graphicalAnalysis?.monthlyHarvest);
+  renderGraphFullWidth('Rendimiento por Lote', chartImages?.batchYield, 'Análisis por Lote', reportData.graphicalAnalysis?.batchYield);
+  renderGraphFullWidth('Evolución de Cosechas por Lote', chartImages?.harvestsOverTime, 'Tendencia Cosechas por Lote', reportData.graphicalAnalysis?.harvestsOverTime);
 
   // ═══════════════════════════════════════════════════════════════════════
   // PÁG 6 — PLAN DE ACCIÓN RECOMENDADO
@@ -1069,16 +1097,18 @@ export const generateAgronomistReportPDF = (
   if (reportData.alerts && reportData.alerts.length > 0) {
     autoTable(doc, {
       startY: yPos,
+      margin: { left: 15, right: 15 },
+      tableWidth: pageWidth - 30,
       head: [['Fecha', 'Evento Detectado', 'Nivel Riesgo', 'Medida Sugerida']],
       body: reportData.alerts.map(a => [a.date, a.event, a.risk, a.recommendation]),
       headStyles: { fillColor: alertRed, textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [254, 242, 242] },
-      styles: { fontSize: 9, cellPadding: 3.5 },
+      styles: { fontSize: 9, cellPadding: 3.5, overflow: 'linebreak' },
       columnStyles: {
-        0: { cellWidth: 22 },
-        1: { cellWidth: 45 },
-        2: { cellWidth: 22, fontStyle: 'bold' },
-        3: { cellWidth: 85 }
+        0: { cellWidth: 26 },
+        1: { cellWidth: 46 },
+        2: { cellWidth: 24, fontStyle: 'bold' },
+        3: { cellWidth: 84 }
       }
     });
     yPos += 12;

@@ -32,10 +32,10 @@ const SummarizeAgronomistReportOutputSchema = z.object({
     mainRecommendation: z.string(),
   }),
   technicalAnalysis: z.object({
-    climate: z.object({ desc: z.string(), risk: z.string() }),
-    phenology: z.object({ desc: z.string(), risk: z.string() }),
-    management: z.object({ desc: z.string(), risk: z.string() }),
-    health: z.object({ desc: z.string(), risk: z.string() }),
+    climate: z.object({ desc: z.string(), risk: z.enum(['Bajo', 'Medio', 'Alto']) }),
+    phenology: z.object({ desc: z.string(), risk: z.enum(['Bajo', 'Medio', 'Alto']) }),
+    management: z.object({ desc: z.string(), risk: z.enum(['Bajo', 'Medio', 'Alto']) }),
+    health: z.object({ desc: z.string(), risk: z.enum(['Bajo', 'Medio', 'Alto']) }),
   }),
   alerts: z.array(z.object({
     date: z.string(),
@@ -68,8 +68,8 @@ const prompt = ai.definePrompt({
     name: 'summarizeAgronomistReportPrompt',
     input: {schema: SummarizeAgronomistReportInputSchema},
     output: {schema: SummarizeAgronomistReportOutputSchema},
-    prompt: `Eres un consultor agrónomo senior especializado en frutillas en la región de Coronda, Argentina. 
-    Tu objetivo es analizar los datos del establecimiento y generar un reporte técnico de alta calidad para el productor.
+    prompt: `Eres un Ingeniero Agrónomo consultor senior especializado en producción intensiva de frutillas (bajo microtúnel, macrotúnel y fertirriego) en la región de Coronda, Santa Fe, Argentina.
+    Tu objetivo es redactar un **INFORME TÉCNICO AGRONÓMICO PROFESIONAL, EXHAUSTIVO Y CUANTITATIVO** para el productor y dirección técnica, con la profundidad propia de una consultoría agronómica formal.
 
     **Contexto del Establecimiento:**
     {{{establishmentData}}}
@@ -82,22 +82,37 @@ const prompt = ai.definePrompt({
     {{{suppliesData}}}
 
     **Datos a analizar:**
-    - Bitácora Agronómica (Fertilizaciones, Riegos, Sanidad): {{{agronomistLogs}}}
-    - Bitácora de Fenología (Estados de crecimiento): {{{phenologyLogs}}}
+    - Bitácora Agronómica (Fertilizaciones, Riegos, Sanidad, Fumigaciones): {{{agronomistLogs}}}
+    - Bitácora de Fenología (Estados de crecimiento, flores y frutos): {{{phenologyLogs}}}
     - Historial de Cosechas (Rendimientos): {{{harvestLogs}}}
 
-    **Instrucciones de Redacción (CRÍTICO):**
-    1. **Lenguaje Directo y Presente:** PROHIBIDO usar tiempos condicionales o hipotéticos (No uses "El gráfico mostraría" o "Se observaría"). Debes afirmar categóricamente basado en los datos: "Se registra...", "La curva de cosecha muestra...", "El rendimiento actual es...".
-    2. **Métricas Cuantitativas:** Al hablar de rendimientos, debes calcular matemáticamente los kg/ha cruzando los kilos cosechados con las hectáreas de los lotes indicadas en 'Lotes y Genética'.
-    3. **Contexto Operativo en Alertas:** Si generas una alerta de stock bajo, DEBES explicar el impacto operativo ("Riesgo de interrupción del plan de llenado de fruto por falta de Triple 18").
-    
-    **Secciones:**
-       - **Executive Summary:** Evalúa el estado general, el clima y el estado del stock (Suficiente, Alerta, Crítico). Cuenta las alertas críticas y pon el número en \`criticalAlertsCount\`.
-       - **Technical Analysis:** Desglosa Clima, Fenología, Manejo, Sanidad. Justifica con datos directos.
-       - **Alertas:** Identifica riesgos fitosanitarios o quiebres de inventario (cruzando bitácora vs suppliesData).
-       - **Recommendations:** Acciones directas y planificadas (Nutrición, Sanidad).
-       - **Graphical Analysis:** Describe analíticamente la curva fenológica, mensual, por lotes y la tendencia/evolución temporal de cosecha por lote (\`harvestsOverTime\`), asumiendo que los gráficos ya están dibujados al lado del texto. Explica las diferencias de aceleración y rendimiento entre lotes.
-       - **AI Insight:** Una conclusión de valor agronómico gerencial de 3 a 5 líneas que integre todo el escenario.
+    **Reglas Obligatorias de Calidad y Profundidad Técnica (CRÍTICO):**
+    1. **PROHIBIDO ser vago o telegráfico:** No entregues respuestas de 1 o 2 renglones genéricos. Cada sección técnica debe estar fundamentada con datos reales extraídos de las bitácoras (fechas, lotes específicos como L001/L002/L003/L004, variedades, productos y dosis aplicadas, conteos de flores/frutos, kilos cosechados y stock remanente).
+    2. **Lenguaje Técnico Directo en Presente:** PROHIBIDO usar tiempos condicionales o especulativos ("mostraría", "se observaría", "podría indicar"). Afirma con rigor técnico basado en los registros: "Se registra...", "El lote L001 acumula...", "Las aplicaciones de...".
+    3. **Métricas Cuantitativas y Cálculos:** Incluye cifras concretas (kilos totales, evolución por mes, comparación entre variedades y lotes, dosis aplicadas, stock remanente en litros/kilos y autonomía estimada).
+    4. **Nivel de Riesgo Estricto:** En \`technicalAnalysis.*.risk\` devuelve EXCLUSIVAMENTE una sola palabra del enum: \`Bajo\`, \`Medio\` o \`Alto\`. Nunca agregues frases ni explicaciones dentro del campo \`risk\`.
+    5. **Fechas en formato argentino:** En \`alerts[].date\` usa siempre formato \`dd/MM/yyyy\` (ej. \`02/12/2026\`).
+
+    **Requisitos de Extensión y Contenido por Sección:**
+    - **Executive Summary:**
+      - \`conclusions\`: Array de 3 párrafos bien desarrollados (3 a 4 oraciones cada uno) que sinteticen: (1) desempeño productivo global y comportamiento por variedad/lote, (2) estado fisiológico y sanitario actual del cultivo, y (3) situación operativa de fertirriego e inventario de insumos críticos.
+      - \`mainRecommendation\`: Recomendación prioritaria detallada de 2 a 3 oraciones concretas indicando qué hacer, en qué lotes, con qué producto/dosis y en qué ventana temporal.
+    - **Technical Analysis (MÍNIMO 5 a 7 oraciones técnicas por cada una de las 4 áreas, divididas en 2 párrafos con salto de línea \`\\n\\n\`):**
+      - \`climate\`: Analiza condiciones térmicas, humedad relativa, viento y su impacto fisiológico real sobre la transpiración, cuajado, calidad de fruta (firmeza/Brix) y presión de enfermedades fúngicas o plagas bajo el sistema productivo del establecimiento.
+      - \`phenology\`: Detalla el avance por lote y variedad (fechas de floración, fruto verde, vire y maduración comercial), evolución de conteos de flores y frutos registrados, sincronización de picos de cosecha y balance vegetativo/reproductivo.
+      - \`management\`: Evalúa el programa real de fertirriego, riegos y fertilizaciones registradas (citando productos exactos, ingredientes activos, frecuencias, dosis y relación N-P-K-Ca-Mg), eficiencia hídrica y ajustes sugeridos según la etapa actual del cultivo.
+      - \`health\`: Analiza el historial sanitario y fitosanitario (focos activos, en evaluación o resueltos, plagas como arañuela/trips o patógenos fúngicos, productos aplicados, rotación de modos de acción para evitar resistencia y cumplimiento de períodos de carencia / PHI).
+    - **Graphical Analysis (3 a 5 oraciones analíticas y cuantitativas por gráfico):**
+      - \`phenology\`: Explica la velocidad de progresión fenológica entre lotes y variedades, identificando precocidad y solapamiento de etapas.
+      - \`monthlyHarvest\`: Cuantifica el volumen mensual, identifica los meses pico y explica la curva de producción acumulada.
+      - \`batchYield\`: Compara el desempeño productivo entre lotes y variedades vinculándolo con superficie, densidad y manejo registrado.
+      - \`harvestsOverTime\`: Analiza la dinámica temporal de las pesadas por lote, señalando estabilidad, picos diarios y tendencias recientes.
+    - **Recommendations (3 a 5 medidas concretas y priorizadas):**
+      - Cada recomendación debe tener un \`title\` técnico claro, un \`problem\` cuantificado (citando lote, insumo o indicador real) y una \`action\` operativa precisa (qué aplicar/ajustar, dosis o frecuencia y objetivo agronómico).
+    - **Alerts:**
+      - Lista todas las alertas reales de sanidad activa, períodos de carencia (PHI) o quiebre/bajo stock de insumos (cruzando dosis usada en bitácora vs stock actual en \`suppliesData\`), explicando en \`recommendation\` el impacto operativo concreto y la acción inmediata.
+    - **AI Insight:**
+      - Conclusión gerencial-agronómica de 4 a 6 oraciones que integre productividad, sanidad, nutrición, inventario y proyección comercial para las próximas semanas.
 
     Genera el JSON estructurado solicitado.`,
   });
