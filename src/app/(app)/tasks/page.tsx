@@ -687,6 +687,7 @@ const KanbanColumn = ({ id, title, tasks, onViewDetails }: { id: TaskStatus, tit
     const { setNodeRef } = useDroppable({
         id: id,
     });
+    const [showAllCompleted, setShowAllCompleted] = useState(false);
 
     const dotClass =
         id === 'completed'
@@ -694,6 +695,18 @@ const KanbanColumn = ({ id, title, tasks, onViewDetails }: { id: TaskStatus, tit
             : id === 'in-progress'
                 ? 'bg-amber-500'
                 : 'bg-stone-400';
+
+    const orderedTasks = useMemo(() => {
+        if (id !== 'completed') return tasks;
+        return [...tasks].sort(
+            (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+    }, [id, tasks]);
+
+    const COMPLETED_LIMIT = 3;
+    const isTruncated = id === 'completed' && !showAllCompleted && orderedTasks.length > COMPLETED_LIMIT;
+    const visibleTasks = isTruncated ? orderedTasks.slice(0, COMPLETED_LIMIT) : orderedTasks;
+    const hiddenCount = orderedTasks.length - visibleTasks.length;
 
     return (
         <Card ref={setNodeRef} className="bg-stone-50/70 dark:bg-stone-900/40 border border-stone-200/80 dark:border-stone-800 rounded-2xl shadow-none flex flex-col min-h-[420px]">
@@ -709,9 +722,32 @@ const KanbanColumn = ({ id, title, tasks, onViewDetails }: { id: TaskStatus, tit
                 </div>
             </CardHeader>
             <CardContent className="flex-grow p-3 space-y-2.5">
-                <SortableContext id={id} items={tasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-                    {tasks.length > 0 ? (
-                        tasks.map(task => <SortableTaskCard key={task.id} task={task} onViewDetails={onViewDetails} />)
+                <SortableContext id={id} items={visibleTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                    {visibleTasks.length > 0 ? (
+                        <>
+                            {visibleTasks.map(task => <SortableTaskCard key={task.id} task={task} onViewDetails={onViewDetails} />)}
+                            {id === 'completed' && orderedTasks.length > COMPLETED_LIMIT && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setShowAllCompleted(prev => !prev)}
+                                    className="w-full h-8 text-xs font-semibold bg-white dark:bg-stone-950 border-stone-200 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:text-foreground gap-1.5"
+                                >
+                                    {showAllCompleted ? (
+                                        <>
+                                            <ChevronUp className="h-3.5 w-3.5" />
+                                            <span>Mostrar solo las últimas {COMPLETED_LIMIT}</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ChevronDown className="h-3.5 w-3.5" />
+                                            <span>Ver {hiddenCount} {hiddenCount === 1 ? 'completada más' : 'completadas más'}</span>
+                                        </>
+                                    )}
+                                </Button>
+                            )}
+                        </>
                     ) : (
                         <div className="border border-dashed border-stone-300/80 dark:border-stone-700 rounded-xl h-28 flex flex-col items-center justify-center bg-white/50 dark:bg-stone-950/30">
                             <p className="text-xs text-stone-400 font-medium">Sin tareas en esta columna</p>
@@ -753,7 +789,7 @@ export default function TasksPage() {
 
     const form = useForm<TaskFormValues>({
         resolver: zodResolver(TaskSchema),
-        defaultValues: { title: '', description: '', assignedToId: '', dueDate: undefined, priority: 'media', batchIds: [], materials: [{supplyId: '', quantity: 0}] },
+        defaultValues: { title: '', description: '', assignedToId: '', dueDate: undefined, priority: 'media', batchIds: [], materials: [] },
     });
 
     const { fields, append, remove } = useFieldArray({
@@ -764,21 +800,10 @@ export default function TasksPage() {
     if (!currentUser) return null;
     const canCreateTasks = currentUser.role === 'Productor' || currentUser.role === 'Ingeniero Agronomo' || currentUser.role === 'Encargado' || currentUser.role === 'SuperAdmin';
 
+    // Solo usuarios con acceso a la plataforma (sección Usuarios) pueden ser responsables de tareas
     const assignablePeople = useMemo(() => {
-        const list: { id: string; name: string; role: string }[] = [];
-        (users || []).forEach(u => list.push({ id: u.id, name: u.name, role: u.role }));
-        (collectors || []).forEach(c => {
-            if (!list.some(item => item.id === c.id)) {
-                list.push({ id: c.id, name: c.name, role: 'Recolector' });
-            }
-        });
-        (packers || []).forEach(p => {
-            if (!list.some(item => item.id === p.id)) {
-                list.push({ id: p.id, name: p.name, role: 'Embalador' });
-            }
-        });
-        return list;
-    }, [users, collectors, packers]);
+        return (users || []).map(u => ({ id: u.id, name: u.name, role: u.role }));
+    }, [users]);
 
     const taskStats = useMemo(() => {
         const pending = tasks.filter(t => t.status === 'pending' || !t.status).length;
@@ -891,7 +916,7 @@ export default function TasksPage() {
             addTask(taskPayload);
             toast({ title: "Tarea Creada", description: `La tarea "${values.title}" ha sido asignada a ${assignedPerson.name}.` });
             setIsAddDialogOpen(false);
-            form.reset({ title: '', description: '', assignedToId: '', dueDate: undefined, priority: 'media', batchIds: [], materials: [{supplyId: '', quantity: 0}] });
+            form.reset({ title: '', description: '', assignedToId: '', dueDate: undefined, priority: 'media', batchIds: [], materials: [] });
         });
     }
 
