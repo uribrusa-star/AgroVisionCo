@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { formatBatchLabel } from '@/lib/utils';
+import { compressImageClient } from '@/lib/image-upload-client';
 
 const DiagnosisRequestSchema = z.object({
   description: z.string().min(10, "La descripción debe tener al menos 10 caracteres."),
@@ -63,17 +64,28 @@ export function PlantDiagnosisCard() {
     return [...new Set(names)];
   }, [diagnosisResult]);
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) { // 5MB limit
-        toast({ 
-          title: "Imagen muy grande", 
-          description: "La imagen excede el límite de 5MB. Por favor, suba una imagen más pequeña.", 
-          variant: "destructive" 
-        });
-        return;
-      }
+    if (!file) return;
+
+    if (file.size > 32 * 1024 * 1024) {
+      toast({
+        title: "Imagen muy grande",
+        description: "La imagen supera los 32 MB. Por favor, seleccione otra foto.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Comprimir a máx. 1024px / calidad 0.72 (~120-200 KB) para evitar error HTTP 413 en el servidor y acelerar la IA
+      const { blob } = await compressImageClient(file, 1024, 1024, 0.72);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewImage(reader.result as string);
+      };
+      reader.readAsDataURL(blob);
+    } catch {
       const reader = new FileReader();
       reader.onloadend = () => {
         setPreviewImage(reader.result as string);

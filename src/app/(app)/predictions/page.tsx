@@ -5,7 +5,6 @@ import React from 'react';
 import { PageHeader } from "@/components/page-header";
 import { YieldPredictionPanel } from './yield-prediction-panel';
 import { AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PredictionHistory } from './prediction-history';
 import { PlantDiagnosisCard } from '../engineer-log/plant-diagnosis-card';
 import { DiagnosisHistory } from '../engineer-log/diagnosis-history';
@@ -19,30 +18,34 @@ export default function PredictionsPage() {
         description="Utilice la IA para proyectar el rendimiento de sus lotes y para diagnosticar problemas de sanidad."
       />
 
-      <Alert className="mb-8 border-yellow-500/50 text-yellow-700 dark:text-yellow-400 [&>svg]:text-yellow-600 dark:[&>svg]:text-yellow-500">
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Funcionalidad Experimental</AlertTitle>
-        <AlertDescription>
-          Los análisis se basan en los datos disponibles y modelos de IA. Tómelos como una guía y no como una garantía de resultados.
-        </AlertDescription>
-      </Alert>
+      {/* Aviso discreto y compacto */}
+      <div className="mb-5 px-3.5 py-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/60 flex items-start sm:items-center gap-2.5 text-amber-900 dark:text-amber-300">
+        <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+        <p className="text-[11px] sm:text-xs leading-snug">
+          <span className="font-semibold">Funcionalidad experimental:</span>{' '}
+          <span className="text-amber-800/90 dark:text-amber-300/90">
+            Los análisis se basan en los datos disponibles y modelos de IA. Tómelos como una guía y no como una garantía de resultados.
+          </span>
+        </p>
+      </div>
 
-      <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-        <div className="lg:col-span-1">
+      <div className="space-y-6">
+        {/* 1. Chat Experto a ancho completo */}
+        <div className="w-full">
           <StrawberryExpertChat />
         </div>
-        <div className="lg:col-span-1 space-y-8">
-            <YieldPredictionPanel />
-            <PlantDiagnosisCard />
+
+        {/* 2. Predicción y Diagnóstico lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <YieldPredictionPanel />
+          <PlantDiagnosisCard />
         </div>
-        <div className="lg:col-span-1">
-            <PredictionHistory />
+
+        {/* 3. Historiales lado a lado */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <PredictionHistory />
+          <DiagnosisHistory />
         </div>
-        <div className="lg:col-span-1">
-            <DiagnosisHistory />
-        </div>
-      </div>
       </div>
     </>
   );
