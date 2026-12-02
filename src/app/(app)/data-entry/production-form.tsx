@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon, Plus, Trash2, Calculator, QrCode, Scale, Clock, Banknote, ChevronDown, Check } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, Trash2, Calculator, QrCode, Scale, Clock, Banknote } from 'lucide-react';
 import { QRScannerDialog } from '@/components/qr-scanner-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,7 +46,6 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
   const [isPending, startTransition] = useTransition();
   const [validationAlert, setValidationAlert] = useState<{ open: boolean; reason: string; data: ProductionFormValues | null }>({ open: false, reason: '', data: null });
   const [isQRScannerOpen, setIsQRScannerOpen] = useState(false);
-  const [isModeOpen, setIsModeOpen] = useState(false);
   
   // Tarifa base del día (soporta string mientras se tipea para evitar saltos y números raros)
   const [baseRate, setBaseRate] = useState<string | number>(35);
@@ -278,44 +277,50 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
 
   return (
     <>
-      <Card className="w-full relative shadow-sm">
-        <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-4">
-          <div className="space-y-1">
-            <CardTitle className="text-xl font-bold">Registrar Carga de Producción</CardTitle>
-            <CardDescription>Cargue los datos de cosecha o jornada y asigne los lotes correspondientes.</CardDescription>
+      <Card className="w-full relative shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80">
+          <div className="space-y-0.5 min-w-0">
+            <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground">
+              Registrar Carga de Producción
+            </CardTitle>
+            <CardDescription className="text-xs sm:text-sm">
+              Cargue la cosecha o jornada y asigne los lotes correspondientes.
+            </CardDescription>
           </div>
           {onToggleCalculator && (
-            <Button 
+            <Button
+              type="button"
               variant={showCalculator ? "default" : "outline"}
-              size="icon" 
+              size="icon"
               onClick={onToggleCalculator}
-              className="shrink-0"
+              className="shrink-0 h-9 w-9"
               title="Mostrar/Ocultar Calculadora de Taras"
             >
               <Calculator className="h-4 w-4" />
             </Button>
           )}
         </CardHeader>
-        
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <CardContent className="space-y-5">
-              
+            <CardContent className="p-4 sm:p-6 space-y-4">
               {/* Fila 1: Fecha y Lotes */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="date"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">Fecha de Cosecha</FormLabel>
+                    <FormItem className="flex flex-col space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider">
+                        Fecha de Cosecha
+                      </FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>
                             <Button
-                              variant={"outline"}
+                              variant="outline"
                               className={cn(
-                                "w-full justify-start pl-3 text-left font-normal h-10 text-base md:text-sm",
+                                "w-full justify-start pl-3 text-left font-normal h-9 text-sm bg-white dark:bg-stone-950",
                                 !field.value && "text-muted-foreground"
                               )}
                               disabled={!canManage || isPending}
@@ -350,8 +355,10 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                   control={form.control}
                   name="batchIds"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                      <FormLabel className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">Lotes Cosechados</FormLabel>
+                    <FormItem className="flex flex-col space-y-1.5">
+                      <FormLabel className="font-semibold text-[11px] text-stone-600 dark:text-stone-400 uppercase tracking-wider">
+                        Lotes Cosechados
+                      </FormLabel>
                       <FormControl>
                         <MultiSelect
                           options={batchOptions}
@@ -367,121 +374,72 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                 />
               </div>
 
-              {/* Fila 2: Configuración de Jornada (Modalidad Desplegable + Tarifa Base + QR ancho completo) */}
-              <div className="bg-muted/40 p-3.5 sm:p-4 rounded-xl border space-y-3.5">
-                
-                {/* Selector Desplegable de Modalidad a Ancho Completo */}
-                <div className="space-y-1.5 w-full">
-                  <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground uppercase tracking-wider px-0.5">
-                    <span>Modalidad de Liquidación</span>
-                    <span className="text-[11px] font-normal lowercase text-muted-foreground">Toque para cambiar</span>
-                  </div>
-                  
-                  {/* Botón que despliega las opciones */}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsModeOpen(!isModeOpen)}
-                    className="w-full h-11 justify-between px-4 text-base md:text-sm font-semibold border-muted-foreground/20 bg-background shadow-xs hover:bg-muted/40 transition-all"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      {watchedPaymentType === 'kilo' ? (
-                        <Scale className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                      )}
-                      <span className="text-foreground">
-                        Modalidad: <strong>{watchedPaymentType === 'kilo' ? 'Por Kilo ($/kg)' : 'Por Hora ($/h)'}</strong>
-                      </span>
+              {/* Fila 2: Modalidad de Liquidación (Segmentado compacto) + Tarifa en una sola línea */}
+              <div className="bg-[#FAF9F6] dark:bg-stone-900/60 p-3 rounded-xl border border-stone-200/80 dark:border-stone-800">
+                <div className="grid grid-cols-[1fr_112px] sm:grid-cols-[1fr_148px] gap-2.5 items-end">
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                      Modalidad
                     </span>
-                    <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition-transform duration-200", isModeOpen && "rotate-180")} />
-                  </Button>
-
-                  {/* Opciones desplegadas que ocupan todo el ancho */}
-                  {isModeOpen && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full pt-1 animate-in fade-in-50 duration-150">
-                      <Button
+                    <div className="grid grid-cols-2 p-0.5 rounded-lg bg-stone-200/70 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700 h-9">
+                      <button
                         type="button"
-                        variant={watchedPaymentType === 'kilo' ? 'default' : 'outline'}
-                        onClick={() => {
-                          handleModeChange('kilo');
-                          setIsModeOpen(false);
-                        }}
+                        onClick={() => handleModeChange('kilo')}
+                        disabled={!canManage || isPending}
                         className={cn(
-                          "w-full h-11 gap-2 font-semibold text-base md:text-sm transition-all",
-                          watchedPaymentType === 'kilo' ? "shadow-sm" : "bg-background"
+                          "flex items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                          watchedPaymentType === 'kilo'
+                            ? "bg-[#0D2618] text-white shadow-2xs dark:bg-primary"
+                            : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
                         )}
                       >
-                        <Scale className="h-4 w-4" />
-                        Por Kilo ($/kg)
-                        {watchedPaymentType === 'kilo' && <Check className="h-4 w-4 ml-auto" />}
-                      </Button>
-                      <Button
+                        <Scale className="h-3.5 w-3.5 shrink-0" />
+                        <span>Por Kilo</span>
+                      </button>
+                      <button
                         type="button"
-                        variant={watchedPaymentType === 'hour' ? 'default' : 'outline'}
-                        onClick={() => {
-                          handleModeChange('hour');
-                          setIsModeOpen(false);
-                        }}
+                        onClick={() => handleModeChange('hour')}
+                        disabled={!canManage || isPending}
                         className={cn(
-                          "w-full h-11 gap-2 font-semibold text-base md:text-sm transition-all",
-                          watchedPaymentType === 'hour' ? "shadow-sm" : "bg-background"
+                          "flex items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                          watchedPaymentType === 'hour'
+                            ? "bg-[#0D2618] text-white shadow-2xs dark:bg-primary"
+                            : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
                         )}
                       >
-                        <Clock className="h-4 w-4" />
-                        Por Hora ($/h)
-                        {watchedPaymentType === 'hour' && <Check className="h-4 w-4 ml-auto" />}
-                      </Button>
+                        <Clock className="h-3.5 w-3.5 shrink-0" />
+                        <span>Por Hora</span>
+                      </button>
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* Tarifa General y Escaneo QR (Ambos ocupan todo el ancho) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full items-end">
-                  <div className="space-y-1.5 w-full">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block px-0.5">
-                      Tarifa General ({watchedPaymentType === 'hour' ? '$/hora' : '$/kg'})
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider block">
+                      Tarifa ({watchedPaymentType === 'hour' ? '$/h' : '$/kg'})
                     </span>
                     <div className="relative w-full">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground pointer-events-none">$</span>
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">
+                        $
+                      </span>
                       <Input
                         type="number"
                         min="0"
                         step="any"
                         value={baseRate}
                         onChange={(e) => handleBaseRateChange(e.target.value)}
-                        className="pl-7 pr-3 h-11 font-bold text-foreground text-base w-full bg-background shadow-xs"
+                        className="pl-6 pr-2.5 h-9 font-mono tabular-nums font-bold text-foreground text-sm w-full bg-white dark:bg-stone-950"
                         disabled={!canManage || isPending}
                       />
                     </div>
                   </div>
-
-                  {canManage && (
-                    <div className="space-y-1.5 w-full">
-                      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden sm:block px-0.5">&nbsp;</span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsQRScannerOpen(true)}
-                        disabled={isPending}
-                        className="w-full h-11 gap-2 border-emerald-500/50 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-base md:text-sm font-semibold shadow-xs"
-                      >
-                        <QrCode className="h-5 w-5" />
-                        Escanear Credencial QR
-                      </Button>
-                    </div>
-                  )}
                 </div>
               </div>
 
               {/* Fila 3: Lista de Cosecheros */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-sm font-semibold text-foreground">
-                    Cosecheros Asignados ({collectorFields.length})
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {watchedPaymentType === 'hour' ? 'Liquidación según horas trabajadas' : 'Liquidación según kilos cosechados'}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                    Cosecheros ({collectorFields.length})
                   </span>
                 </div>
 
@@ -491,119 +449,42 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                   const rowHours = parseFloat(String(entry?.hoursWorked || 0)) || 0;
                   const parsedRate = parseFloat(String(entry?.ratePerKg));
                   const rowRate = !isNaN(parsedRate) && parsedRate > 0 ? parsedRate : numericBaseRate;
+                  const hasCustomRate = !isNaN(parsedRate) && parsedRate > 0 && parsedRate !== numericBaseRate;
                   const rowSubtotal = watchedPaymentType === 'hour' ? rowHours * rowRate : rowKilos * rowRate;
 
                   return (
-                    <div 
-                      key={field.id} 
-                      className="p-3.5 border rounded-xl bg-card text-card-foreground shadow-xs hover:border-primary/40 transition-all flex flex-col md:flex-row md:items-center gap-3"
+                    <div
+                      key={field.id}
+                      className="p-2.5 sm:p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 space-y-2.5"
                     >
-                      {/* Selector de Recolector */}
-                      <div className="flex-1">
-                        <FormField
-                          control={form.control}
-                          name={`collectors.${index}.collectorId`}
-                          render={({ field: colField }) => (
-                            <FormItem className="space-y-1">
-                              <FormLabel className="text-xs text-muted-foreground font-medium flex items-center justify-between">
-                                <span>Recolector #{index + 1}</span>
-                                {parsedRate !== numericBaseRate && !isNaN(parsedRate) && (
-                                  <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
-                                    Tarifa esp: ${rowRate.toLocaleString('es-AR')}
-                                  </span>
-                                )}
-                              </FormLabel>
-                              <Select onValueChange={colField.onChange} value={colField.value} disabled={!canManage || isPending}>
-                                <FormControl>
-                                  <SelectTrigger className="h-10 text-base md:text-sm">
-                                    <SelectValue placeholder="Seleccione cosechero..." />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {collectors.map(c => (
-                                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-
-                      {/* Input Principal según modalidad */}
-                      <div className="w-full md:w-44">
-                        {watchedPaymentType === 'kilo' ? (
+                      {/* Línea 1: Selector de Cosechero + Tarifa especial + Quitar */}
+                      <div className="flex items-start gap-1.5">
+                        <div className="flex-1 min-w-0">
                           <FormField
                             control={form.control}
-                            name={`collectors.${index}.kilosPerBatch`}
-                            render={({ field: kgField }) => (
+                            name={`collectors.${index}.collectorId`}
+                            render={({ field: colField }) => (
                               <FormItem className="space-y-1">
-                                <FormLabel className="text-xs text-muted-foreground font-medium">Kilos Cosechados</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <Input
-                                      type="number"
-                                      step="any"
-                                      min="0"
-                                      placeholder="0.0"
-                                      {...kgField}
-                                      onChange={(e) => {
-                                        kgField.onChange(e);
-                                      }}
-                                      disabled={!canManage || isPending}
-                                      className="h-10 pr-9 text-base font-bold"
-                                    />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">kg</span>
-                                  </div>
-                                </FormControl>
+                                <Select
+                                  onValueChange={colField.onChange}
+                                  value={colField.value}
+                                  disabled={!canManage || isPending}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger className="h-9 text-sm bg-white dark:bg-stone-950">
+                                      <SelectValue placeholder={`Seleccione cosechero #${index + 1}...`} />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {collectors.map(c => (
+                                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
                                 <FormMessage />
                               </FormItem>
                             )}
                           />
-                        ) : (
-                          <FormField
-                            control={form.control}
-                            name={`collectors.${index}.hoursWorked`}
-                            render={({ field: hField }) => (
-                              <FormItem className="space-y-1">
-                                <FormLabel className="text-xs text-muted-foreground font-medium">Horas Trabajadas</FormLabel>
-                                <FormControl>
-                                  <div className="relative">
-                                    <Input
-                                      type="number"
-                                      step="any"
-                                      min="0"
-                                      placeholder="8"
-                                      {...hField}
-                                      onChange={(e) => {
-                                        hField.onChange(e);
-                                      }}
-                                      disabled={!canManage || isPending}
-                                      className="h-10 pr-9 text-base font-bold"
-                                    />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">hs</span>
-                                  </div>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        )}
-                      </div>
-
-                      {/* Subtotal y Acciones */}
-                      <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-4 border-t md:border-t-0">
-                        <div className="text-left md:text-right min-w-[110px]">
-                          <div className="text-[11px] text-muted-foreground font-medium">
-                            {watchedPaymentType === 'hour' 
-                              ? `${rowHours} hs × $${rowRate.toLocaleString('es-AR')}`
-                              : `${rowKilos} kg × $${rowRate.toLocaleString('es-AR')}`
-                            }
-                          </div>
-                          <div className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                            ${rowSubtotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </div>
                         </div>
 
                         {/* Popover para tarifa individual personalizada */}
@@ -611,11 +492,13 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                           <PopoverTrigger asChild>
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="outline"
                               size="icon"
                               className={cn(
-                                "h-9 w-9 shrink-0",
-                                parsedRate !== numericBaseRate && !isNaN(parsedRate) ? "text-amber-600 dark:text-amber-400 font-bold" : "text-muted-foreground hover:text-foreground"
+                                "h-9 w-9 shrink-0 bg-white dark:bg-stone-950",
+                                hasCustomRate
+                                  ? "border-amber-400 text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400"
+                                  : "text-stone-500 hover:text-stone-900 dark:text-stone-400"
                               )}
                               title="Modificar tarifa para este cosechero"
                               disabled={!canManage || isPending}
@@ -635,12 +518,16 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                                 value={entry?.ratePerKg ?? numericBaseRate}
                                 onChange={(e) => {
                                   const val = parseFloat(e.target.value) || 0;
-                                  form.setValue(`collectors.${index}.ratePerKg`, val, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
+                                  form.setValue(`collectors.${index}.ratePerKg`, val, {
+                                    shouldValidate: true,
+                                    shouldDirty: true,
+                                    shouldTouch: true,
+                                  });
                                 }}
-                                className="h-10 font-semibold text-base"
+                                className="h-9 font-mono tabular-nums font-semibold text-sm"
                               />
                               <p className="text-[11px] text-muted-foreground">
-                                Tarifa general del día: ${numericBaseRate}
+                                Tarifa general del día: ${numericBaseRate.toLocaleString('es-AR')}
                               </p>
                             </div>
                           </PopoverContent>
@@ -650,48 +537,131 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                         {canManage && collectorFields.length > 1 && (
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
                             onClick={() => removeCollector(index)}
                             disabled={isPending}
-                            className="text-muted-foreground hover:text-destructive h-9 w-9 shrink-0"
+                            className="h-9 w-9 shrink-0 bg-white dark:bg-stone-950 text-stone-500 hover:text-destructive hover:border-destructive/40"
                             title="Quitar cosechero"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
+
+                      {/* Línea 2: Kilos/Horas a la izquierda + Subtotal a la derecha */}
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="w-36 sm:w-44">
+                          {watchedPaymentType === 'kilo' ? (
+                            <FormField
+                              control={form.control}
+                              name={`collectors.${index}.kilosPerBatch`}
+                              render={({ field: kgField }) => (
+                                <FormItem className="space-y-1">
+                                  <FormControl>
+                                    <div className="relative">
+                                      <Input
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        placeholder="0.0"
+                                        aria-label="Kilos cosechados"
+                                        {...kgField}
+                                        onChange={(e) => kgField.onChange(e)}
+                                        disabled={!canManage || isPending}
+                                        className="h-9 pr-9 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                                      />
+                                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground pointer-events-none">
+                                        kg
+                                      </span>
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          ) : (
+                            <FormField
+                              control={form.control}
+                              name={`collectors.${index}.hoursWorked`}
+                              render={({ field: hField }) => (
+                                <FormItem className="space-y-1">
+                                  <FormControl>
+                                    <div className="relative">
+                                      <Input
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        placeholder="8"
+                                        aria-label="Horas trabajadas"
+                                        {...hField}
+                                        onChange={(e) => hField.onChange(e)}
+                                        disabled={!canManage || isPending}
+                                        className="h-9 pr-9 text-sm font-mono tabular-nums font-bold bg-white dark:bg-stone-950"
+                                      />
+                                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground pointer-events-none">
+                                        hs
+                                      </span>
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                        </div>
+
+                        <div className="text-right min-w-0">
+                          <div className="text-[11px] text-stone-500 dark:text-stone-400 font-mono tabular-nums flex items-center justify-end gap-1.5">
+                            {hasCustomRate && (
+                              <span className="text-[10px] font-sans font-semibold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                Tarifa esp.
+                              </span>
+                            )}
+                            <span>
+                              {watchedPaymentType === 'hour'
+                                ? `${rowHours} hs × $${rowRate.toLocaleString('es-AR')}`
+                                : `${rowKilos} kg × $${rowRate.toLocaleString('es-AR')}`}
+                            </span>
+                          </div>
+                          <div className="text-sm sm:text-base font-mono tabular-nums font-bold text-[#0D2618] dark:text-emerald-400">
+                            ${rowSubtotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   );
                 })}
 
-                {/* Botones inferiores para Añadir Cosechero */}
+                {/* Única barra de acciones para agregar cosecheros (siempre en 1 fila) */}
                 {canManage && (
-                  <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                  <div className="pt-1 grid grid-cols-[1fr_auto] gap-2">
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => appendCollector({ 
-                        collectorId: '', 
-                        kilosPerBatch: 0, 
-                        hoursWorked: 8, 
-                        ratePerKg: numericBaseRate 
-                      })}
+                      onClick={() =>
+                        appendCollector({
+                          collectorId: '',
+                          kilosPerBatch: 0,
+                          hoursWorked: 8,
+                          ratePerKg: numericBaseRate,
+                        })
+                      }
                       disabled={isPending}
-                      className="flex-1 h-11 border-dashed border-2 hover:border-primary/50 text-sm font-medium gap-2"
+                      className="h-9 border-dashed border-stone-300 dark:border-stone-700 hover:border-[#0D2618]/50 text-xs sm:text-sm font-medium gap-1.5"
                     >
                       <Plus className="h-4 w-4" />
                       Añadir Cosechero
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => setIsQRScannerOpen(true)}
                       disabled={isPending}
-                      className="h-11 sm:w-auto text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-xs gap-1.5"
+                      className="h-9 px-3 sm:px-4 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs sm:text-sm font-medium gap-1.5"
                     >
                       <QrCode className="h-4 w-4" />
-                      Escanear QR
+                      <span>Escanear QR</span>
                     </Button>
                   </div>
                 )}
@@ -700,47 +670,46 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
 
             {/* Footer con Resumen General */}
             {canManage && (
-              <CardFooter className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 bg-muted/20 border-t pt-4">
-                <div className="flex items-center gap-4 text-sm flex-wrap">
+              <CardFooter className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800 px-4 sm:px-6 py-3.5 rounded-b-xl">
+                <div className="flex items-center justify-between sm:justify-start gap-4 text-xs sm:text-sm flex-wrap">
                   <div>
-                    <span className="text-muted-foreground">Kilos Totales: </span>
-                    <strong className="text-foreground text-base">
-                      {totalKilos.toLocaleString('es-AR')} kg
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 block">
+                      {watchedPaymentType === 'hour' ? 'Horas Totales' : 'Kilos Totales'}
+                    </span>
+                    <strong className="font-mono tabular-nums text-foreground text-sm sm:text-base font-bold">
+                      {watchedPaymentType === 'hour'
+                        ? `${totalHours.toLocaleString('es-AR')} hs`
+                        : `${totalKilos.toLocaleString('es-AR')} kg`}
                     </strong>
                   </div>
-                  {watchedPaymentType === 'hour' && (
-                    <>
-                      <span className="opacity-40">•</span>
-                      <div>
-                        <span className="text-muted-foreground">Horas Totales: </span>
-                        <strong className="text-foreground text-base">
-                          {totalHours.toLocaleString('es-AR')} hs
-                        </strong>
-                      </div>
-                    </>
-                  )}
-                  <span className="opacity-40">•</span>
-                  <div>
-                    <span className="text-muted-foreground">Total Liquidación: </span>
-                    <strong className="text-emerald-600 dark:text-emerald-400 font-bold text-lg">
+                  <div className="h-7 w-px bg-stone-200 dark:bg-stone-700 hidden sm:block" />
+                  <div className="text-right sm:text-left">
+                    <span className="text-[11px] uppercase tracking-wider font-semibold text-stone-500 dark:text-stone-400 block">
+                      Total Liquidación
+                    </span>
+                    <strong className="font-mono tabular-nums text-[#0D2618] dark:text-emerald-400 font-bold text-base sm:text-lg">
                       ${totalPayment.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </strong>
                   </div>
                 </div>
-                <Button type="submit" size="lg" disabled={isPending || !canManage} className="shadow-md h-11 px-6 font-semibold">
-                  {isPending ? 'Validando y Guardando...' : 'Guardar Producción y Pago'}
+                <Button
+                  type="submit"
+                  disabled={isPending || !canManage}
+                  className="h-10 px-5 font-semibold text-sm w-full sm:w-auto"
+                >
+                  {isPending ? 'Guardando...' : 'Guardar Producción y Pago'}
                 </Button>
               </CardFooter>
             )}
           </form>
         </Form>
 
-        <QRScannerDialog 
-          isOpen={isQRScannerOpen} 
-          onOpenChange={setIsQRScannerOpen} 
-          onScanSuccess={handleScanSuccess} 
-          title="Escanear QR de Cosechero" 
-          description="Apunte la cámara a la credencial del recolector para asignarlo automáticamente a la pesada." 
+        <QRScannerDialog
+          isOpen={isQRScannerOpen}
+          onOpenChange={setIsQRScannerOpen}
+          onScanSuccess={handleScanSuccess}
+          title="Escanear QR de Cosechero"
+          description="Apunte la cámara a la credencial del recolector para asignarlo automáticamente a la pesada."
         />
       </Card>
 
