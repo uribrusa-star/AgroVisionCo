@@ -833,95 +833,114 @@ export function ApplicationHistory() {
                             <MoreHorizontal className="h-4 w-4" />
                             <span>{new Date(selectedLog.date).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</span>
                         </div>
-                        <Card>
+                        <Card className="border-stone-200/80 dark:border-stone-800 shadow-none">
                             <CardContent className="p-4 space-y-4">
-                                <div className="space-y-1">
-                                    <p className="text-sm font-medium text-muted-foreground">Tipo de Actividad</p>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <Badge variant={typeInfo.variant as any}>{typeInfo.label}</Badge>
-                                        {selectedLog.type === 'Sanidad' && (() => {
-                                            const st = getSanitaryStatus(selectedLog);
-                                            return (
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                                                        st === 'resolved'
-                                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                                            : st === 'monitoring'
-                                                                ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                                                                : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
-                                                    }`}
-                                                >
+                                {/* Grilla 2 columnas en PC para aprovechar mejor el ancho */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-1.5">
+                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                            Tipo de Actividad
+                                        </p>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <Badge variant={typeInfo.variant as any}>{typeInfo.label}</Badge>
+                                            {selectedLog.type === 'Sanidad' && (() => {
+                                                const st = getSanitaryStatus(selectedLog);
+                                                return (
                                                     <span
-                                                        className={`h-1.5 w-1.5 rounded-full ${
+                                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                                                             st === 'resolved'
-                                                                ? 'bg-emerald-600'
+                                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
                                                                 : st === 'monitoring'
-                                                                    ? 'bg-amber-500'
-                                                                    : 'bg-red-600'
+                                                                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
+                                                                    : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900'
                                                         }`}
-                                                    />
-                                                    {st === 'resolved' ? 'Solucionado' : st === 'monitoring' ? 'En evaluación' : 'Activo'}
-                                                </span>
-                                            );
-                                        })()}
-                                    </div>
-                                </div>
-                                
-                                {(selectedLog.batchIds || selectedLog.batchId) && (
-                                  <div className="space-y-1">
-                                      <p className="text-sm font-medium text-muted-foreground">Lotes</p>
-                                      <div className="flex flex-wrap gap-1">
-                                        {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
-                                            selectedLog.batchIds.map(id => <Badge key={id} variant="outline">{id}</Badge>)
-                                        ) : (
-                                            <Badge variant="outline">{selectedLog.batchId}</Badge>
-                                        )}
-                                      </div>
-                                  </div>
-                                )}
-
-                                {selectedLog.supplies && selectedLog.supplies.length > 0 ? (
-                                    <div className="space-y-2">
-                                        <p className="text-sm font-medium text-muted-foreground">Insumos Aplicados</p>
-                                        <div className="flex flex-wrap gap-2">
-                                            {selectedLog.supplies.map((s, i) => (
-                                                <Badge key={i} variant="secondary" className="px-2 py-1">
-                                                    {s.name}: {s.quantity} kg/L
-                                                </Badge>
-                                            ))}
+                                                    >
+                                                        <span
+                                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                                st === 'resolved'
+                                                                    ? 'bg-emerald-600'
+                                                                    : st === 'monitoring'
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-red-600'
+                                                            }`}
+                                                        />
+                                                        {st === 'resolved' ? 'Solucionado' : st === 'monitoring' ? 'En evaluación' : 'Activo'}
+                                                    </span>
+                                                );
+                                            })()}
                                         </div>
                                     </div>
-                                ) : (
-                                    <>
-                                        {selectedLog.product && (
-                                            <div className="space-y-1">
-                                                <p className="text-sm font-medium text-muted-foreground">Producto / Detalle</p>
-                                                <p className="font-semibold">{selectedLog.product}</p>
-                                            </div>
-                                        )}
 
-                                        {selectedLog.quantityUsed && selectedLog.quantityUsed > 0 && (
-                                            <div className="space-y-1">
-                                                <p className="text-sm font-medium text-muted-foreground">Cantidad Aplicada</p>
-                                                <p className="font-semibold">{selectedLog.quantityUsed} kg/L</p>
+                                    <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
+                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                            Lotes
+                                        </p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
+                                                selectedLog.batchIds.map(id => <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950">{id}</Badge>)
+                                            ) : selectedLog.batchId ? (
+                                                <Badge variant="outline" className="bg-white dark:bg-stone-950">{selectedLog.batchId}</Badge>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">General</span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {selectedLog.supplies && selectedLog.supplies.length > 0 ? (
+                                        <div className="sm:col-span-2 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                Insumos Aplicados
+                                            </p>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {selectedLog.supplies.map((s, i) => (
+                                                    <Badge key={i} variant="secondary" className="px-2 py-0.5 font-mono tabular-nums">
+                                                        {s.name}: {s.quantity} kg/L
+                                                    </Badge>
+                                                ))}
                                             </div>
-                                        )}
-                                    </>
-                                )}
-                                
-                                 {selectedLog.diagnosis && (
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-medium text-muted-foreground">Diagnóstico</p>
-                                        <p className="font-semibold">{selectedLog.diagnosis} {selectedLog.probability && `(${selectedLog.probability}% de certeza)`}</p>
-                                    </div>
-                                )}
-                                
-                                {selectedLog.dissolution && (
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-medium text-muted-foreground">Preparación / Disolución</p>
-                                        <p className="font-semibold">{selectedLog.dissolution}</p>
-                                    </div>
-                                )}
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {selectedLog.product && (
+                                                <div className={`p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1 ${!selectedLog.quantityUsed && !selectedLog.dissolution && !selectedLog.diagnosis ? 'sm:col-span-2' : ''}`}>
+                                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                        Producto / Detalle
+                                                    </p>
+                                                    <p className="text-sm font-semibold text-foreground leading-snug">{selectedLog.product}</p>
+                                                </div>
+                                            )}
+
+                                            {selectedLog.quantityUsed && selectedLog.quantityUsed > 0 && (
+                                                <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                        Cantidad Aplicada
+                                                    </p>
+                                                    <p className="text-sm font-semibold font-mono tabular-nums text-foreground">{selectedLog.quantityUsed} kg/L</p>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+
+                                    {selectedLog.diagnosis && (
+                                        <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                Diagnóstico
+                                            </p>
+                                            <p className="text-sm font-semibold text-foreground leading-snug">
+                                                {selectedLog.diagnosis} {selectedLog.probability && `(${selectedLog.probability}% de certeza)`}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {selectedLog.dissolution && (
+                                        <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                                Preparación / Disolución
+                                            </p>
+                                            <p className="text-sm font-semibold text-foreground leading-snug">{selectedLog.dissolution}</p>
+                                        </div>
+                                    )}
+                                </div>
                                 
                                 {imagesToShow.length > 0 && (
                                     <div className="space-y-2">
