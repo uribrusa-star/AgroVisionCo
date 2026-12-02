@@ -27,6 +27,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { ImageUploadButton } from '@/components/ui/image-upload-button';
 import { ImageLightbox, type LightboxImageItem } from '@/components/ui/image-lightbox';
 
 const LogSchema = z.object({
@@ -364,50 +365,66 @@ export function ApplicationHistory() {
         </CardContent>
     </Card>
 
-    {/* Edit Dialog */}
+    {/* Edit Dialog — Estética formal AgTech B2B, ordenada y adaptada a móvil */}
     <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
-            <DialogHeader>
-            <DialogTitle>Editar Registro de Actividad</DialogTitle>
-            <DialogDescription>
-                Actualice los detalles del registro. Haga clic en guardar cuando haya terminado.
-            </DialogDescription>
+        <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+            <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                  <Edit className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1 text-left">
+                  <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                    Editar Registro de Actividad
+                  </DialogTitle>
+                  <DialogDescription className="text-[11px] text-stone-300 mt-0.5 text-left">
+                    Modificá los datos del registro y guardá los cambios al finalizar.
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
+
             <Form {...form}>
-            <form onSubmit={form.handleSubmit(onEditSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-6">
-                <FormField
-                    control={form.control}
-                    name="date"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Fecha y Hora</FormLabel>
-                        <FormControl>
-                            <Input type="datetime-local" {...field} disabled={!canManage || isPending} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                <div className="grid md:grid-cols-2 gap-4">
+            <form onSubmit={form.handleSubmit(onEditSubmit)} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white dark:bg-stone-950">
+                {/* 1. Datos Principales */}
+                <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    Datos Principales
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField
+                        control={form.control}
+                        name="date"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="text-xs font-medium">Fecha y Hora</FormLabel>
+                            <FormControl>
+                                <Input type="datetime-local" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
                     <FormField
                     control={form.control}
                     name="type"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Tipo de Actividad</FormLabel>
+                        <FormLabel className="text-xs font-medium">Tipo de Actividad</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value} disabled={!canManage || isPending}>
                             <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm">
                                 <SelectValue placeholder="Seleccione un tipo" />
                             </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                                <SelectItem value="Condiciones Ambientales">Condiciones Ambientales</SelectItem>
-                                <SelectItem value="Riego">Riego</SelectItem>
-                                <SelectItem value="Fertilización">Fertilización</SelectItem>
-                                <SelectItem value="Fumigación">Fumigación</SelectItem>
                                 <SelectItem value="Sanidad">Sanidad</SelectItem>
+                                <SelectItem value="Fumigación">Fumigación</SelectItem>
+                                <SelectItem value="Fertilización">Fertilización</SelectItem>
+                                <SelectItem value="Riego">Riego</SelectItem>
                                 <SelectItem value="Labor Cultural">Labor Cultural</SelectItem>
+                                <SelectItem value="Condiciones Ambientales">Condiciones Ambientales</SelectItem>
                                 <SelectItem value="Control">Control</SelectItem>
                             </SelectContent>
                         </Select>
@@ -415,43 +432,54 @@ export function ApplicationHistory() {
                         </FormItem>
                     )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="batchIds"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Lotes (Opcional - Dejar vacío para Aplicación General)</FormLabel>
-                          <FormControl>
-                            <MultiSelect
-                              options={batches.map(b => ({ label: b.id, value: b.id }))}
-                              selected={field.value || []}
-                              onChange={field.onChange}
-                              placeholder="Seleccionar lotes..."
-                              disabled={!canManage || isPending}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="batchIds"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium">
+                          Lotes afectados <span className="text-muted-foreground font-normal">(vacío = general)</span>
+                        </FormLabel>
+                        <FormControl>
+                          <MultiSelect
+                            options={batches.map(b => ({ label: b.id, value: b.id }))}
+                            selected={field.value || []}
+                            onChange={field.onChange}
+                            placeholder="Seleccionar lotes..."
+                            disabled={!canManage || isPending}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
+                {/* 2. Insumos (solo Fertilización / Fumigación) */}
                 {(form.watch('type') === 'Fertilización' || form.watch('type') === 'Fumigación') && (
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <FormLabel>Insumos Utilizados</FormLabel>
+                    <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                              Insumos Utilizados
+                            </p>
                             <Button 
                                 type="button" 
                                 variant="outline" 
                                 size="sm" 
                                 onClick={() => appendSupply({ name: '', quantity: 0, supplyId: '' })}
                                 disabled={isPending || !canManage}
+                                className="h-7 px-2.5 text-xs"
                             >
-                                <PlusCircle className="h-4 w-4 mr-2" /> Agregar
+                                <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Agregar
                             </Button>
                         </div>
+                        {supplyFields.length === 0 && (
+                          <p className="text-xs text-muted-foreground">No hay insumos cargados en esta aplicación.</p>
+                        )}
                         {supplyFields.map((item, index) => (
-                            <div key={item.id} className="grid grid-cols-12 gap-2 items-end border p-2 rounded-md">
+                            <div key={item.id} className="grid grid-cols-12 gap-2 items-center bg-white dark:bg-stone-950 p-2 rounded-lg border border-stone-200/80 dark:border-stone-800">
                                 <div className="col-span-7">
                                     <FormField
                                         control={form.control}
@@ -467,7 +495,7 @@ export function ApplicationHistory() {
                                                     value={field.value}
                                                 >
                                                     <FormControl>
-                                                        <SelectTrigger size="sm">
+                                                        <SelectTrigger className="h-8 text-xs">
                                                             <SelectValue placeholder="Producto" />
                                                         </SelectTrigger>
                                                     </FormControl>
@@ -481,26 +509,26 @@ export function ApplicationHistory() {
                                         )}
                                     />
                                 </div>
-                                <div className="col-span-4">
+                                <div className="col-span-3">
                                     <FormField
                                         control={form.control}
                                         name={`supplies.${index}.quantity`}
                                         render={({ field }) => (
                                             <FormItem>
                                                 <FormControl>
-                                                    <Input type="number" step="any" {...field} placeholder="Cant." className="h-8" />
+                                                    <Input type="number" step="any" {...field} placeholder="Cant." className="h-8 text-xs" />
                                                 </FormControl>
                                             </FormItem>
                                         )}
                                     />
                                 </div>
-                                <div className="col-span-1 flex justify-center">
+                                <div className="col-span-2 flex justify-end">
                                     <Button 
                                         type="button" 
                                         variant="ghost" 
                                         size="icon" 
                                         onClick={() => removeSupply(index)}
-                                        className="h-8 w-8 text-destructive"
+                                        className="h-8 w-8 text-destructive hover:bg-destructive/10"
                                     >
                                         <Trash2 className="h-4 w-4" />
                                     </Button>
@@ -510,32 +538,36 @@ export function ApplicationHistory() {
                     </div>
                 )}
 
+                {/* 3. Georreferenciación y Diagnóstico (solo Sanidad) */}
                 {form.watch('type') === 'Sanidad' && (
-                    <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-                        <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-semibold flex items-center gap-2">
-                                <Navigation className="h-4 w-4" /> Georreferenciación (GPS)
-                            </h4>
+                    <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                                <Navigation className="h-3.5 w-3.5 text-[#0D2618] dark:text-emerald-400 shrink-0" />
+                                <span>Georreferenciación (GPS)</span>
+                            </p>
                             <Button 
                                 type="button" 
                                 variant="outline" 
                                 size="sm" 
                                 onClick={captureGPS}
                                 disabled={isCapturingGps || isPending}
+                                className="w-full sm:w-auto h-8 text-xs font-medium bg-white dark:bg-stone-950"
                             >
-                                <MapPin className="mr-2 h-4 w-4" />
-                                {isCapturingGps ? "Capturando..." : "Obtener Ubicación Actual"}
+                                <MapPin className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">{isCapturingGps ? "Capturando..." : "Obtener Ubicación Actual"}</span>
                             </Button>
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+
+                        <div className="grid grid-cols-2 gap-3">
                             <FormField
                                 control={form.control}
                                 name="latitude"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-[10px] uppercase text-muted-foreground font-bold">Latitud</FormLabel>
+                                    <FormLabel className="text-[10px] uppercase text-muted-foreground font-semibold">Latitud</FormLabel>
                                     <FormControl>
-                                        <Input type="number" step="any" {...field} disabled={!canManage || isPending} />
+                                        <Input type="number" step="any" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 font-mono text-xs" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -546,9 +578,9 @@ export function ApplicationHistory() {
                                 name="longitude"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-[10px] uppercase text-muted-foreground font-bold">Longitud</FormLabel>
+                                    <FormLabel className="text-[10px] uppercase text-muted-foreground font-semibold">Longitud</FormLabel>
                                     <FormControl>
-                                        <Input type="number" step="any" {...field} disabled={!canManage || isPending} />
+                                        <Input type="number" step="any" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 font-mono text-xs" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -556,15 +588,15 @@ export function ApplicationHistory() {
                             />
                         </div>
                         
-                        <div className="grid grid-cols-2 gap-4 pt-2 border-t">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-stone-200/70 dark:border-stone-800">
                              <FormField
                                 control={form.control}
                                 name="diagnosis"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Diagnóstico</FormLabel>
+                                    <FormLabel className="text-xs font-medium">Diagnóstico</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="ej. Arañuela" {...field} disabled={!canManage || isPending} />
+                                        <Input placeholder="ej. Arañuela" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -575,9 +607,9 @@ export function ApplicationHistory() {
                                 name="probability"
                                 render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Certeza (%)</FormLabel>
+                                    <FormLabel className="text-xs font-medium">Certeza (%)</FormLabel>
                                     <FormControl>
-                                        <Input type="number" {...field} disabled={!canManage || isPending} />
+                                        <Input type="number" placeholder="0 - 100" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm font-mono" />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -587,94 +619,179 @@ export function ApplicationHistory() {
                     </div>
                 )}
 
-                 <FormField
-                    control={form.control}
-                    name="dissolution"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Preparación / Disolución</FormLabel>
-                        <FormControl>
-                        <Input placeholder="ej. Mochila 20L" {...field} disabled={!canManage || isPending} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                 <FormField
-                    control={form.control}
-                    name="product"
-                    render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Producto/Labor/Detalle (Opcional)</FormLabel>
-                        <FormControl>
-                        <Input placeholder="ej., Nitrato de Calcio" {...field} disabled={!canManage || isPending} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                    )}
-                />
-                <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Notas</FormLabel>
-                    <FormControl>
-                        <Textarea
-                        placeholder="Describa la aplicación, dosis, observaciones, etc."
-                        className="resize-none"
-                        {...field}
-                        disabled={!canManage || isPending}
-                        />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-                />
-                <div className="space-y-4">
-                  <FormLabel>Imágenes</FormLabel>
-                  {fields.map((item, index) => (
-                    <div key={item.id} className="flex items-center gap-2">
-                      <FormField
+                {/* 4. Detalle y Notas */}
+                <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    Detalle y Observaciones
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField
                         control={form.control}
-                        name={`images.${index}.url`}
+                        name="product"
                         render={({ field }) => (
-                          <FormItem className="flex-grow">
+                        <FormItem>
+                            <FormLabel className="text-xs font-medium">Producto / Detalle</FormLabel>
                             <FormControl>
-                              <Input placeholder={`https://ejemplo.com/imagen-${index + 1}.jpg`} {...field} disabled={!canManage || isPending} />
+                            <Input placeholder="ej. Plaga: Arañuela / Nitrato de Calcio" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" />
                             </FormControl>
                             <FormMessage />
-                          </FormItem>
+                        </FormItem>
                         )}
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        disabled={!canManage || isPending || fields.length <= 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => append({ url: '' })}
-                    disabled={!canManage || isPending || fields.length >= 5}
-                  >
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Añadir URL de Imagen
-                  </Button>
+                    />
+                    <FormField
+                        control={form.control}
+                        name="dissolution"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="text-xs font-medium">Preparación / Disolución</FormLabel>
+                            <FormControl>
+                            <Input placeholder="ej. Mochila 20L" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="notes"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel className="text-xs font-medium">Notas</FormLabel>
+                        <FormControl>
+                            <Textarea
+                            placeholder="Describa la aplicación, dosis, incidencia, observaciones, etc."
+                            className="resize-none bg-white dark:bg-stone-950 text-xs sm:text-sm min-h-[84px]"
+                            rows={3}
+                            {...field}
+                            disabled={!canManage || isPending}
+                            />
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                  />
                 </div>
-                <DialogFooter className="pt-4">
-                  <DialogClose asChild>
-                      <Button type="button" variant="secondary">Cancelar</Button>
-                  </DialogClose>
-                  <Button type="submit" disabled={isPending || !canManage}>{isPending ? 'Guardando...' : 'Guardar Cambios'}</Button>
-                </DialogFooter>
+
+                {/* 5. Evidencia Fotográfica (Subida directa + URLs) */}
+                <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                      Imágenes Adjuntas ({fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length}/5)
+                    </p>
+                    <ImageUploadButton
+                      label="Tomar / Subir foto"
+                      icon="camera"
+                      size="sm"
+                      variant="outline"
+                      multiple
+                      maxFiles={Math.max(1, 5 - fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length)}
+                      disabled={!canManage || isPending || fields.filter((_, i) => Boolean(form.watch(`images.${i}.url`))).length >= 5}
+                      className="w-full sm:w-auto h-8 text-xs font-semibold bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700"
+                      onImagesUploaded={(urls) => {
+                        const currentUrls = (form.getValues('images') || [])
+                          .map((img) => img.url?.trim())
+                          .filter(Boolean) as string[];
+                        const merged = [...currentUrls, ...urls].slice(0, 5);
+                        form.setValue(
+                          'images',
+                          merged.map((url) => ({ url })),
+                          { shouldDirty: true, shouldValidate: true }
+                        );
+                      }}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    {fields.map((item, index) => {
+                      const currentUrl = form.watch(`images.${index}.url`);
+                      return (
+                        <div key={item.id} className="flex items-center gap-2">
+                          {currentUrl ? (
+                            <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-stone-200 dark:border-stone-700 bg-stone-100 shrink-0">
+                              <img
+                                src={currentUrl}
+                                alt={`Vista previa ${index + 1}`}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="w-10 h-10 rounded-lg border border-dashed border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 flex items-center justify-center text-stone-400 shrink-0">
+                              <ImageIcon className="h-4 w-4" />
+                            </div>
+                          )}
+                          <FormField
+                            control={form.control}
+                            name={`images.${index}.url`}
+                            render={({ field }) => (
+                              <FormItem className="flex-1 min-w-0">
+                                <FormControl>
+                                  <Input
+                                    placeholder={`Pegá una URL o subí una foto (${index + 1})`}
+                                    {...field}
+                                    disabled={!canManage || isPending}
+                                    className="bg-white dark:bg-stone-950 h-9 text-xs"
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              if (fields.length <= 1) {
+                                form.setValue(`images.${index}.url`, '');
+                              } else {
+                                remove(index);
+                              }
+                            }}
+                            disabled={!canManage || isPending || (fields.length <= 1 && !currentUrl)}
+                            className="h-9 w-9 text-destructive hover:bg-destructive/10 shrink-0"
+                            title="Quitar imagen"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {fields.length < 5 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => append({ url: '' })}
+                      disabled={!canManage || isPending}
+                      className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+                      Añadir otra URL manualmente
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Pie fijo con botones bien separados en móvil y PC */}
+              <div className="px-4 sm:px-5 py-3 bg-stone-50/90 dark:bg-stone-900/80 border-t border-stone-200/80 dark:border-stone-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
+                <DialogClose asChild>
+                    <Button type="button" variant="outline" className="w-full sm:w-auto h-9 text-xs sm:text-sm font-medium">
+                      Cancelar
+                    </Button>
+                </DialogClose>
+                <Button
+                  type="submit"
+                  disabled={isPending || !canManage}
+                  className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white"
+                >
+                  {isPending ? 'Guardando...' : 'Guardar Cambios'}
+                </Button>
+              </div>
             </form>
             </Form>
         </DialogContent>
