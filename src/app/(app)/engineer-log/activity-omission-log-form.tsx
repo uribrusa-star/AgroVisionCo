@@ -20,7 +20,7 @@ import { ImageWithHint } from '@/lib/types';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, X } from 'lucide-react';
 import { ImageUploadButton } from '@/components/ui/image-upload-button';
 
 const LogSchema = z.object({
@@ -182,73 +182,58 @@ export function ActivityOmissionLogForm() {
               )}
             />
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <FormLabel>Imágenes (Opcional - máx 5)</FormLabel>
                 <ImageUploadButton
-                  onImageUploaded={(url) => {
-                    const current = form.getValues('images') || [];
-                    const emptyIdx = current.findIndex(img => !img.url);
-                    if (emptyIdx !== -1) {
-                      form.setValue(`images.${emptyIdx}.url`, url, { shouldValidate: true });
-                    } else if (current.length < 5) {
-                      append({ url });
-                    }
+                  multiple
+                  maxFiles={Math.max(1, 5 - (form.watch('images') || []).filter((img) => Boolean(img.url)).length)}
+                  onImagesUploaded={(urls) => {
+                    const existing = (form.getValues('images') || [])
+                      .map((img) => img.url?.trim())
+                      .filter(Boolean) as string[];
+                    const merged = [...existing, ...urls].slice(0, 5);
+                    form.setValue(
+                      'images',
+                      merged.map((url) => ({ url })),
+                      { shouldValidate: true }
+                    );
                   }}
-                  disabled={!canManage || isPending || fields.length >= 5}
+                  disabled={!canManage || isPending || (form.watch('images') || []).filter((img) => Boolean(img.url)).length >= 5}
                   label="Tomar / Subir Foto"
                   className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
                 />
               </div>
 
-              {fields.map((item, index) => {
-                const currentUrl = form.watch(`images.${index}.url`);
+              {(() => {
+                const uploadedImages = (form.watch('images') || [])
+                  .map((img, index) => ({ url: img.url?.trim() || '', index }))
+                  .filter((item) => Boolean(item.url));
+                if (uploadedImages.length === 0) return null;
                 return (
-                  <div key={item.id} className="space-y-2 p-2.5 rounded-lg border bg-muted/20">
-                    <div className="flex items-center gap-2">
-                      <FormField
-                        control={form.control}
-                        name={`images.${index}.url`}
-                        render={({ field }) => (
-                          <FormItem className="flex-grow">
-                            <FormControl>
-                              <Input placeholder={`https://ejemplo.com/imagen-${index + 1}.jpg o subir foto`} {...field} disabled={!canManage || isPending} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <ImageUploadButton
-                        onImageUploaded={(url) => form.setValue(`images.${index}.url`, url, { shouldValidate: true })}
-                        disabled={!canManage || isPending}
-                        label="Subir"
-                        size="sm"
-                        variant="outline"
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        disabled={!canManage || isPending || fields.length <= 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-
-                    {currentUrl && (
-                      <div className="flex items-center gap-2 pt-1">
-                        <div className="relative w-14 h-14 rounded border overflow-hidden bg-background shrink-0">
-                          <img src={currentUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
-                        </div>
-                        <span className="text-[11px] text-muted-foreground truncate font-mono">
-                          {currentUrl}
-                        </span>
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2 p-2.5 rounded-lg border border-stone-200 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/60">
+                    {uploadedImages.map((item, idx) => (
+                      <div key={`${item.url}-${idx}`} className="relative h-16 rounded-md overflow-hidden border bg-background">
+                        <img src={item.url} alt={`Foto ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (fields.length <= 1) {
+                              form.setValue(`images.${item.index}.url`, '');
+                            } else {
+                              remove(item.index);
+                            }
+                          }}
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center transition-colors"
+                          aria-label="Quitar foto"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
-                    )}
+                    ))}
                   </div>
                 );
-              })}
+              })()}
             </div>
           </CardContent>
           {canManage && (

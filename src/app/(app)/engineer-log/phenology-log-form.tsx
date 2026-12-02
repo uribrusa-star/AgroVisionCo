@@ -337,55 +337,6 @@ export function PhenologyLogForm() {
                   </div>
                 </div>
               )}
-
-              {fields.map((item, index) => {
-                const currentUrl = form.watch(`images.${index}.url`);
-                return (
-                  <div key={item.id} className="space-y-2 p-2.5 rounded-lg border bg-muted/20">
-                    <div className="flex items-center gap-2">
-                      <FormField
-                        control={form.control}
-                        name={`images.${index}.url`}
-                        render={({ field }) => (
-                          <FormItem className="flex-grow">
-                            <FormControl>
-                              <Input placeholder={`Foto ${index + 1}`} {...field} disabled={!canManage || isPending} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <ImageUploadButton
-                        onImageUploaded={(url) => form.setValue(`images.${index}.url`, url)}
-                        disabled={!canManage || isPending}
-                        label="Subir"
-                        size="sm"
-                        variant="outline"
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => remove(index)}
-                        disabled={!canManage || isPending || fields.length <= 1}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-
-                    {currentUrl && (
-                      <div className="flex items-center gap-2 pt-1">
-                        <div className="relative w-14 h-14 rounded border overflow-hidden bg-background shrink-0">
-                          <img src={currentUrl} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
-                        </div>
-                        <span className="text-[11px] text-muted-foreground truncate font-mono">
-                          {currentUrl}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
             </div>
           </CardContent>
           {canManage && (

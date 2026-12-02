@@ -125,12 +125,12 @@ export function NotesHistory() {
   return (
     <>
       <Card className="overflow-hidden">
-        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight">
-                <NotebookText className="w-4 h-4 sm:w-5 sm:h-5 text-primary shrink-0" />
+        <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4 space-y-1">
+            <CardTitle className="flex items-center gap-2 text-[19px] sm:text-2xl font-bold tracking-tight whitespace-nowrap">
+                <NotebookText className="w-5 h-5 text-primary shrink-0" />
                 <span>Historial de Observaciones</span>
             </CardTitle>
-            <CardDescription className="text-xs sm:text-sm">
+            <CardDescription className="text-[13px] sm:text-sm leading-snug">
               Sus últimas notas y registros de actividad omitida.
             </CardDescription>
         </CardHeader>
