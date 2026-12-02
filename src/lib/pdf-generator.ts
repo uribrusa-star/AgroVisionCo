@@ -832,13 +832,13 @@ export const generateAgronomistReportPDF = (
   // ═══════════════════════════════════════════════════════════════════════
   doc.addPage();
   addHeader();
-  yPos = 35;
+  yPos = 32;
 
-  doc.setFontSize(18);
+  doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('RESUMEN EJECUTIVO Y DIAGNÓSTICO', 15, yPos);
-  yPos += 10;
+  yPos += 8;
 
   const kpiW = (pageWidth - 45) / 4;
   const drawKpi = (title: string, value: string, riskLevel: string | number, x: number) => {
@@ -849,17 +849,17 @@ export const generateAgronomistReportPDF = (
 
     doc.setFillColor(lightGreen[0], lightGreen[1], lightGreen[2]);
     doc.setDrawColor(col[0], col[1], col[2]);
-    doc.setLineWidth(0.6);
-    doc.roundedRect(x, yPos, kpiW, 20, 2, 2, 'FD');
+    doc.setLineWidth(0.5);
+    doc.roundedRect(x, yPos, kpiW, 18, 2, 2, 'FD');
 
-    doc.setFontSize(7.5); doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7); doc.setFont('helvetica', 'bold');
     doc.setTextColor(techGrey[0], techGrey[1], techGrey[2]);
-    doc.text(title, x + 5, yPos + 6);
+    doc.text(title, x + 4.5, yPos + 5.5);
 
     doc.setFontSize(9.5); doc.setFont('helvetica', 'bold');
     doc.setTextColor(col[0], col[1], col[2]);
     const valText = doc.splitTextToSize(String(value).toUpperCase(), kpiW - 8);
-    doc.text(valText, x + 5, yPos + 14);
+    doc.text(valText, x + 4.5, yPos + 13);
   };
 
   drawKpi('ESTADO GENERAL', reportData.executiveSummary.generalStatus, reportData.executiveSummary.generalStatus, 15);
@@ -867,46 +867,46 @@ export const generateAgronomistReportPDF = (
   drawKpi('RIESGO SANITARIO', reportData.technicalAnalysis.health.risk, reportData.technicalAnalysis.health.risk, 15 + (kpiW + 5) * 2);
   drawKpi('ALERTAS ACTIVAS', `${reportData.executiveSummary.criticalAlertsCount} ALERTAS`, reportData.executiveSummary.criticalAlertsCount, 15 + (kpiW + 5) * 3);
 
-  yPos += 28;
+  yPos += 25;
 
-  doc.setFontSize(14);
+  doc.setFontSize(12.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('SÍNTESIS DEL ESTADO PRODUCTIVO', 15, yPos);
-  yPos += 8;
+  yPos += 6;
 
   const executiveSummaryFull = (reportData.executiveSummary.conclusions || []).join('\n\n');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(30, 30, 30);
-  yPos = renderMarkdown(executiveSummaryFull, 15, yPos, pageWidth - 30) + 8;
+  yPos = renderMarkdown(executiveSummaryFull, 15, yPos, pageWidth - 30) + 5;
 
-  doc.setFontSize(14);
+  doc.setFontSize(12.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
   doc.text('RECOMENDACIÓN PRINCIPAL', 15, yPos);
-  yPos += 8;
+  yPos += 6;
 
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(30, 30, 30);
-  yPos = renderMarkdown(reportData.executiveSummary.mainRecommendation || '', 15, yPos, pageWidth - 30) + 10;
+  yPos = renderMarkdown(reportData.executiveSummary.mainRecommendation || '', 15, yPos, pageWidth - 30) + 6;
 
   // INSIGHT DE INTELIGENCIA ARTIFICIAL (Ubicado estratégicamente luego de la Recomendación Principal)
   if (reportData.aiInsight) {
-    if (yPos > pageHeight - 45) {
+    if (yPos > pageHeight - 40) {
       doc.addPage();
       addHeader();
-      yPos = 35;
+      yPos = 32;
     }
 
-    doc.setFontSize(14);
+    doc.setFontSize(12.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
     doc.text('INSIGHT DE INTELIGENCIA ARTIFICIAL', 15, yPos);
-    yPos += 8;
+    yPos += 6;
 
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.setTextColor(30, 30, 30);
-    yPos = renderMarkdown(reportData.aiInsight || '', 15, yPos, pageWidth - 30) + 12;
+    yPos = renderMarkdown(reportData.aiInsight || '', 15, yPos, pageWidth - 30) + 8;
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -1397,30 +1397,31 @@ export const generateProducerHarvestReportPDF = (
   doc.text(noteLines, 15, yPos);
   yPos += (noteLines.length * 4.5) + 6;
 
-  const renderChartWithAnalysis = (title: string, imgData: string, analysis: string) => {
+  const renderChartSideBySide = (
+    graphTitle: string,
+    imgData: string,
+    analysisTitle: string,
+    analysis: string
+  ) => {
     if (!imgData && !analysis) return;
 
-    const fullW = pageWidth - 30; // 180mm
-    const maxImgW = 156;
-    const maxImgH = 66;
-    let drawW = maxImgW;
-    let drawH = 55;
+    const imgColW = 102;
+    const gap = 6;
+    const textColX = 15 + imgColW + gap;
+    const textColW = pageWidth - 15 - textColX; // 72mm
 
+    let graphH = 56;
     if (imgData) {
       const props = doc.getImageProperties(imgData);
-      const ratio = props.height / props.width;
-      drawH = maxImgW * ratio;
-      if (drawH > maxImgH) {
-        drawH = maxImgH;
-        drawW = drawH / ratio;
-      }
+      graphH = Math.min((props.height * imgColW) / props.width, 68);
     }
 
-    doc.setFontSize(9.5);
+    const cleanAnalysis = (analysis || '').replace(/\*\*/g, '').trim();
+    doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    const estLines = doc.splitTextToSize(analysis || '', fullW);
-    const estTextH = estLines.length * 4.7 + 6;
-    const blockH = 7 + (imgData ? drawH + 6 : 0) + estTextH + 8;
+    const lines = cleanAnalysis ? doc.splitTextToSize(cleanAnalysis, textColW) : [];
+    const textH = lines.length * 4.4 + 4;
+    const blockH = Math.max(graphH + 6, textH + 6) + 10;
 
     if (yPos + blockH > pageHeight - 18) {
       doc.addPage();
@@ -1428,62 +1429,68 @@ export const generateProducerHarvestReportPDF = (
       yPos = 32;
     }
 
-    doc.setFontSize(11.5);
+    doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(darkGreen[0], darkGreen[1], darkGreen[2]);
-    doc.text(title.toUpperCase(), 15, yPos);
-    yPos += 3.5;
+    doc.text(graphTitle.toUpperCase(), 15, yPos);
+    doc.text(analysisTitle.toUpperCase(), textColX, yPos);
 
     if (imgData) {
-      const xOffset = 15 + (fullW - drawW) / 2;
       doc.setDrawColor(225, 229, 232);
       doc.setLineWidth(0.3);
-      doc.roundedRect(xOffset - 1, yPos, drawW + 2, drawH + 2, 1.5, 1.5, 'S');
-      doc.addImage(imgData, 'PNG', xOffset, yPos + 1, drawW, drawH, undefined, 'NONE');
-      yPos += drawH + 7;
+      doc.roundedRect(14.5, yPos + 3.5, imgColW + 1, graphH + 1, 1.2, 1.2, 'S');
+      doc.addImage(imgData, 'PNG', 15, yPos + 4, imgColW, graphH, undefined, 'NONE');
     }
 
-    if (analysis) {
-      doc.setFontSize(9.5);
-      doc.setTextColor(30, 30, 30);
-      yPos = renderRichMarkdown(analysis, 15, yPos, fullW) + 4;
+    if (cleanAnalysis) {
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(35, 35, 35);
+      doc.text(lines, textColX, yPos + 8);
     }
+
+    yPos += Math.max(graphH + 6, textH + 6) + 12;
   };
 
   const highestCostCategory = Object.entries(stats.costByCategory).sort((a, b) => b[1] - a[1])[0];
   const costPerKgVal = stats.totalProduction > 0 ? Math.round(stats.totalCost / stats.totalProduction) : 0;
 
-  renderChartWithAnalysis(
+  renderChartSideBySide(
     'Evolución de Cosecha Mensual',
     charts.monthlyHarvest,
+    'Análisis de Cosecha',
     reportData.graphicalAnalysis?.monthlyHarvest ||
       `La campaña acumula ${formatKg(stats.totalProduction)} kg totales distribuidos a lo largo de los meses productivos, con marcada estacionalidad en el pico de primavera.`
   );
 
-  renderChartWithAnalysis(
+  renderChartSideBySide(
     'Rendimiento por Lote',
     charts.batchYield,
+    'Análisis por Lote',
     reportData.graphicalAnalysis?.batchYield ||
       `Comparativa de volumen acumulado entre los lotes activos del establecimiento, alcanzando un rendimiento global de ${Math.round(stats.totalProduction / stats.farmArea).toLocaleString('es-AR')} kg/ha sobre ${stats.farmArea} ha.`
   );
 
-  renderChartWithAnalysis(
+  renderChartSideBySide(
     'Tendencia de Rentabilidad',
     charts.profitabilityTrend,
+    'Lectura de Rentabilidad',
     reportData.graphicalAnalysis?.profitabilityTrend ||
       `Evolución mensual del margen neto (ingresos menos costos operativos), reflejando la inversión inicial de implantación y el posterior recupero comercial con un margen acumulado de $${formatArs(stats.totalIncome - stats.totalCost)} ARS.`
   );
 
-  renderChartWithAnalysis(
+  renderChartSideBySide(
     'Ingresos Mensuales',
     charts.monthlyIncome,
+    'Análisis Comercial',
     reportData.graphicalAnalysis?.monthlyIncome ||
       `Los ingresos brutos acumulados alcanzan $${formatArs(stats.totalIncome)} ARS en la campaña, mostrando la concentración temporal de las ventas registradas.`
   );
 
-  renderChartWithAnalysis(
+  renderChartSideBySide(
     'Distribución de Costos Operativos',
     charts.costDistribution,
+    'Estructura de Costos',
     reportData.graphicalAnalysis?.costDistribution ||
       `El costo operativo total asciende a $${formatArs(stats.totalCost)} ARS (equivalente a $${costPerKgVal.toLocaleString('es-AR')}/kg producido). La categoría de mayor incidencia es ${highestCostCategory ? highestCostCategory[0] : 'Insumos'} con un ${highestCostCategory && stats.totalCost > 0 ? ((highestCostCategory[1] / stats.totalCost) * 100).toFixed(1) : '0'}%.`
   );
