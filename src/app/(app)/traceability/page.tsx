@@ -202,6 +202,55 @@ export default function TraceabilityPage() {
     });
   }, [timelineEvents, categoryFilter, searchQuery]);
 
+  const traceabilityStats = useMemo(() => {
+    if (selectedBatch) {
+      const batchHarvests = harvests.filter(
+        (h) => h.batchNumber === selectedBatch.id || h.batchNumber.split(',').map((s) => s.trim()).includes(selectedBatch.id)
+      );
+      const totalKg = batchHarvests.reduce((acc, h) => acc + (Number(h.kilograms) || 0), 0);
+      const phiStatus = getBatchPhiStatus(selectedBatch.id, agronomistLogs);
+      const sanitaryEvents = timelineEvents.filter((e) => e.category === 'Sanidad');
+      const activeSanitary = sanitaryEvents.filter((e) => e.sanitaryStatus !== 'resolved').length;
+      const totalArea = (selectedBatch.varieties || []).reduce((s, v) => s + (Number(v.area) || 0), 0);
+      const totalPlants = (selectedBatch.varieties || []).reduce((s, v) => s + (Number(v.plantCount) || 0), 0);
+
+      return {
+        isBatchSelected: true,
+        totalKg,
+        harvestCount: batchHarvests.length,
+        isBpaCompliant: !phiStatus.isBlocked,
+        phiUnlockDate: phiStatus.unlockDate,
+        enabledLots: !phiStatus.isBlocked ? 1 : 0,
+        totalLots: batches.length,
+        eventsCount: timelineEvents.length,
+        activeSanitary,
+        totalSanitary: sanitaryEvents.length,
+        totalArea,
+        totalPlants,
+      };
+    }
+
+    const totalKg = harvests.reduce((acc, h) => acc + (Number(h.kilograms) || 0), 0);
+    const enabledLots = batches.filter((b) => !getBatchPhiStatus(b.id, agronomistLogs).isBlocked).length;
+    const allSanitary = agronomistLogs.filter((l) => l.type === 'Sanidad');
+    const activeSanitary = allSanitary.filter((l) => getSanitaryStatus(l) !== 'resolved').length;
+
+    return {
+      isBatchSelected: false,
+      totalKg,
+      harvestCount: harvests.length,
+      isBpaCompliant: enabledLots === batches.length,
+      phiUnlockDate: null as Date | null,
+      enabledLots,
+      totalLots: batches.length,
+      eventsCount: agronomistLogs.length + phenologyLogs.length + harvests.length,
+      activeSanitary,
+      totalSanitary: allSanitary.length,
+      totalArea: 0,
+      totalPlants: 0,
+    };
+  }, [selectedBatch, batches, harvests, agronomistLogs, phenologyLogs, timelineEvents]);
+
   const [isExportPending, startExportTransition] = useTransition();
   const isGeneratingRef = React.useRef(false);
 
@@ -321,16 +370,16 @@ export default function TraceabilityPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Trazabilidad y Reportes"
-        description="Historial completo del cultivo y exportación de datos oficiales."
+        description="Historial auditado del cultivo, cumplimiento BPA y exportación oficial."
         className="mb-0 pb-0"
       >
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[180px]">
-                    <Calendar className="mr-2 h-4 w-4" />
+                <SelectTrigger className="w-[168px] h-9 text-xs sm:text-sm bg-white dark:bg-stone-950 border-stone-200/80 dark:border-stone-800">
+                    <Calendar className="mr-2 h-3.5 w-3.5 text-stone-500 shrink-0" />
                     <SelectValue placeholder="Seleccionar Mes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -347,27 +396,125 @@ export default function TraceabilityPage() {
                     })}
                 </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" onClick={handleExportMonthly}>
-                <Download className="mr-2 h-4 w-4" /> Exportar Mes
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportMonthly}
+              className="h-9 px-3 text-xs sm:text-sm font-semibold border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-950 hover:bg-stone-100 dark:hover:bg-stone-900"
+            >
+                <Download className="mr-1.5 h-3.5 w-3.5" /> Exportar Mes
             </Button>
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Batch Selector and Info */}
-        <div className="lg:col-span-1 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Filter className="h-5 w-5 text-primary" />
-                Seleccionar Lote
-              </CardTitle>
-              <CardDescription>Visualiza la trazabilidad por sector.</CardDescription>
+      {/* 1. Franja de KPIs de Trazabilidad */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            {traceabilityStats.isBatchSelected ? `Cosecha ${selectedBatch?.id}` : 'Cosecha Trazada'}
+          </p>
+          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 truncate">
+            {traceabilityStats.totalKg.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg
+          </p>
+          <p className="text-[11px] text-muted-foreground mt-0.5 truncate font-mono tabular-nums">
+            {traceabilityStats.harvestCount} {traceabilityStats.harvestCount === 1 ? 'cosecha registrada' : 'cosechas registradas'}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Estado BPA / PHI
+          </p>
+          {traceabilityStats.isBatchSelected ? (
+            <>
+              <p className={cn(
+                "text-lg sm:text-xl font-bold mt-1 truncate",
+                traceabilityStats.isBpaCompliant ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"
+              )}>
+                {traceabilityStats.isBpaCompliant ? 'Apto Cosecha' : 'En Carencia'}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate font-mono tabular-nums">
+                {traceabilityStats.isBpaCompliant
+                  ? 'Sin carencia PHI activa'
+                  : traceabilityStats.phiUnlockDate
+                    ? `Libera: ${format(traceabilityStats.phiUnlockDate, 'dd/MM/yyyy')}`
+                    : 'Período de carencia activo'}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+                {traceabilityStats.enabledLots} <span className="text-sm font-normal text-muted-foreground">/ {traceabilityStats.totalLots}</span>
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                Lotes aptos para cosecha
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Eventos Trazados
+          </p>
+          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+            {traceabilityStats.eventsCount}
+          </p>
+          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+            {traceabilityStats.isBatchSelected ? 'En la cronología del lote' : 'Total en el establecimiento'}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+          <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Focos Sanitarios
+          </p>
+          <p className={cn(
+            "text-xl sm:text-2xl font-bold font-mono tabular-nums mt-1",
+            traceabilityStats.activeSanitary > 0 ? "text-red-600 dark:text-red-400" : "text-foreground"
+          )}>
+            {traceabilityStats.activeSanitary}
+          </p>
+          <p className="text-[11px] text-muted-foreground mt-0.5 truncate font-mono tabular-nums">
+            {traceabilityStats.activeSanitary > 0
+              ? `Abiertos de ${traceabilityStats.totalSanitary} históricos`
+              : `${traceabilityStats.totalSanitary} registrados, todos controlados`}
+          </p>
+        </div>
+      </div>
+
+      {/* 2. Cuerpo Principal: Ficha del Lote (izq) + Cronología (der) */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        {/* Columna Izquierda: Selector y Ficha Técnica del Lote */}
+        <div className="lg:col-span-1 space-y-4">
+          <Card className="rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
+            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                  <Filter className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                    Ficha del Lote
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Seleccioná un lote para auditar su trazabilidad.
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <Select value={selectedBatchId} onValueChange={setSelectedBatchId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Elige un lote..." />
+
+            <CardContent className="p-4 sm:p-5 space-y-4">
+              <Select
+                value={selectedBatchId}
+                onValueChange={(val) => {
+                  setSelectedBatchId(val);
+                  setCategoryFilter('all');
+                  setSearchQuery('');
+                }}
+              >
+                <SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm border-stone-200/90 dark:border-stone-700">
+                  <SelectValue placeholder="Elegí un lote..." />
                 </SelectTrigger>
                 <SelectContent>
                   {batches.map(b => (
@@ -378,67 +525,131 @@ export default function TraceabilityPage() {
                 </SelectContent>
               </Select>
 
+              {/* Acceso rápido a lotes con un clic */}
+              {batches.length > 0 && batches.length <= 8 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {batches.map((b) => {
+                    const isSelected = selectedBatchId === b.id;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedBatchId(b.id);
+                          setCategoryFilter('all');
+                          setSearchQuery('');
+                        }}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-[11px] font-semibold font-mono border transition-all cursor-pointer",
+                          isSelected
+                            ? "bg-[#0D2618] text-white border-[#0D2618]"
+                            : "bg-stone-50 dark:bg-stone-900 text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800"
+                        )}
+                      >
+                        {b.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {selectedBatch && (
-                <div className="pt-4 space-y-4">
-                  <Separator />
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">Variedades</p>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedBatch.varieties?.map((v, i) => (
-                        <Badge key={i} variant="secondary">{v.name} ({v.plantCount})</Badge>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <p className="font-medium text-muted-foreground">Estado</p>
-                      <p className={cn("capitalize font-bold", selectedBatch.status === 'completed' ? 'text-emerald-600' : 'text-blue-600')}>
+                <div className="space-y-3.5 pt-1">
+                  {/* Datos técnicos del lote en 2 columnas */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        Estado
+                      </p>
+                      <p className={cn("text-xs sm:text-sm font-semibold mt-0.5", selectedBatch.status === 'completed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground')}>
                         {selectedBatch.status === 'completed' ? 'Finalizado' : 'Activo'}
                       </p>
                     </div>
-                    <div>
-                      <p className="font-medium text-muted-foreground">Inicio</p>
-                      <p>{format(new Date(selectedBatch.preloadedDate), 'dd MMM yyyy', { locale: es })}</p>
+                    <div className="p-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        Inicio de Ciclo
+                      </p>
+                      <p className="text-xs sm:text-sm font-semibold font-mono tabular-nums text-foreground mt-0.5">
+                        {format(new Date(selectedBatch.preloadedDate), 'dd/MM/yyyy')}
+                      </p>
                     </div>
+                    {traceabilityStats.totalArea > 0 && (
+                      <div className="p-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                          Superficie
+                        </p>
+                        <p className="text-xs sm:text-sm font-semibold font-mono tabular-nums text-foreground mt-0.5">
+                          {traceabilityStats.totalArea.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ha
+                        </p>
+                      </div>
+                    )}
+                    {traceabilityStats.totalPlants > 0 && (
+                      <div className="p-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                          Plantas
+                        </p>
+                        <p className="text-xs sm:text-sm font-semibold font-mono tabular-nums text-foreground mt-0.5">
+                          {traceabilityStats.totalPlants.toLocaleString('es-AR')}
+                        </p>
+                      </div>
+                    )}
                   </div>
 
+                  {/* Variedades */}
+                  {selectedBatch.varieties && selectedBatch.varieties.length > 0 && (
+                    <div className="p-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                        Variedades Implantadas
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedBatch.varieties.map((v, i) => (
+                          <Badge key={i} variant="outline" className="bg-white dark:bg-stone-950 text-[11px] font-medium">
+                            {v.name}{v.plantCount ? ` · ${Number(v.plantCount).toLocaleString('es-AR')} pl.` : ''}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Validación BPA sobria sin emojis */}
                   {(() => {
                     const phiStatus = getBatchPhiStatus(selectedBatch.id, agronomistLogs);
                     const isBpaCertified = !phiStatus.isBlocked;
                     return (
                       <div className={cn(
-                        "p-3 rounded-lg border flex items-center justify-between gap-2 transition-colors",
+                        "p-3 rounded-xl border flex items-start gap-2.5 transition-colors",
                         isBpaCertified 
-                          ? "bg-emerald-50 border-emerald-200 text-emerald-800" 
-                          : "bg-amber-50 border-amber-200 text-amber-800"
+                          ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200/90 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200" 
+                          : "bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/90 dark:border-amber-900 text-amber-900 dark:text-amber-200"
                       )}>
-                        <div className="flex items-center gap-2">
-                          <ShieldCheck className={cn("h-5 w-5 flex-shrink-0", isBpaCertified ? "text-emerald-600" : "text-amber-600")} />
-                          <div>
-                            <p className="font-bold text-xs">
-                              {isBpaCertified ? "🟢 Sello BPA Cumplido / Certificado" : "🟡 BPA En Revisión (Carencia Activa)"}
-                            </p>
-                            <p className="text-[11px] opacity-80">
-                              {isBpaCertified 
-                                ? "Libre de residuos químicos y apto para cosecha." 
-                                : `En carencia hasta ${phiStatus.releaseDateFormatted || ''}.`}
+                        <ShieldCheck className={cn("h-4 w-4 shrink-0 mt-0.5", isBpaCertified ? "text-emerald-700 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400")} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", isBpaCertified ? "bg-emerald-600" : "bg-amber-500")} />
+                            <p className="font-semibold text-xs leading-tight">
+                              {isBpaCertified ? "Sello BPA Cumplido" : "Carencia PHI Activa"}
                             </p>
                           </div>
+                          <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                            {isBpaCertified 
+                              ? "Cumple período de carencia y apto para cosecha." 
+                              : `Liberación estimada: ${phiStatus.unlockDate ? format(phiStatus.unlockDate, 'dd/MM/yyyy') : 'pendiente'}.`}
+                          </p>
                         </div>
-                        <Award className={cn("h-6 w-6 flex-shrink-0", isBpaCertified ? "text-amber-500" : "text-gray-300")} />
                       </div>
                     );
                   })()}
 
+                  {/* Botón principal de exportación PDF */}
                   <Button 
-                    className="w-full bg-[#2d4a22] hover:bg-[#1a2d13] text-white font-bold transition-all shadow-md" 
+                    className="w-full h-9 bg-[#0D2618] hover:bg-[#153e27] text-white font-semibold text-xs sm:text-sm shadow-none transition-colors" 
                     onClick={handleExportTraceability}
                     disabled={isExportPending}
                   >
                     {isExportPending ? (
                       <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
-                        <span className="animate-pulse">Generando PDF Lote {selectedBatch.id}...</span>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-300" />
+                        <span>Generando PDF Lote {selectedBatch.id}...</span>
                       </>
                     ) : (
                       <>
@@ -449,39 +660,40 @@ export default function TraceabilityPage() {
                   </Button>
                 </div>
               )}
-            </CardContent>
-          </Card>
 
-          <Card className="bg-gradient-to-br from-emerald-50 to-green-100/60 border-emerald-300/50 shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-1.5 text-emerald-900 font-bold">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" /> Sello Oficial Buenas Prácticas (BPA)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-emerald-800 leading-relaxed">
-                El sistema valida matemáticamente el cumplimiento del período de carencia (PHI) y monitorea el manejo sanitario y fenológico de cada lote para emitir el Sello de Calidad al comprador.
-              </p>
+              {/* Nota técnica discreta BPA */}
+              <div className="pt-3 border-t border-stone-100 dark:border-stone-800/80 flex items-start gap-2 text-[11px] text-muted-foreground leading-relaxed">
+                <Award className="h-3.5 w-3.5 text-stone-400 shrink-0 mt-0.5" />
+                <p>
+                  Validación automática de períodos de carencia (PHI), registros sanitarios y fenología para emisión de reportes BPA.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Right Column: Timeline */}
+        {/* Columna Derecha: Cronología del Cultivo */}
         <div className="lg:col-span-2">
-          <Card className="h-full">
-            <CardHeader className="border-b pb-4 space-y-3">
+          <Card className="h-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
+            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
               <div className="flex flex-row items-center justify-between gap-2">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <History className="h-5 w-5 text-primary" />
-                    Cronología del Cultivo
-                  </CardTitle>
-                  <CardDescription>Filtrá por tipo de evento o buscá enfermedades, insumos y aplicaciones.</CardDescription>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                    <History className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                      Cronología del Cultivo
+                    </CardTitle>
+                    <CardDescription className="text-xs mt-0.5 truncate">
+                      Filtrá por tipo de evento o buscá enfermedades, insumos y aplicaciones.
+                    </CardDescription>
+                  </div>
                 </div>
                 {selectedBatchId && (
-                  <Badge variant="outline" className="bg-primary/5 font-mono tabular-nums shrink-0">
+                  <Badge variant="outline" className="bg-white dark:bg-stone-950 border-stone-200/80 dark:border-stone-700 font-mono tabular-nums shrink-0 text-[11px]">
                     {filteredTimelineEvents.length === timelineEvents.length
-                      ? `${timelineEvents.length} Eventos`
+                      ? `${timelineEvents.length} eventos`
                       : `${filteredTimelineEvents.length} de ${timelineEvents.length}`}
                   </Badge>
                 )}
