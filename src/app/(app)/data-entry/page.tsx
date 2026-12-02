@@ -100,7 +100,7 @@ export default function DataEntryPage() {
       <div className="w-full max-w-7xl mx-auto space-y-8">
         
         {/* Sección 1: Formulario de Producción y (Calculadora o Historial) */}
-        <div id="section-production" className="scroll-mt-6 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <div id="section-production" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <div>
                <ProductionForm onToggleCalculator={() => setShowCalculator(!showCalculator)} showCalculator={showCalculator} />
             </div>
@@ -128,12 +128,12 @@ export default function DataEntryPage() {
         </div>
 
         {/* Sección 2: Embalaje */}
-        <div id="section-packaging" className="scroll-mt-6">
+        <div id="section-packaging" className="scroll-mt-24">
           <PackagingForm />
         </div>
 
         {/* Sección 3: Labores Culturales */}
-        <div id="section-cultural" className="scroll-mt-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div id="section-cultural" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <CulturalPracticesLogForm />
             <CulturalPracticesHistory />
         </div>
