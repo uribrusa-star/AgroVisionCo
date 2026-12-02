@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { FlaskConical, MoreVertical, PlusCircle, Trash2, Sprout, Bug, ShieldAlert, BugOff } from 'lucide-react';
+import { FlaskConical, MoreVertical, PlusCircle, Trash2, Sprout, Bug, ShieldAlert, BugOff, Edit } from 'lucide-react';
 
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import type { Supply, SupplyType } from '@/lib/types';
@@ -110,84 +110,187 @@ const SupplyDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{supply ? 'Editar Insumo' : 'Agregar Nuevo Insumo'}</DialogTitle>
-          <DialogDescription>{supply ? 'Actualice los detalles de este insumo.' : 'Complete el formulario para agregar un nuevo insumo al inventario.'}</DialogDescription>
+      <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
+        <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+              <FlaskConical className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1 text-left">
+              <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white">
+                {supply ? 'Editar Insumo' : 'Agregar Nuevo Insumo'}
+              </DialogTitle>
+              <DialogDescription className="text-[11px] text-stone-300 mt-0.5 text-left">
+                {supply ? 'Actualizá los datos técnicos y de stock de este insumo.' : 'Completá los datos para incorporar un insumo al inventario.'}
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
+
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
-            <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Nombre Comercial</FormLabel><FormControl><Input {...field} placeholder="Ej. Folisol" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="type" render={({ field }) => (
-                <FormItem>
-                    <FormLabel>Tipo de Insumo</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
-                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                        <SelectContent>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col flex-1 min-h-0">
+            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white dark:bg-stone-950">
+              {/* 1. Identificación */}
+              <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Identificación del Producto
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium">Nombre Comercial</FormLabel>
+                        <FormControl><Input {...field} placeholder="Ej. Folisol" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium">Categoría</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isPending}>
+                          <FormControl><SelectTrigger className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm"><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>
                             <SelectItem value="Fertilizante">Fertilizante</SelectItem>
                             <SelectItem value="Fungicida">Fungicida</SelectItem>
                             <SelectItem value="Insecticida">Insecticida</SelectItem>
                             <SelectItem value="Acaricida">Acaricida</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                </FormItem>
-            )}/>
-            <FormField control={form.control} name="activeIngredient" render={({ field }) => (<FormItem><FormLabel>Composición</FormLabel><FormControl><Input {...field} placeholder="Ej. N-P-K 10-5-30" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-            <FormField control={form.control} name="dose" render={({ field }) => (<FormItem><FormLabel>Dosis Recomendada</FormLabel><FormControl><Input {...field} placeholder="Ej. 5 L/ha" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-            <div className="grid grid-cols-2 gap-4">
-              <FormField control={form.control} name="stock" render={({ field }) => (<FormItem><FormLabel>Stock Actual (kg/L)</FormLabel><FormControl><Input type="number" {...field} placeholder="Ej. 50" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="lowStockThreshold" render={({ field }) => (<FormItem><FormLabel>Umbral Stock Bajo</FormLabel><FormControl><Input type="number" {...field} placeholder="Ej. 10" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-            <FormField 
-              control={form.control} 
-              name="photoUrl" 
-              render={({ field }) => (
-                <FormItem className="space-y-2 p-3 rounded-lg border bg-muted/20">
-                  <div className="flex items-center justify-between">
-                    <FormLabel className="text-xs font-semibold">Foto del Insumo / Envase (Opcional)</FormLabel>
-                    <ImageUploadButton
-                      onImageUploaded={(url) => field.onChange(url)}
-                      disabled={isPending}
-                      label="Tomar / Subir Foto"
-                      className="bg-[#0D2618] hover:bg-[#153E26] text-white font-medium text-xs shadow-sm h-8"
-                    />
-                  </div>
-                  <div className="flex gap-2 items-center">
-                    <FormControl>
-                      <Input {...field} placeholder="https://ejemplo.com/foto.jpg o subir con el botón" disabled={isPending} className="text-xs" />
-                    </FormControl>
-                    {field.value && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => field.onChange('')}
-                        className="text-xs text-destructive h-8 px-2 shrink-0"
-                      >
-                        Quitar
-                      </Button>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </div>
-                  {field.value && (
-                    <div className="flex items-center gap-2 pt-1">
-                      <div className="relative w-16 h-16 rounded border overflow-hidden bg-background shrink-0">
-                        <img src={field.value} alt="Preview insumo" className="w-full h-full object-cover" />
-                      </div>
-                      <span className="text-[11px] text-muted-foreground truncate font-mono">
-                        {field.value}
-                      </span>
-                    </div>
+                  />
+                </div>
+                <FormField
+                  control={form.control}
+                  name="activeIngredient"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-medium">Composición / Principio Activo</FormLabel>
+                      <FormControl><Input {...field} placeholder="Ej. N-P-K 10-5-30" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                  <FormMessage />
-                </FormItem>
-              )} 
-            />
-            <FormField control={form.control} name="notes" render={({ field }) => (<FormItem><FormLabel>Notas Adicionales (Opcional)</FormLabel><FormControl><Textarea {...field} placeholder="Ej. Aplicar en pre-floración" disabled={isPending} /></FormControl><FormMessage /></FormItem>)} />
-            <DialogFooter className="pt-4">
-                <DialogClose asChild><Button variant="secondary" type="button">Cancelar</Button></DialogClose>
-                <Button type="submit" disabled={isPending}>{isPending ? 'Guardando...' : 'Guardar Insumo'}</Button>
-            </DialogFooter>
+                />
+                <FormField
+                  control={form.control}
+                  name="dose"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-medium">Dosis Recomendada</FormLabel>
+                      <FormControl><Input {...field} placeholder="Ej. 5 L/ha" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* 2. Control de Stock */}
+              <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  Inventario y Alerta
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <FormField
+                    control={form.control}
+                    name="stock"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium">Stock Actual (kg/L)</FormLabel>
+                        <FormControl><Input type="number" step="any" {...field} placeholder="Ej. 50" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm font-mono" /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="lowStockThreshold"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-medium">Umbral Stock Bajo</FormLabel>
+                        <FormControl><Input type="number" step="any" {...field} placeholder="Ej. 10" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm font-mono" /></FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* 3. Foto y Notas */}
+              <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                <FormField 
+                  control={form.control} 
+                  name="photoUrl" 
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <FormLabel className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                          Foto del Insumo / Envase (Opcional)
+                        </FormLabel>
+                        <ImageUploadButton
+                          onImageUploaded={(url) => field.onChange(url)}
+                          disabled={isPending}
+                          label="Tomar / Subir foto"
+                          variant="outline"
+                          className="w-full sm:w-auto h-8 text-xs font-semibold bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700"
+                        />
+                      </div>
+                      <div className="flex gap-2 items-center">
+                        {field.value && (
+                          <div className="relative w-10 h-10 rounded-lg border overflow-hidden bg-background shrink-0">
+                            <img src={field.value} alt="Preview insumo" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                          </div>
+                        )}
+                        <FormControl>
+                          <Input {...field} placeholder="https://ejemplo.com/foto.jpg o subí una foto" disabled={isPending} className="bg-white dark:bg-stone-950 h-9 text-xs flex-1 min-w-0" />
+                        </FormControl>
+                        {field.value && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => field.onChange('')}
+                            className="h-9 w-9 text-destructive hover:bg-destructive/10 shrink-0"
+                            title="Quitar foto"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )} 
+                />
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-medium">Notas Adicionales (Opcional)</FormLabel>
+                      <FormControl><Textarea {...field} placeholder="Ej. Aplicar en pre-floración" disabled={isPending} rows={3} className="resize-none bg-white dark:bg-stone-950 text-xs sm:text-sm" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="px-4 sm:px-5 py-3 bg-stone-50/90 dark:bg-stone-900/80 border-t border-stone-200/80 dark:border-stone-800 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 shrink-0">
+              <DialogClose asChild>
+                <Button variant="outline" type="button" className="w-full sm:w-auto h-9 text-xs sm:text-sm font-medium">
+                  Cancelar
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={isPending} className="w-full sm:w-auto h-9 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white">
+                {isPending ? 'Guardando...' : 'Guardar Insumo'}
+              </Button>
+            </div>
           </form>
         </Form>
       </DialogContent>
@@ -199,6 +302,21 @@ const SupplyDialog = ({
 const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: { open: boolean, onOpenChange: (open: boolean) => void, supply: Supply | null, onEdit: (supply: Supply) => void, onDelete: (supplyId: string) => void }) => {
     const [lightboxOpen, setLightboxOpen] = useState(false);
     if (!supply) return null;
+
+    const isLowStock =
+      supply.stock !== undefined &&
+      supply.lowStockThreshold !== undefined &&
+      supply.stock < supply.lowStockThreshold;
+
+    const CategoryIcon =
+      supply.type === 'Fertilizante'
+        ? Sprout
+        : supply.type === 'Fungicida'
+          ? ShieldAlert
+          : supply.type === 'Insecticida'
+            ? Bug
+            : BugOff;
+
     return (
         <>
         <Dialog
@@ -211,44 +329,138 @@ const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: {
                 onOpenChange(nextOpen);
             }}
         >
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="w-[95vw] sm:max-w-xl max-h-[88vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 shadow-2xl flex flex-col gap-0 [&>button]:text-white/80 [&>button]:hover:text-white">
                  <AlertDialog>
-                    <DialogHeader>
-                        <DialogTitle>{supply.name}</DialogTitle>
-                        <DialogDescription>Detalles del insumo: {supply.type}</DialogDescription>
+                    {/* Cabecera formal AgTech B2B */}
+                    <DialogHeader className="p-4 sm:px-5 sm:py-3.5 pr-12 bg-[#0D2618] text-white space-y-0 text-left shrink-0">
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/10 border border-white/15 text-white flex items-center justify-center shrink-0">
+                                <CategoryIcon className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0 flex-1 text-left">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <DialogTitle className="text-sm sm:text-base font-semibold tracking-tight text-white truncate">
+                                        {supply.name}
+                                    </DialogTitle>
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                        isLowStock
+                                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
+                                          : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                                      }`}
+                                    >
+                                      <span className={`h-1.5 w-1.5 rounded-full ${isLowStock ? 'bg-red-400' : 'bg-emerald-400'}`} />
+                                      {isLowStock ? 'Stock bajo' : 'Disponible'}
+                                    </span>
+                                </div>
+                                <DialogDescription className="text-[11px] text-stone-300 mt-0.5 text-left">
+                                    {supply.type} • Ficha técnica e inventario
+                                </DialogDescription>
+                            </div>
+                        </div>
                     </DialogHeader>
-                    <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
+
+                    {/* Cuerpo scrollable */}
+                    <div className="p-4 sm:p-5 space-y-3.5 bg-white dark:bg-stone-950 overflow-y-auto flex-1">
+                        {/* Métricas de Stock y Dosis en 1 fila limpia */}
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <div className={`p-3 rounded-xl border space-y-1 ${isLowStock ? 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900' : 'bg-[#FAF9F6] dark:bg-stone-900/70 border-stone-200/80 dark:border-stone-800'}`}>
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    Stock Actual
+                                </p>
+                                <p className={`text-sm sm:text-base font-bold font-mono tabular-nums ${isLowStock ? 'text-red-700 dark:text-red-400' : 'text-foreground'}`}>
+                                    {supply.stock !== undefined
+                                      ? `${supply.stock.toLocaleString('es-AR', { maximumFractionDigits: 3 })} kg/L`
+                                      : 'N/A'}
+                                </p>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    Umbral Mínimo
+                                </p>
+                                <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-foreground">
+                                    {supply.lowStockThreshold !== undefined
+                                      ? `${supply.lowStockThreshold.toLocaleString('es-AR', { maximumFractionDigits: 3 })} kg/L`
+                                      : 'N/A'}
+                                </p>
+                            </div>
+
+                            <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    Dosis
+                                </p>
+                                <p className="text-xs sm:text-sm font-semibold text-foreground leading-snug">
+                                    {supply.info.dose || 'No especificada'}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Imagen del producto / envase */}
                         {supply.photoUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setLightboxOpen(true)}
-                            className="relative w-full aspect-video rounded-md overflow-hidden bg-muted cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
-                          >
-                              <Image src={supply.photoUrl} alt={supply.name} fill className="object-contain transition-transform duration-300 group-hover:scale-105" />
-                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
-                                <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-xs font-medium px-2.5 py-1 rounded-md">
-                                  Ampliar imagen
-                                </span>
-                              </div>
-                          </button>
+                          <div className="space-y-1.5">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                              Imagen del Envase
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setLightboxOpen(true)}
+                              className="relative w-full h-48 sm:h-56 rounded-xl overflow-hidden bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                            >
+                                <img
+                                  src={supply.photoUrl}
+                                  alt={supply.name}
+                                  referrerPolicy="no-referrer"
+                                  className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+                                />
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                  <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-xs font-medium px-2.5 py-1 rounded-md">
+                                    Ampliar imagen
+                                  </span>
+                                </div>
+                            </button>
+                          </div>
                         )}
-                        <Table>
-                            <TableBody>
-                                <TableRow><TableCell className="font-medium text-muted-foreground">Composición</TableCell><TableCell>{supply.info.activeIngredient}</TableCell></TableRow>
-                                <TableRow><TableCell className="font-medium text-muted-foreground">Dosis</TableCell><TableCell>{supply.info.dose}</TableCell></TableRow>
-                                <TableRow><TableCell className="font-medium text-muted-foreground">Stock</TableCell><TableCell className={cn(supply.stock !== undefined && supply.lowStockThreshold !== undefined && supply.stock < supply.lowStockThreshold ? 'text-destructive font-bold' : '')}>{supply.stock !== undefined ? supply.stock.toFixed(3) : 'N/A'} kg/L</TableCell></TableRow>
-                                <TableRow><TableCell className="font-medium text-muted-foreground">Umbral Stock Bajo</TableCell><TableCell>{supply.lowStockThreshold ?? 'N/A'} kg/L</TableCell></TableRow>
-                                {supply.info.notes && <TableRow><TableCell className="font-medium text-muted-foreground">Notas</TableCell><TableCell className="whitespace-pre-wrap">{supply.info.notes}</TableCell></TableRow>}
-                            </TableBody>
-                        </Table>
+
+                        {/* Composición */}
+                        <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                Composición / Principio Activo
+                            </p>
+                            <p className="text-xs sm:text-sm text-foreground leading-relaxed break-words">
+                                {supply.info.activeIngredient || 'Sin especificar'}
+                            </p>
+                        </div>
+
+                        {/* Notas adicionales */}
+                        {supply.info.notes && (
+                          <div className="p-3 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-1">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                  Notas
+                              </p>
+                              <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 leading-relaxed whitespace-pre-wrap">
+                                  {supply.info.notes}
+                              </p>
+                          </div>
+                        )}
                     </div>
-                    <DialogFooter className="flex-row justify-between w-full">
+
+                    {/* Pie fijo */}
+                    <div className="px-4 sm:px-5 py-3 bg-stone-50/90 dark:bg-stone-900/80 border-t border-stone-200/80 dark:border-stone-800 flex items-center justify-between gap-2 shrink-0">
                          <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/10">
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Eliminar</span>
+                            </Button>
                          </AlertDialogTrigger>
-                         <div className="flex gap-2">
-                             <Button variant="outline" onClick={() => onEdit(supply)}>Editar</Button>
-                             <Button onClick={() => onOpenChange(false)}>Cerrar</Button>
+                         <div className="flex items-center gap-2">
+                             <Button variant="outline" size="sm" onClick={() => onEdit(supply)} className="h-9 px-3 text-xs sm:text-sm font-medium">
+                               <Edit className="h-3.5 w-3.5 mr-1.5" />
+                               Editar
+                             </Button>
+                             <Button size="sm" onClick={() => onOpenChange(false)} className="h-9 px-4 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white">
+                               Cerrar
+                             </Button>
                          </div>
                          <AlertDialogContent>
                              <AlertDialogHeader>
@@ -260,7 +472,7 @@ const SupplyDetailsDialog = ({ open, onOpenChange, supply, onEdit, onDelete }: {
                                 <AlertDialogAction onClick={() => onDelete(supply.id)}>Continuar y Eliminar</AlertDialogAction>
                              </AlertDialogFooter>
                          </AlertDialogContent>
-                    </DialogFooter>
+                    </div>
                  </AlertDialog>
             </DialogContent>
         </Dialog>
