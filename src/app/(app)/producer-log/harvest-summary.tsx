@@ -228,21 +228,21 @@ export function HarvestSummary() {
             <p className="text-sm text-muted-foreground">
                 El informe se compilará en un documento PDF formal, ideal para análisis y archivo.
             </p>
-            {/* Hidden elements for rendering and capturing */}
+            {/* Hidden elements for rendering and capturing (proporción 4:3 para evitar gráficos aplastados) */}
             <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} aria-hidden="true">
-              <div ref={costChartRef} className='p-4 bg-white text-stone-900 w-[620px] overflow-visible'>
+              <div ref={costChartRef} className='p-3 bg-white text-stone-900 w-[520px] overflow-visible'>
                  <CostDistributionChart isForPdf={true} />
               </div>
-               <div ref={monthlyChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
+               <div ref={monthlyChartRef} className="p-3 bg-white text-stone-900 w-[460px] overflow-visible">
                    <MonthlyHarvestChart harvests={harvests} />
                </div>
-               <div ref={batchYieldChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
+               <div ref={batchYieldChartRef} className="p-3 bg-white text-stone-900 w-[460px] overflow-visible">
                     <BatchYieldChart />
                </div>
-               <div ref={profitabilityChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
+               <div ref={profitabilityChartRef} className="p-3 bg-white text-stone-900 w-[540px] overflow-visible">
                     <ProfitabilityTrendChart />
                </div>
-               <div ref={incomeChartRef} className="p-4 bg-white text-stone-900 w-[680px] overflow-visible">
+               <div ref={incomeChartRef} className="p-3 bg-white text-stone-900 w-[540px] overflow-visible">
                     <IncomeChart transactions={transactions} />
                </div>
             </div>

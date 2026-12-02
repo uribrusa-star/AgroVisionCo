@@ -209,18 +209,18 @@ export function AgronomistReportGenerator() {
             <p className="text-sm text-muted-foreground">
                 El informe compilará y analizará las últimas entradas de las bitácoras para ofrecer conclusiones y recomendaciones, junto con un análisis gráfico.
             </p>
-            {/* Elementos ocultos en alta resolución para la captura PDF con html2canvas */}
+            {/* Elementos ocultos en alta resolución y proporción 4:3 para la captura PDF con html2canvas */}
             <div style={{ position: 'fixed', opacity: 0, pointerEvents: 'none', zIndex: -100, left: 0, top: 0, width: 'auto', height: 'auto' }} aria-hidden="true">
-              <div ref={phenologyRef} className="p-5 bg-white w-[820px]">
+              <div ref={phenologyRef} className="p-3 bg-white w-[540px]">
                   <PhenologyEvolutionChart />
               </div>
-              <div ref={monthlyRef} className="p-5 bg-white w-[820px]">
+              <div ref={monthlyRef} className="p-3 bg-white w-[460px]">
                   <MonthlyHarvestChart harvests={harvests} />
               </div>
-              <div ref={batchRef} className="p-5 bg-white w-[820px]">
+              <div ref={batchRef} className="p-3 bg-white w-[460px]">
                   <BatchYieldChart />
               </div>
-              <div ref={harvestsOverTimeRef} className="p-5 bg-white w-[820px]">
+              <div ref={harvestsOverTimeRef} className="p-3 bg-white w-[500px]">
                   <HarvestsOverTimeChart harvests={harvests} />
               </div>
               <div ref={mapRef} className="w-[760px] h-[420px] bg-white p-2" data-map-container="true">
