@@ -617,7 +617,7 @@ export const generateAgronomistReportPDF = (
     styles: { cellPadding: 2.8, fontSize: 8.5 }
   });
 
-  yPos = (doc as any).lastAutoTable.finalY + 8;
+  yPos = (doc as any).lastAutoTable.finalY + 16;
 
   // 2. DISTRIBUCIÓN DE LOTES ACTIVOS
   if (batches && batches.length > 0) {
@@ -794,10 +794,8 @@ export const generateAgronomistReportPDF = (
     establishment.system ? `Sistema: ${establishment.system}` : null,
   ].filter(Boolean);
 
-  doc.setFillColor(250, 249, 246);
-  doc.setDrawColor(224, 228, 225);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(15, yPos, pageWidth - 30, 8, 1.5, 1.5, 'FD');
+  doc.setFillColor(244, 248, 245);
+  doc.rect(15, yPos, pageWidth - 30, 8, 'F');
   doc.setFontSize(7.8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(65, 72, 68);
@@ -1123,7 +1121,7 @@ export const generateAgronomistReportPDF = (
     }
 
     if (analysisText) {
-      // Título de interpretación alineado con la parte superior de la imagen
+      // Título de interpretación alineado con la parte superior de la imagen y cuerpo con aire debajo
       const textStartY = imgTop + 5;
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
@@ -1133,10 +1131,10 @@ export const generateAgronomistReportPDF = (
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(35, 35, 35);
-      doc.text(lines, textColX, textStartY + 5);
+      doc.text(lines, textColX, textStartY + 8.5, { lineHeightFactor: 1.32 });
     }
 
-    const totalTextH = analysisText ? 10 + lines.length * 4.4 : 0;
+    const totalTextH = analysisText ? 14 + lines.length * 4.8 : 0;
     yPos = imgTop + Math.max(drawH, totalTextH) + 12;
   };
 
@@ -1568,10 +1566,10 @@ export const generateProducerHarvestReportPDF = (
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(35, 35, 35);
-      doc.text(lines, textColX, textStartY + 5);
+      doc.text(lines, textColX, textStartY + 8.5, { lineHeightFactor: 1.32 });
     }
 
-    const totalTextH = cleanAnalysis ? 10 + lines.length * 4.4 : 0;
+    const totalTextH = cleanAnalysis ? 14 + lines.length * 4.8 : 0;
     yPos = imgTop + Math.max(drawH, totalTextH) + 12;
   };
 
