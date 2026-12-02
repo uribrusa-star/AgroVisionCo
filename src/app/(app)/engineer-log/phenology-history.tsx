@@ -529,9 +529,9 @@ export function PhenologyHistory() {
                         </div>
                         <Card className="border-stone-200/80 dark:border-stone-800 shadow-none">
                             <CardContent className="p-4 space-y-4">
-                                {/* 2 columnas sobrias AgTech B2B: Estado del Cultivo a la izquierda; Lotes, Flores y Frutos agrupados a la derecha */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
-                                    <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 flex flex-col justify-between gap-2">
+                                {/* 1 sola fila compacta en 2 columnas: Estado del Cultivo | Lotes · Flores · Frutos */}
+                                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch">
+                                    <div className="sm:col-span-5 px-3 py-2.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 flex flex-col justify-center gap-1">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                             Estado del Cultivo
                                         </p>
@@ -542,20 +542,20 @@ export function PhenologyHistory() {
                                         </div>
                                     </div>
 
-                                    <div className="p-3.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 space-y-2.5">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                    <div className="sm:col-span-7 px-3 py-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800 grid grid-cols-3 gap-2 items-center divide-x divide-stone-200/70 dark:divide-stone-800">
+                                        <div className="min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 truncate">
                                                 Lotes
-                                            </span>
-                                            <div className="flex flex-wrap justify-end gap-1">
+                                            </p>
+                                            <div className="flex flex-wrap gap-1 mt-1">
                                                 {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
                                                     selectedLog.batchIds.map(id => (
-                                                        <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950 text-[11px] font-mono">
+                                                        <Badge key={id} variant="outline" className="bg-white dark:bg-stone-950 text-[10px] px-1.5 py-0 font-mono">
                                                             {id}
                                                         </Badge>
                                                     ))
                                                 ) : selectedLog.batchId ? (
-                                                    <Badge variant="outline" className="bg-white dark:bg-stone-950 text-[11px] font-mono">
+                                                    <Badge variant="outline" className="bg-white dark:bg-stone-950 text-[10px] px-1.5 py-0 font-mono">
                                                         {selectedLog.batchId}
                                                     </Badge>
                                                 ) : (
@@ -564,27 +564,28 @@ export function PhenologyHistory() {
                                             </div>
                                         </div>
 
-                                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-stone-200/70 dark:border-stone-800">
-                                            <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                                    Flores (aprox.)
-                                                </p>
-                                                <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
-                                                    {selectedLog.flowerCount !== undefined && selectedLog.flowerCount !== null
-                                                        ? selectedLog.flowerCount.toLocaleString('es-AR')
-                                                        : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
-                                                </p>
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                                                    Frutos (aprox.)
-                                                </p>
-                                                <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
-                                                    {selectedLog.fruitCount !== undefined && selectedLog.fruitCount !== null
-                                                        ? selectedLog.fruitCount.toLocaleString('es-AR')
-                                                        : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
-                                                </p>
-                                            </div>
+                                        <div className="pl-2.5 min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1 truncate">
+                                                <Flower className="h-3 w-3 text-stone-400 shrink-0" />
+                                                <span>Flores</span>
+                                            </p>
+                                            <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
+                                                {selectedLog.flowerCount !== undefined && selectedLog.flowerCount !== null
+                                                    ? selectedLog.flowerCount.toLocaleString('es-AR')
+                                                    : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
+                                            </p>
+                                        </div>
+
+                                        <div className="pl-2.5 min-w-0">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1 truncate">
+                                                <Apple className="h-3 w-3 text-stone-400 shrink-0" />
+                                                <span>Frutos</span>
+                                            </p>
+                                            <p className="text-sm font-bold font-mono tabular-nums text-foreground mt-0.5">
+                                                {selectedLog.fruitCount !== undefined && selectedLog.fruitCount !== null
+                                                    ? selectedLog.fruitCount.toLocaleString('es-AR')
+                                                    : <span className="text-xs font-sans font-normal text-muted-foreground">—</span>}
+                                            </p>
                                         </div>
                                     </div>
                                 </div>
