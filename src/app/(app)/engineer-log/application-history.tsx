@@ -414,19 +414,24 @@ export function ApplicationHistory() {
             <form onSubmit={form.handleSubmit(onEditSubmit)} className="flex flex-col flex-1 min-h-0">
               <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 bg-white dark:bg-stone-950">
                 {/* 1. Datos Principales */}
-                <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-3">
+                <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-3 overflow-hidden">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                     Datos Principales
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
                     <FormField
                         control={form.control}
                         name="date"
                         render={({ field }) => (
-                        <FormItem>
+                        <FormItem className="min-w-0 overflow-hidden">
                             <FormLabel className="text-xs font-medium">Fecha y Hora</FormLabel>
                             <FormControl>
-                                <Input type="datetime-local" {...field} disabled={!canManage || isPending} className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm" />
+                                <Input
+                                  type="datetime-local"
+                                  {...field}
+                                  disabled={!canManage || isPending}
+                                  className="bg-white dark:bg-stone-950 h-9 text-xs sm:text-sm w-full min-w-0 max-w-full block appearance-none"
+                                />
                             </FormControl>
                             <FormMessage />
                         </FormItem>
