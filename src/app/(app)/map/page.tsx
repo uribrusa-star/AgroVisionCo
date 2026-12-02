@@ -444,8 +444,8 @@ export default function MapPage() {
                             </div>
 
                             {/* Selector de Capas + Toggle de Focos Activos */}
-                            <div className="flex flex-wrap items-center gap-2 max-w-full min-w-0">
-                                <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 max-w-full overflow-x-auto no-scrollbar">
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto max-w-full min-w-0">
+                                <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 sm:gap-0.5 p-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/80 dark:border-stone-700 w-full sm:w-auto">
                                     {LAYER_OPTIONS.map((layer) => {
                                         const isActive = layerMode === layer.id;
                                         return (
@@ -453,7 +453,7 @@ export default function MapPage() {
                                                 key={layer.id}
                                                 type="button"
                                                 onClick={() => setLayerMode(layer.id)}
-                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
+                                                className={`px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-medium whitespace-nowrap text-center transition-all ${
                                                     isActive
                                                         ? 'bg-[#0D2618] text-white shadow-2xs'
                                                         : 'text-stone-600 dark:text-stone-300 hover:text-foreground hover:bg-white/60 dark:hover:bg-stone-700/60'
@@ -465,7 +465,7 @@ export default function MapPage() {
                                     })}
                                 </div>
 
-                                <label className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-background border border-stone-200/80 dark:border-stone-700 cursor-pointer shrink-0 select-none">
+                                <label className="inline-flex items-center justify-between sm:justify-start gap-2 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-xl bg-background border border-stone-200/80 dark:border-stone-700 cursor-pointer shrink-0 select-none">
                                     <span className="text-[11px] font-medium text-stone-700 dark:text-stone-300 whitespace-nowrap">Solo focos activos</span>
                                     <Switch
                                         checked={onlyActiveHotspots}
@@ -577,7 +577,7 @@ export default function MapPage() {
                                                     </TableCell>
 
                                                     <TableCell className="py-3 text-xs font-mono tabular-nums text-right text-stone-700 dark:text-stone-300 whitespace-nowrap">
-                                                        {lot.areaHa > 0 ? `${lot.areaHa} ha` : '—'}
+                                                        {lot.areaHa > 0 ? `${lot.areaHa.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ha` : '—'}
                                                     </TableCell>
 
                                                     <TableCell className="py-3 text-right whitespace-nowrap">
@@ -595,7 +595,7 @@ export default function MapPage() {
 
                                                     <TableCell className="py-3 text-xs text-stone-700 dark:text-stone-300 whitespace-nowrap font-mono tabular-nums">
                                                         {lot.lastHarvest
-                                                            ? `${formatHarvestDateLabel(lot.lastHarvest.date)} (${lot.lastHarvest.kilograms} kg)`
+                                                            ? `${formatHarvestDateLabel(lot.lastHarvest.date)} (${lot.lastHarvest.kilograms.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg)`
                                                             : <span className="font-sans text-muted-foreground">Sin cosechas</span>}
                                                     </TableCell>
 

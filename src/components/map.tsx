@@ -584,7 +584,7 @@ const MapComponent = ({
                       Superficie
                     </p>
                     <p className="text-[10.5px] sm:text-xs font-semibold font-mono tabular-nums text-foreground truncate mt-0.5">
-                      {lot.areaHa > 0 ? `${lot.areaHa} ha` : 'N/A'}
+                      {lot.areaHa > 0 ? `${lot.areaHa.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ha` : 'N/A'}
                     </p>
                   </div>
 
@@ -603,7 +603,7 @@ const MapComponent = ({
                     </p>
                     <p className="text-[10.5px] sm:text-xs font-semibold font-mono tabular-nums text-foreground truncate mt-0.5">
                       {lot.lastHarvest
-                        ? `${formatShortRelativeDate(lot.lastHarvest.date)} · ${lot.lastHarvest.kilograms} kg`
+                        ? `${formatShortRelativeDate(lot.lastHarvest.date)} · ${lot.lastHarvest.kilograms.toLocaleString('es-AR', { maximumFractionDigits: 2 })} kg`
                         : 'Sin datos'}
                     </p>
                   </div>

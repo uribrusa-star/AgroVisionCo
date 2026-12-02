@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Bug, Hand, Leaf, SprayCan, Wind, Thermometer, Trash2, PlusCircle, Image as ImageIcon, MapPin, Navigation, Edit, ClipboardList } from 'lucide-react';
+import { MoreHorizontal, Bug, Hand, Leaf, SprayCan, Wind, Thermometer, Trash2, PlusCircle, Image as ImageIcon, MapPin, Navigation, Edit, ClipboardList, X } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import type { AgronomistLog, AgronomistLogType, ImageWithHint } from '@/lib/types';
@@ -58,6 +58,7 @@ export function ApplicationHistory() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedLog, setSelectedLog] = useState<AgronomistLog | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string; date: string } | null>(null);
   const [isCapturingGps, setIsCapturingGps] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [displayLimit, setDisplayLimit] = useState(5);
@@ -679,7 +680,16 @@ export function ApplicationHistory() {
     </Dialog>
 
     {/* Detail View Dialog */}
-     <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
+     <Dialog
+        open={isDetailOpen}
+        onOpenChange={(open) => {
+          if (!open && lightboxImage) {
+            setLightboxImage(null);
+            return;
+          }
+          setIsDetailOpen(open);
+        }}
+     >
         <DialogContent className="sm:max-w-2xl">
            {selectedLog && (() => {
               const typeInfo = getTypeInfo(selectedLog.type);
@@ -807,32 +817,33 @@ export function ApplicationHistory() {
                                           <CarouselContent>
                                             {imagesToShow.map((image, index) => (
                                               <CarouselItem key={index}>
-                                                <Dialog>
-                                                  <DialogTrigger asChild>
-                                                    <div className="relative w-full aspect-video rounded-md overflow-hidden border cursor-pointer">
-                                                      <Image
-                                                        src={image.url}
-                                                        alt={`${selectedLog.notes} - Imagen ${index + 1}`}
-                                                        fill
-                                                        className="object-cover"
-                                                        data-ai-hint={image.hint}
-                                                      />
-                                                    </div>
-                                                  </DialogTrigger>
-                                                  <DialogContent className="max-w-4xl h-[90vh] flex items-center justify-center p-2">
-                                                     <DialogHeader>
-                                                      <DialogTitle className="sr-only">Imagen: {`${selectedLog.notes} - ${index + 1}`}</DialogTitle>
-                                                    </DialogHeader>
-                                                    <Image
-                                                      src={image.url}
-                                                      alt={`${selectedLog.notes} - Imagen ${index + 1}`}
-                                                      width={1920}
-                                                      height={1080}
-                                                      className="object-contain max-h-full max-w-full"
-                                                      data-ai-hint={image.hint}
-                                                    />
-                                                  </DialogContent>
-                                                </Dialog>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    setLightboxImage({
+                                                      url: image.url,
+                                                      title: selectedLog.product || typeInfo.label,
+                                                      date: new Date(selectedLog.date).toLocaleString('es-AR', {
+                                                        dateStyle: 'medium',
+                                                        timeStyle: 'short',
+                                                      }),
+                                                    })
+                                                  }
+                                                  className="relative w-full aspect-video rounded-md overflow-hidden border cursor-pointer group block focus:outline-none focus:ring-2 focus:ring-[#0D2618]"
+                                                >
+                                                  <Image
+                                                    src={image.url}
+                                                    alt={`${selectedLog.notes} - Imagen ${index + 1}`}
+                                                    fill
+                                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                                    data-ai-hint={image.hint}
+                                                  />
+                                                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                                    <span className="opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 text-white text-xs font-medium px-2.5 py-1 rounded-md">
+                                                      Ampliar imagen
+                                                    </span>
+                                                  </div>
+                                                </button>
                                               </CarouselItem>
                                             ))}
                                           </CarouselContent>
@@ -892,6 +903,40 @@ export function ApplicationHistory() {
            })()}
         </DialogContent>
      </Dialog>
+
+     {/* Visor Lightbox Oscuro para Evidencia Fotográfica (misma estética que Historia de tu Frutilla) */}
+     {lightboxImage && (
+        <div
+          className="fixed inset-0 z-[1100] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
+          onClick={() => setLightboxImage(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxImage(null)}
+            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors backdrop-blur-md"
+            aria-label="Cerrar imagen"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div
+            className="relative max-w-4xl w-full max-h-[88vh] flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative w-full flex items-center justify-center">
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                className="max-h-[78vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10"
+              />
+            </div>
+            <div className="text-center text-white/90 px-4">
+              <p className="text-sm font-semibold">{lightboxImage.title}</p>
+              <p className="text-xs text-white/60 font-mono tabular-nums mt-0.5">{lightboxImage.date}</p>
+            </div>
+          </div>
+        </div>
+     )}
     </>
   )
 }
