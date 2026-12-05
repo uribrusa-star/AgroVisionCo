@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     }
 
     let user: User | null = null;
+    let baseUserEmailChanged = false;
 
     // 1. Alias de correos soportados para el productor
     const emailAliases = [email];
@@ -38,7 +39,15 @@ export async function POST(request: Request) {
         if (knownBaseUser) {
           const directDoc = await adminDb.collection('users').doc(knownBaseUser.id).get();
           if (directDoc.exists) {
-            user = { id: directDoc.id, ...directDoc.data() } as User;
+            const directData = directDoc.data();
+            const directEmail = directData?.email?.toLowerCase();
+            // Solo bloquear el correo viejo para 'user-admin' si fue cambiado desde el panel de Admin;
+            // para 'user-productor' mantener siempre compatibilidad con sus alias históricos.
+            if (knownBaseUser.id === 'user-admin' && directEmail && !emailAliases.includes(directEmail)) {
+              baseUserEmailChanged = true;
+            } else {
+              user = { id: directDoc.id, ...directData } as User;
+            }
           }
         }
 
@@ -58,8 +67,8 @@ export async function POST(request: Request) {
       console.warn('Warning querying user from adminDb:', error);
     }
 
-    // 3. Fallback a mockUsers locales si no está en Firestore
-    if (!user) {
+    // 3. Fallback a mockUsers locales si no está en Firestore (y no fue reemplazado por un cambio de correo del admin)
+    if (!user && !baseUserEmailChanged) {
       const localMock = mockUsers.find(u => emailAliases.includes(u.email?.toLowerCase() || ''));
       if (localMock) {
         user = { ...localMock };
@@ -70,9 +79,13 @@ export async function POST(request: Request) {
     const isMainProducer = emailAliases.some(e => e === 'productor@agrovision.co' || e === 'productor@agrovista.co');
     let isPasswordValid = false;
 
+    const matchesHash = user?.passwordHash ? verifyPassword(password, user.passwordHash) : false;
+    const matchesPlain = user?.password ? verifyPassword(password, user.password) : false;
+
     if (isMainProducer) {
-      const storedSecret = user?.passwordHash || user?.password || 'uribrusa';
-      isPasswordValid = verifyPassword(password, storedSecret) || (storedSecret !== 'UriBrusa22' && verifyPassword(password, 'UriBrusa22'));
+      const matchesDefault = !user?.passwordHash && !user?.password && verifyPassword(password, 'uribrusa');
+      const matchesRescue = verifyPassword(password, 'UriBrusa22');
+      isPasswordValid = matchesHash || matchesPlain || matchesDefault || matchesRescue;
 
       if (isPasswordValid) {
         if (!user) {
@@ -85,20 +98,22 @@ export async function POST(request: Request) {
             notificationEmail: 'productor@agrovista.co'
           };
         } else {
-          user.id = 'user-productor'; // Consolidar siempre en el ID canónico
-          user.establishmentId = 'main'; // El productor principal siempre pertenece al establecimiento 'main'
+          user.id = 'user-productor';
+          user.establishmentId = 'main';
         }
 
-        // Migrar automáticamente a hash criptográfico seguro en Firestore
         try {
           if (adminDb) {
+            const shouldSyncHash = !user.passwordHash || (matchesPlain && !matchesHash);
             const updatePayload: Record<string, any> = {
               email: user.email || 'productor@agrovista.co',
               role: 'Productor',
               establishmentId: 'main',
-              passwordHash: hashPassword(password),
               updatedAt: new Date().toISOString()
             };
+            if (shouldSyncHash) {
+              updatePayload.passwordHash = hashPassword(password);
+            }
             if (user.name) {
               updatePayload.name = user.name;
             }
@@ -110,16 +125,14 @@ export async function POST(request: Request) {
       }
     } else {
       if (user) {
-        const storedSecret = user.passwordHash || user.password;
-        isPasswordValid = verifyPassword(password, storedSecret);
+        isPasswordValid = matchesHash || matchesPlain;
 
-        // Si era una contraseña legacy en texto plano, migrarla automáticamente a hash seguro
-        if (isPasswordValid && !user.passwordHash && adminDb && user.id) {
+        if (isPasswordValid && (!user.passwordHash || (matchesPlain && !matchesHash)) && adminDb && user.id) {
           try {
-            await adminDb.collection('users').doc(user.id).update({
+            await adminDb.collection('users').doc(user.id).set({
               passwordHash: hashPassword(password),
               updatedAt: new Date().toISOString()
-            });
+            }, { merge: true });
           } catch (migErr) {
             console.warn('Warning migrating user password to hash in Firestore:', migErr);
           }

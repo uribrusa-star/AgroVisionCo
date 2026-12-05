@@ -19,7 +19,7 @@ export default function PredictionsPage() {
       />
 
       {/* Aviso discreto y compacto */}
-      <div className="mb-5 px-3.5 py-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/60 flex items-start sm:items-center gap-2.5 text-amber-900 dark:text-amber-300">
+      <div className="mb-3.5 px-3.5 py-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/80 dark:border-amber-900/60 flex items-start sm:items-center gap-2.5 text-amber-900 dark:text-amber-300">
         <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
         <p className="text-[11px] sm:text-xs leading-snug">
           <span className="font-semibold">Funcionalidad experimental:</span>{' '}

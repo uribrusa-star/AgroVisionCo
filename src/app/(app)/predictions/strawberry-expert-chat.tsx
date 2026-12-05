@@ -1,44 +1,60 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, User, Bot, Sparkles, RefreshCcw, Info, BookOpen, Upload, Trash2, X, FileText } from 'lucide-react';
+import { Send, User, RefreshCcw, Info, BookOpen, X, FileText, ChevronLeft, Eye, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { expertChat, type ExpertChatInput, type ExpertChatOutput } from '@/ai/flows/expert-chat';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { expertChat } from '@/ai/flows/expert-chat';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { AppDataContext } from '@/context/app-data-context.tsx';
-import { getRelevantKnowledge } from '@/ai/knowledge/strawberry-knowledge';
+import { getRelevantKnowledge, strawberryKnowledgeBase } from '@/ai/knowledge/strawberry-knowledge';
 
 interface Message {
   role: 'user' | 'model';
   content: string;
 }
 
+interface PreviewDocument {
+  title: string;
+  subtitle: string;
+  content: string;
+}
+
 export function StrawberryExpertChat() {
-  const { establishmentData, harvests, agronomistLogs, phenologyLogs, batches, supplies, expertChatHistory, setExpertChatHistory, knowledgeBase, addKnowledgeItem, deleteKnowledgeItem } = React.useContext(AppDataContext);
+  const { currentUser, establishmentData, harvests, agronomistLogs, phenologyLogs, batches, supplies, expertChatHistory, setExpertChatHistory, knowledgeBase } = React.useContext(AppDataContext);
   const [isKnowledgeOpen, setIsKnowledgeOpen] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [selectedDoc, setSelectedDoc] = useState<PreviewDocument | null>(null);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
+  const userProfileName = currentUser?.name?.trim() || '';
+  const userFirstName = userProfileName ? userProfileName.split(/\s+/)[0] : '';
+
   useEffect(() => {
+    const location = establishmentData?.location?.locality;
+    const varieties = establishmentData?.planting?.variety?.trim();
+    const greetingName = userFirstName ? ` ${userFirstName}` : '';
+    const locationPart = location ? ` para ${location}` : '';
+    const varietiesPart = varieties ? `tus variedades ${varieties}` : 'tu cultivo';
+    const welcomeText = `¡Hola${greetingName}! Soy tu consultor experto en frutilla${locationPart}. ¿En qué puedo ayudarte hoy con ${varietiesPart}?`;
+
     if (expertChatHistory.length === 0) {
-      const location = establishmentData?.location?.locality || 'la zona';
-      const varieties = establishmentData?.planting?.variety || 'tus cultivos';
-      setExpertChatHistory([
-        {
-          role: 'model',
-          content: `¡Hola! Soy tu consultor experto en frutilla para ${location}. ¿En qué puedo ayudarte hoy con tus variedades ${varieties}?`
-        }
-      ]);
+      setExpertChatHistory([{ role: 'model', content: welcomeText }]);
+    } else if (
+      expertChatHistory.length === 1 &&
+      expertChatHistory[0].role === 'model' &&
+      expertChatHistory[0].content.startsWith('¡Hola') &&
+      expertChatHistory[0].content !== welcomeText
+    ) {
+      setExpertChatHistory([{ role: 'model', content: welcomeText }]);
     }
-  }, [expertChatHistory.length, setExpertChatHistory]);
+  }, [expertChatHistory, setExpertChatHistory, establishmentData, userFirstName]);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -103,8 +119,12 @@ ${userKnowledge}
 
 ${weatherText}
 
-Dato del Establecimiento:
-- Productor: ${establishmentData.producer}
+Usuario en conversación:
+- Nombre (desde Mi Perfil): ${userProfileName || 'No especificado'}
+- Rol: ${currentUser?.role || 'Productor'}
+
+Datos del Establecimiento:
+- Nombre del Establecimiento / Quinta: ${establishmentData.producer}
 - Ubicación: ${establishmentData.location.locality}, ${establishmentData.location.province}
 - Sistema: ${establishmentData.system}
 - Superficie Total Frutilla (Declarada): ${establishmentData.area.strawberry} ha
@@ -168,84 +188,85 @@ ${phenologyLogs.slice(0, 5).map(p => `- ${new Date(p.date).toLocaleDateString()}
   };
 
   const handleReset = () => {
+    const location = establishmentData?.location?.locality || 'Coronda';
+    const greetingName = userFirstName ? ` ${userFirstName}` : '';
     setExpertChatHistory([
         {
           role: 'model',
-          content: 'Chat reiniciado. Estoy listo para tus nuevas consultas sobre el cultivo en Coronda.'
+          content: `Chat reiniciado.${greetingName ? ` ¡Listo${greetingName}!` : ''} Estoy disponible para tus nuevas consultas sobre el cultivo en ${location}.`
         }
     ]);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const officialKnowledgeDocs: PreviewDocument[] = React.useMemo(() => {
+    const varietiesSummary = Object.entries(strawberryKnowledgeBase.varieties)
+      .map(
+        ([name, info]) =>
+          `• ${name}\n  Descripción: ${info.description}\n  Manejo: ${info.management}\n  Fortalezas: ${info.strengths}\n  Puntos de atención: ${info.weaknesses}`
+      )
+      .join('\n\n');
 
-    if (file.type !== 'application/pdf') {
-        toast({ title: "Error", description: "Por favor, sube solo archivos PDF.", variant: "destructive" });
-        return;
-    }
+    const coronda = strawberryKnowledgeBase.regionalContext.Coronda;
+    const params = strawberryKnowledgeBase.technicalParameters;
+    const regionalSummary = [
+      `REGIÓN: Coronda, Santa Fe`,
+      `• Suelo: ${coronda.soil}`,
+      `• Clima: ${coronda.climate}`,
+      `• Plagas clave: ${coronda.pests.join(', ')}`,
+      `• Enfermedades frecuentes: ${coronda.diseases.join(', ')}`,
+      ``,
+      `PARÁMETROS TÉCNICOS DE REFERENCIA`,
+      `• Riego: ${params.irrigation.method} ${params.irrigation.frequency}`,
+      `• Calidad de agua: ${params.irrigation.water_quality}`,
+      `• Fertilización base: ${params.fertilization.base}`,
+      `• Fertirriego: ${params.fertilization.fertigation}`,
+    ].join('\n');
 
-    setIsUploading(true);
-    try {
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-            try {
-                const typedarray = new Uint8Array(event.target?.result as ArrayBuffer);
-                const pdf = await pdfjs.getDocument(typedarray).promise;
-                let fullText = "";
-                
-                for (let i = 1; i <= pdf.numPages; i++) {
-                    const page = await pdf.getPage(i);
-                    const textContent = await page.getTextContent();
-                    const pageText = textContent.items.map((item: any) => item.str).join(' ');
-                    fullText += pageText + "\n";
-                }
-
-                await addKnowledgeItem({
-                    title: file.name,
-                    content: fullText,
-                    type: 'pdf',
-                    date: new Date().toISOString()
-                });
-
-                toast({ title: "Éxito", description: "Documento indexado correctamente." });
-            } catch (err) {
-                console.error(err);
-                toast({ title: "Error", description: "No se pudo leer el PDF.", variant: "destructive" });
-            } finally {
-                setIsUploading(false);
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    } catch (err) {
-        console.error(err);
-        toast({ title: "Error", description: "Error al cargar el procesador de PDF.", variant: "destructive" });
-        setIsUploading(false);
-    }
-  };
+    return [
+      {
+        title: 'Guía Oficial de Variedades de Frutilla',
+        subtitle: 'Base técnica oficial AgroVista • San Andreas, Marisma, Cleopatra',
+        content: varietiesSummary,
+      },
+      {
+        title: 'Contexto Regional y Parámetros Técnicos (Coronda)',
+        subtitle: 'Base técnica oficial AgroVista • Suelo, clima, sanidad y fertirriego',
+        content: regionalSummary,
+      },
+    ];
+  }, []);
 
   return (
-    <Card className="flex flex-col h-[600px] border-primary/20 bg-gradient-to-b from-background to-primary/5 overflow-hidden rounded-xl shadow-sm">
-      <CardHeader className="border-b bg-card/50 backdrop-blur-sm rounded-t-xl">
+    <Card className="flex flex-col h-[460px] lg:h-[calc(100vh-235px)] min-h-[360px] max-h-[540px] border-primary/20 bg-gradient-to-b from-background to-primary/5 overflow-hidden rounded-xl shadow-sm">
+      <CardHeader className="py-3 px-4 border-b bg-card/50 backdrop-blur-sm rounded-t-xl">
         <div className="flex justify-between items-center">
-            <div className="flex items-center gap-3">
-                <div className="bg-primary/10 p-2 rounded-full">
-                    <Sparkles className="h-5 w-5 text-primary" />
+            <div className="flex items-center gap-2.5">
+                <div className="relative w-10 h-10 rounded-full overflow-hidden border border-[#0D2618]/25 bg-[#FAF9F6] shrink-0 shadow-2xs">
+                    <img
+                        src="/expert-strawberry-avatar.jpg"
+                        alt="Consultor Experto AgroVista"
+                        className="w-full h-full object-cover scale-[1.28]"
+                    />
                 </div>
                 <div>
-                    <CardTitle className="text-xl">Chat Experto</CardTitle>
-                    <CardDescription className="flex flex-wrap items-center gap-1.5 mt-1">
+                    <CardTitle className="text-base sm:text-lg leading-tight">Chat Experto</CardTitle>
+                    <CardDescription className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-primary/30 text-primary bg-primary/5">IA</Badge>
                         <span className="text-xs">Especialista en Frutilla</span>
                     </CardDescription>
                 </div>
             </div>
             <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setIsKnowledgeOpen(!isKnowledgeOpen)} title="Base de conocimiento">
-                    <BookOpen className={`h-4 w-4 ${knowledgeBase.length > 0 ? 'text-primary' : 'text-muted-foreground'}`} />
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                        setIsKnowledgeOpen(!isKnowledgeOpen);
+                        setSelectedDoc(null);
+                    }}
+                    title="Ver Biblioteca Técnica de la IA"
+                >
+                    <BookOpen className={`h-4 w-4 ${isKnowledgeOpen ? 'text-primary' : 'text-muted-foreground'}`} />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={handleReset} title="Limpiar chat">
                     <RefreshCcw className="h-4 w-4 text-muted-foreground" />
@@ -256,60 +277,116 @@ ${phenologyLogs.slice(0, 5).map(p => `- ${new Date(p.date).toLocaleDateString()}
       
       <CardContent className="flex-1 p-0 overflow-hidden relative">
         {isKnowledgeOpen && (
-            <div className="absolute inset-0 bg-background/95 backdrop-blur-md z-20 p-4 border-b animate-in slide-in-from-top-4">
-                <div className="flex justify-between items-center mb-4">
-                    <h3 className="font-bold flex items-center gap-2 text-primary">
-                        <BookOpen className="h-4 w-4" /> 
-                        Biblioteca Técnica ({knowledgeBase.length})
-                    </h3>
-                    <Button variant="ghost" size="icon" onClick={() => setIsKnowledgeOpen(false)}>
+            <div className="absolute inset-0 bg-background/98 backdrop-blur-md z-20 p-4 flex flex-col animate-in slide-in-from-top-4">
+                <div className="flex justify-between items-center pb-3 border-b border-stone-200/80 dark:border-stone-800 shrink-0">
+                    {selectedDoc ? (
+                        <button
+                            type="button"
+                            onClick={() => setSelectedDoc(null)}
+                            className="flex items-center gap-1.5 text-xs font-semibold text-[#0D2618] dark:text-emerald-400 hover:underline cursor-pointer"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                            Volver a la Biblioteca
+                        </button>
+                    ) : (
+                        <div className="min-w-0">
+                            <h3 className="font-bold text-sm flex items-center gap-2 text-[#0D2618] dark:text-foreground">
+                                <BookOpen className="h-4 w-4 shrink-0" />
+                                Biblioteca Técnica de la IA ({officialKnowledgeDocs.length + knowledgeBase.length})
+                            </h3>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                                Documentación oficial de consulta que respalda las respuestas del experto (solo lectura).
+                            </p>
+                        </div>
+                    )}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
+                        onClick={() => {
+                            setIsKnowledgeOpen(false);
+                            setSelectedDoc(null);
+                        }}
+                    >
                         <X className="h-4 w-4" />
                     </Button>
                 </div>
-                
-                <div className="space-y-4">
-                    <div className="border-2 border-dashed border-primary/20 rounded-lg p-6 text-center hover:bg-primary/5 transition-colors cursor-pointer relative">
-                        <input 
-                            type="file" 
-                            className="absolute inset-0 opacity-0 cursor-pointer" 
-                            accept=".pdf"
-                            onChange={handleFileUpload}
-                            disabled={isUploading}
-                        />
-                        {isUploading ? (
-                             <div className="flex flex-col items-center gap-2">
-                                <RefreshCcw className="h-6 w-6 animate-spin text-primary" />
-                                <span className="text-xs font-medium">Procesando PDF...</span>
-                             </div>
-                        ) : (
-                            <div className="flex flex-col items-center gap-2">
-                                <Upload className="h-6 w-6 text-primary/60" />
-                                <span className="text-sm font-medium">Subir Manual Técnico (PDF)</span>
-                                <span className="text-[10px] text-muted-foreground">La IA lo usará para aprender de tu zona.</span>
-                            </div>
-                        )}
-                    </div>
 
-                    <ScrollArea className="h-[300px]">
-                        <div className="space-y-2">
-                            {knowledgeBase.length === 0 ? (
-                                <p className="text-center text-xs text-muted-foreground py-10">No hay documentos cargados.</p>
-                            ) : (
-                                knowledgeBase.map((item) => (
-                                    <div key={item.id} className="flex items-center justify-between bg-card p-2 rounded border border-border/50 group">
-                                        <div className="flex items-center gap-2 overflow-hidden">
-                                            <FileText className="h-3 w-3 text-muted-foreground shrink-0" />
-                                            <span className="text-xs truncate font-medium">{item.title}</span>
+                {selectedDoc ? (
+                    <div className="flex-1 overflow-hidden flex flex-col pt-3">
+                        <div className="pb-2.5 mb-2.5 border-b border-stone-100 dark:border-stone-800 shrink-0">
+                            <p className="font-bold text-sm text-[#0D2618] dark:text-foreground">{selectedDoc.title}</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">{selectedDoc.subtitle}</p>
+                        </div>
+                        <ScrollArea className="flex-1 pr-2">
+                            <div className="rounded-xl bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 p-3.5 text-xs leading-relaxed text-stone-700 dark:text-stone-300 whitespace-pre-wrap">
+                                {selectedDoc.content}
+                            </div>
+                        </ScrollArea>
+                    </div>
+                ) : (
+                    <ScrollArea className="flex-1 pt-3 pr-1">
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center gap-1.5">
+                                    <ShieldCheck className="h-3.5 w-3.5 text-[#0D2618] dark:text-emerald-400" />
+                                    Base Oficial AgroVista
+                                </p>
+                                {officialKnowledgeDocs.map((doc) => (
+                                    <button
+                                        key={doc.title}
+                                        type="button"
+                                        onClick={() => setSelectedDoc(doc)}
+                                        className="w-full text-left flex items-center justify-between gap-2 bg-[#FAF9F6] dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-900 p-2.5 rounded-xl border border-stone-200/80 dark:border-stone-800 transition-colors cursor-pointer"
+                                    >
+                                        <div className="flex items-start gap-2.5 min-w-0">
+                                            <FileText className="h-4 w-4 text-[#0D2618] dark:text-emerald-400 shrink-0 mt-0.5" />
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-semibold text-[#0D2618] dark:text-stone-100 truncate">{doc.title}</p>
+                                                <p className="text-[10px] text-muted-foreground truncate mt-0.5">{doc.subtitle}</p>
+                                            </div>
                                         </div>
-                                        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity text-destructive" onClick={() => deleteKnowledgeItem(item.id)}>
-                                            <Trash2 className="h-3 w-3" />
-                                        </Button>
-                                    </div>
-                                ))
+                                        <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold text-[#0D2618] dark:text-emerald-400 px-2 py-0.5 rounded bg-white dark:bg-stone-950 border border-stone-200/80 dark:border-stone-800">
+                                            <Eye className="h-3 w-3" /> Ver
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {knowledgeBase.length > 0 && (
+                                <div className="space-y-2">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                                        Manuales PDF Indexados ({knowledgeBase.length})
+                                    </p>
+                                    {knowledgeBase.map((item) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() =>
+                                                setSelectedDoc({
+                                                    title: item.title,
+                                                    subtitle: `Documento PDF indexado • ${item.date ? new Date(item.date).toLocaleDateString('es-AR') : 'Referencia técnica'}`,
+                                                    content: item.content || 'Sin texto extraído disponible.',
+                                                })
+                                            }
+                                            className="w-full text-left flex items-center justify-between gap-2 bg-[#FAF9F6] dark:bg-stone-900/60 hover:bg-stone-100 dark:hover:bg-stone-900 p-2.5 rounded-xl border border-stone-200/80 dark:border-stone-800 transition-colors cursor-pointer"
+                                        >
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <FileText className="h-4 w-4 text-stone-500 shrink-0" />
+                                                <span className="text-xs truncate font-semibold text-stone-800 dark:text-stone-200">
+                                                    {item.title}
+                                                </span>
+                                            </div>
+                                            <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold text-[#0D2618] dark:text-emerald-400 px-2 py-0.5 rounded bg-white dark:bg-stone-950 border border-stone-200/80 dark:border-stone-800">
+                                                <Eye className="h-3 w-3" /> Ver
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
                             )}
                         </div>
                     </ScrollArea>
-                </div>
+                )}
             </div>
         )}
         <ScrollArea className="h-full px-4 py-6" ref={scrollAreaRef}>
@@ -324,8 +401,12 @@ ${phenologyLogs.slice(0, 5).map(p => `- ${new Date(p.date).toLocaleDateString()}
                       </>
                     ) : (
                       <>
-                        <div className="bg-primary h-full w-full flex items-center justify-center">
-                            <Bot className="h-4 w-4 text-white" />
+                        <div className="bg-[#FAF9F6] h-full w-full flex items-center justify-center overflow-hidden">
+                            <img
+                                src="/expert-strawberry-avatar.jpg"
+                                alt="Experto AgroVista"
+                                className="w-full h-full object-cover scale-[1.28]"
+                            />
                         </div>
                       </>
                     )}
@@ -342,9 +423,13 @@ ${phenologyLogs.slice(0, 5).map(p => `- ${new Date(p.date).toLocaleDateString()}
             {isLoading && (
               <div className="flex justify-start">
                 <div className="flex gap-3 max-w-[85%]">
-                   <Avatar className="h-8 w-8 animate-pulse">
-                        <div className="bg-muted h-full w-full flex items-center justify-center">
-                            <Bot className="h-4 w-4 text-muted-foreground" />
+                   <Avatar className="h-8 w-8 border border-[#0D2618]/20 animate-pulse">
+                        <div className="bg-[#FAF9F6] h-full w-full flex items-center justify-center overflow-hidden">
+                            <img
+                                src="/expert-strawberry-avatar.jpg"
+                                alt="Experto pensando"
+                                className="w-full h-full object-cover scale-[1.28]"
+                            />
                         </div>
                    </Avatar>
                    <div className="bg-muted/50 rounded-2xl rounded-tl-none px-4 py-2.5 flex items-center gap-1">
@@ -359,7 +444,7 @@ ${phenologyLogs.slice(0, 5).map(p => `- ${new Date(p.date).toLocaleDateString()}
         </ScrollArea>
       </CardContent>
 
-      <CardFooter className="p-4 border-t bg-card/50">
+      <CardFooter className="p-3 border-t bg-card/50">
         <form 
           onSubmit={(e) => { e.preventDefault(); handleSend(); }}
           className="flex w-full items-center space-x-2"

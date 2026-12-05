@@ -18,7 +18,11 @@ export async function POST(request: Request) {
       weatherSummary?: string;
     };
 
-    const recipient = session.user.notificationEmail || session.user.email || 'uribrusa@gmail.com';
+    const rawRecipient = session.user.notificationEmail || session.user.email || '';
+    const recipient =
+      rawRecipient && !rawRecipient.endsWith('.ubrs')
+        ? rawRecipient
+        : 'uribrusa@gmail.com';
 
     if (!alerts || alerts.length === 0) {
       // Si no hay riesgo, podemos enviar un reporte de clima estable o retornar
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
           <!-- Footer -->
           <div style="background-color: #f3f4f6; padding: 16px; text-align: center; font-size: 11px; color: #6b7280; border-top: 1px solid #e5e7eb;">
             AgroVisionCo - Sistema Inteligente de Gestión Agrícola<br>
-            Notificación automática enviada a uribrusa@gmail.com
+            Notificación automática enviada a ${recipient}
           </div>
 
         </div>

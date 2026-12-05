@@ -6,7 +6,8 @@ import type { AppData, User, Harvest, Collector, AgronomistLog, PhenologyLog, Ba
 import { initialEstablishmentData } from '@/lib/data';
 import { useToast } from "@/hooks/use-toast";
 import { sendPushNotification } from "@/lib/send-push";
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
+import { signInWithCustomToken } from 'firebase/auth';
 import { collection, getDocs, doc, setDoc, deleteDoc, writeBatch, query, where, addDoc, getDoc, orderBy, limit, onSnapshot, updateDoc, arrayUnion } from 'firebase/firestore';
 import { getRoleAvatar } from '@/lib/utils';
 import { getBatchPhiStatus } from '@/lib/phi-utils';
@@ -258,7 +259,7 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
     const fetchAllData = useCallback(async (silent = true) => {
-      if (!isClient) return;
+      if (!isClient || !currentUser) return;
       if (!silent) setLoading(true);
 
       // Timeout de seguridad: Si después de 12 segundos no han cargado los datos, forzamos el fin de 'loading'
@@ -279,7 +280,22 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
       }, 12000);
 
       try {
-        const estId = currentUser?.establishmentId || 'main';
+        // Asegurar que Firebase Auth del cliente coincida con currentUser antes de consultar Firestore
+        if (!auth.currentUser || auth.currentUser.uid !== currentUser.id) {
+          try {
+            const sessionRes = await fetch('/api/user');
+            if (sessionRes.ok) {
+              const sessionData = await sessionRes.json();
+              if (sessionData?.firebaseToken) {
+                await signInWithCustomToken(auth, sessionData.firebaseToken);
+              }
+            }
+          } catch (authSyncErr) {
+            console.warn('Warning syncing Firebase Auth client token:', authSyncErr);
+          }
+        }
+
+        const estId = currentUser.establishmentId || 'main';
         const usersCollectionRef = collection(db, 'users');
         const usersQuery = query(usersCollectionRef, where('establishmentId', '==', estId));
         let usersSnapshot = await getDocs(usersQuery);
@@ -524,21 +540,38 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
             return;
         }
 
+        const notifEstId = currentUser.establishmentId || 'main';
         const notifsQuery = query(
             collection(db, 'notifications'),
+            where('establishmentId', '==', notifEstId),
             where('userId', '==', currentUser.id),
             orderBy('createdAt', 'desc'),
             limit(10)
         );
 
+        let fallbackNotifUnsub: (() => void) | null = null;
         const unsubscribe = onSnapshot(notifsQuery, (snapshot) => {
             const notifsData = snapshot.docs.map(doc => ({
                 id: doc.id,
                 ...doc.data()
             } as PushNotification));
             setNotifications(notifsData);
-        }, (error) => {
-            console.error("Error listening to notifications:", error);
+        }, () => {
+            const fallbackNotifsQuery = query(
+                collection(db, 'notifications'),
+                where('establishmentId', '==', notifEstId),
+                where('userId', '==', currentUser.id),
+                limit(20)
+            );
+            fallbackNotifUnsub = onSnapshot(fallbackNotifsQuery, (snapshot) => {
+                const notifsData = snapshot.docs
+                    .map(doc => ({ id: doc.id, ...doc.data() } as PushNotification))
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                    .slice(0, 10);
+                setNotifications(notifsData);
+            }, (fallbackErr) => {
+                console.warn("Notifications listener skipped:", fallbackErr?.message || fallbackErr);
+            });
         });
 
         // Real-time listener for establishment audit logs
@@ -633,6 +666,7 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
 
         return () => {
             unsubscribe();
+            if (fallbackNotifUnsub) fallbackNotifUnsub();
             auditUnsubscribe();
             if (fallbackAuditUnsub) fallbackAuditUnsub();
             attendanceUnsubscribe();
@@ -2032,6 +2066,16 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const updateUserPassword = async (userId: string, newPassword: string) => {
+        try {
+            await fetch('/api/user', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: newPassword }),
+            });
+        } catch (e) {
+            console.warn('Server password hash sync warning:', e);
+        }
+
         const userRef = doc(db, 'users', userId);
         await setDoc(userRef, { password: newPassword }, { merge: true });
         

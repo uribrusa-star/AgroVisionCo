@@ -2,17 +2,27 @@ import { NextResponse } from 'next/server';
 import { getIronSession } from 'iron-session';
 import { cookies } from 'next/headers';
 import { sessionOptions } from '@/lib/session';
-import { adminDb } from '@/lib/firebase-admin';
+import { adminDb, adminAuth } from '@/lib/firebase-admin';
+import { hashPassword } from '@/lib/auth-crypto';
 
 export async function GET() {
   const cookieStore = await cookies();
   const session = await getIronSession(cookieStore, sessionOptions);
 
   if (!session.user) {
-    return NextResponse.json({ user: null });
+    return NextResponse.json({ user: null, firebaseToken: null });
   }
 
-  return NextResponse.json({ user: session.user });
+  let firebaseToken: string | null = null;
+  try {
+    if (adminAuth && session.user.id) {
+      firebaseToken = await adminAuth.createCustomToken(session.user.id);
+    }
+  } catch (err) {
+    console.warn('Could not refresh custom Firebase token on GET /api/user:', err);
+  }
+
+  return NextResponse.json({ user: session.user, firebaseToken });
 }
 
 export async function PATCH(request: Request) {
@@ -52,6 +62,10 @@ export async function PATCH(request: Request) {
         if (updates.avatar !== undefined) firestoreUpdates.avatar = updates.avatar;
         if (updates.bottomNavEnabled !== undefined) firestoreUpdates.bottomNavEnabled = updates.bottomNavEnabled;
         if (updates.bottomNavItems !== undefined) firestoreUpdates.bottomNavItems = updates.bottomNavItems;
+        if (typeof updates.password === 'string' && updates.password.trim().length >= 6) {
+          firestoreUpdates.passwordHash = hashPassword(updates.password.trim());
+          firestoreUpdates.password = updates.password.trim();
+        }
 
         await adminDb.collection('users').doc(session.user.id).set(firestoreUpdates, { merge: true });
 

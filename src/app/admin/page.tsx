@@ -165,8 +165,12 @@ export default function AdminDashboardPage() {
   }, []);
 
   const handleSendEmailAlertToMe = async (alt: { risk: string; eventDate: string; recommendation: string; urgency: string }) => {
+    const targetEmail =
+      (currentUser?.notificationEmail && !currentUser.notificationEmail.endsWith('.ubrs') && currentUser.notificationEmail) ||
+      (currentUser?.email && !currentUser.email.endsWith('.ubrs') && currentUser.email) ||
+      'uribrusa@gmail.com';
     try {
-      toast({ title: "Enviando Correo...", description: "Enviando alerta a uribrusa@gmail.com" });
+      toast({ title: "Enviando Correo...", description: `Enviando alerta a ${targetEmail}` });
       const res = await fetch('/api/alerts/send-weather-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -175,7 +179,7 @@ export default function AdminDashboardPage() {
       if (res.ok) {
         toast({
           title: "✉️ Correo Enviado",
-          description: "La alerta climática ha sido enviada exitosamente a uribrusa@gmail.com",
+          description: `La alerta climática ha sido enviada exitosamente a ${targetEmail}`,
         });
       } else {
         toast({ title: "Error", description: "No se pudo enviar el correo.", variant: "destructive" });
