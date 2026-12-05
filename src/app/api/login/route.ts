@@ -169,8 +169,20 @@ export async function POST(request: Request) {
       console.warn('Warning updating lastLoginAt:', e);
     }
     
-    // Omitir la contraseña y el hash antes de guardar en la sesión por seguridad
-    const { password: _, passwordHash: __, ...userToSave } = user;
+    // Omitir la contraseña y el hash antes de responder al cliente
+    const { password: _, passwordHash: __, fcmTokens: ___, fcmToken: ____, ...userToSave } = user as any;
+
+    // Guardar en la cookie de Iron Session SOLO los campos mínimos de sesión (< 500 bytes)
+    // para evitar que fcmTokens o avatares en Base64 superen el límite de headers de Nginx (502 Bad Gateway)
+    const sessionUser: User = {
+      id: userToSave.id,
+      name: userToSave.name,
+      email: userToSave.email,
+      role: userToSave.role,
+      avatar: typeof userToSave.avatar === 'string' && userToSave.avatar.length < 300 ? userToSave.avatar : '',
+      establishmentId: userToSave.establishmentId || 'main',
+      ...(userToSave.notificationEmail ? { notificationEmail: userToSave.notificationEmail } : {}),
+    };
 
     // Generar un token personalizado para Firebase Auth (seguro)
     let customToken: string | null = null;
@@ -182,8 +194,8 @@ export async function POST(request: Request) {
       console.warn('Could not generate custom Firebase token, proceeding with session cookie only:', tokenErr);
     }
 
-    // Guardar los datos del usuario en la sesión de Iron Session
-    session.user = userToSave;
+    // Guardar los datos livianos en la cookie de Iron Session
+    session.user = sessionUser;
     await session.save();
 
     return NextResponse.json({ user: userToSave, firebaseToken: customToken });

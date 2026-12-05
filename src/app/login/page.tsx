@@ -100,7 +100,11 @@ export default function LoginPage() {
           }
         } else {
           const errorData = await response.json().catch(() => ({}));
-          form.setError("root", { message: errorData.error || "Correo electrónico o contraseña incorrectos."});
+          const fallbackMsg =
+            response.status >= 500
+              ? `El servidor no respondió correctamente (error ${response.status}). Intente nuevamente en unos segundos.`
+              : "Correo electrónico o contraseña incorrectos.";
+          form.setError("root", { message: errorData.error || fallbackMsg });
         }
       } catch (error) {
         // Handle offline login fallback (using local users state)

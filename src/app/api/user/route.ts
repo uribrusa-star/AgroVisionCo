@@ -26,17 +26,15 @@ export async function PATCH(request: Request) {
 
     const updates = await request.json();
 
-    // Actualizar campos en la sesión segura de Iron Session
+    // Actualizar solo campos livianos en la cookie de Iron Session (evita superar el límite de headers de Nginx)
     if (updates.name !== undefined) session.user.name = updates.name;
-    if (updates.phone !== undefined) session.user.phone = updates.phone;
-    if (updates.dni !== undefined) session.user.dni = updates.dni;
     if (updates.establishmentId !== undefined && !session.user.establishmentId) {
       session.user.establishmentId = updates.establishmentId;
     }
     if (updates.notificationEmail !== undefined) session.user.notificationEmail = updates.notificationEmail;
-    if (updates.avatar !== undefined) session.user.avatar = updates.avatar;
-    if (updates.bottomNavEnabled !== undefined) session.user.bottomNavEnabled = updates.bottomNavEnabled;
-    if (updates.bottomNavItems !== undefined) session.user.bottomNavItems = updates.bottomNavItems;
+    if (typeof updates.avatar === 'string' && updates.avatar.length < 300) {
+      session.user.avatar = updates.avatar;
+    }
 
     await session.save();
 
