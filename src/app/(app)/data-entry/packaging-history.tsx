@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Calendar, FileDown, Info, Trash2, Package, Search, X, RotateCcw, Pencil, Save } from 'lucide-react';
+import { Calendar, FileDown, Info, Trash2, Package, Search, X, RotateCcw, Edit2, Loader2 } from 'lucide-react';
 import type { PackagingLog } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -473,7 +473,7 @@ function PackagingHistoryComponent() {
           }
         }}
       >
-        <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-md rounded-2xl overflow-hidden p-4 sm:p-6">
+        <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-xl rounded-lg overflow-hidden p-4 sm:p-6">
           {selectedLog && (
             <>
               <DialogHeader className="text-left pr-8">
@@ -484,52 +484,51 @@ function PackagingHistoryComponent() {
                 <DialogDescription className="text-left">
                   {isEditing
                     ? `Modifique los datos registrados para ${selectedLog.packerName}.`
-                    : 'Revisión del registro y generación de comprobante.'}
+                    : 'Información detallada del pago de embalaje.'}
                 </DialogDescription>
               </DialogHeader>
 
               {isEditing ? (
-                <div className="flex flex-col gap-3.5 py-2 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full px-0.5">
-                  <div className="space-y-1.5 min-w-0 w-full overflow-hidden">
-                    <Label className="text-xs font-medium">Fecha y Hora</Label>
+                <div className="flex flex-col gap-4 py-3 px-0.5 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full">
+                  <div className="space-y-2 min-w-0 w-full overflow-hidden">
+                    <Label>Fecha y Hora de Embalaje</Label>
                     <Input
                       type="datetime-local"
                       value={editData.date}
                       onChange={e => setEditData({ ...editData, date: e.target.value })}
                       disabled={isPending}
-                      className="h-9 w-full max-w-full min-w-0 block appearance-none text-left"
+                      className="w-full max-w-full min-w-0 block appearance-none text-left"
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5 min-w-0">
-                      <Label className="text-xs font-medium">Kilos Embalados</Label>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        value={editData.kilogramsPackaged}
-                        onChange={e => setEditData({ ...editData, kilogramsPackaged: parseFloat(e.target.value) || 0 })}
-                        disabled={isPending}
-                        className="h-9 font-mono tabular-nums"
-                      />
-                    </div>
-                    <div className="space-y-1.5 min-w-0">
-                      <Label className="text-xs font-medium">Horas Trabajadas</Label>
-                      <Input
-                        type="number"
-                        step="0.5"
-                        min="0"
-                        value={editData.hoursWorked}
-                        onChange={e => setEditData({ ...editData, hoursWorked: parseFloat(e.target.value) || 0 })}
-                        disabled={isPending}
-                        className="h-9 font-mono tabular-nums"
-                      />
-                    </div>
+                  <div className="space-y-2 min-w-0 w-full">
+                    <Label>Kilos Embalados</Label>
+                    <Input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      value={editData.kilogramsPackaged}
+                      onChange={e => setEditData({ ...editData, kilogramsPackaged: parseFloat(e.target.value) || 0 })}
+                      disabled={isPending}
+                      className="w-full min-w-0"
+                    />
                   </div>
 
-                  <div className="space-y-1.5 min-w-0">
-                    <Label className="text-xs font-medium">Costo por Hora ($/h)</Label>
+                  <div className="space-y-2 min-w-0 w-full">
+                    <Label>Horas Trabajadas</Label>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={editData.hoursWorked}
+                      onChange={e => setEditData({ ...editData, hoursWorked: parseFloat(e.target.value) || 0 })}
+                      disabled={isPending}
+                      className="w-full min-w-0"
+                    />
+                  </div>
+
+                  <div className="space-y-2 min-w-0 w-full">
+                    <Label>Tarifa por Hora ($/h)</Label>
                     <Input
                       type="number"
                       step="1"
@@ -537,47 +536,48 @@ function PackagingHistoryComponent() {
                       value={editData.costPerHour}
                       onChange={e => setEditData({ ...editData, costPerHour: parseFloat(e.target.value) || 0 })}
                       disabled={isPending}
-                      className="h-9 font-mono tabular-nums"
+                      className="w-full min-w-0"
                     />
                   </div>
 
-                  <div className="rounded-xl bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 px-3.5 py-2.5 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">Nuevo Pago Total</span>
-                    <span className="text-base font-mono tabular-nums font-bold text-[#0D2618] dark:text-emerald-400">
+                  <div className="rounded-lg bg-muted/40 border border-muted px-3.5 py-2.5 flex items-center justify-between text-sm">
+                    <span className="font-medium text-primary">Pago Total</span>
+                    <span className="font-bold text-base font-mono tabular-nums text-primary">
                       ${computedEditPayment.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="space-y-3 py-2">
+                <div className="flex flex-col gap-4 py-2 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full px-0.5">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Calendar className="h-3.5 w-3.5 shrink-0" />
-                    <span>{new Date(selectedLog.date).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' })}</span>
+                    <span>{new Date(selectedLog.date).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</span>
                   </div>
-                  <Card className="shadow-none border-stone-200/80 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/40">
-                    <CardContent className="p-4 space-y-2.5 text-sm">
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Embalador</span>
-                        <span className="font-semibold text-[#0D2618] dark:text-stone-100">{selectedLog.packerName}</span>
+                  <Card className="shadow-none border-muted">
+                    <CardContent className="p-4 space-y-3 text-sm">
+                      <div className="flex justify-between">
+                        <span>Embalador</span>
+                        <span className="font-semibold">{selectedLog.packerName}</span>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Kilos Embalados</span>
-                        <span className="font-mono tabular-nums font-medium">{selectedLog.kilogramsPackaged.toLocaleString('es-AR')} kg</span>
+                      <hr />
+                      <div className="flex justify-between">
+                        <span>Kilos Embalados</span>
+                        <span className="font-medium">{selectedLog.kilogramsPackaged.toLocaleString('es-AR')} kg</span>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Horas Trabajadas</span>
-                        <span className="font-mono tabular-nums font-medium">{selectedLog.hoursWorked.toLocaleString('es-AR')} hs</span>
+                      <div className="flex justify-between">
+                        <span>Horas Trabajadas</span>
+                        <span className="font-medium">{selectedLog.hoursWorked.toLocaleString('es-AR')} hs</span>
                       </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Costo por Hora</span>
-                        <span className="font-mono tabular-nums font-medium">
+                      <div className="flex justify-between">
+                        <span>Tarifa por Hora</span>
+                        <span className="font-medium">
                           ${selectedLog.costPerHour.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} /h
                         </span>
                       </div>
-                      <hr className="border-stone-200/80 dark:border-stone-800" />
-                      <div className="flex justify-between items-center pt-0.5">
-                        <span className="font-semibold text-[#0D2618] dark:text-stone-200">Total Pago</span>
-                        <span className="text-lg font-mono tabular-nums font-bold text-[#0D2618] dark:text-emerald-400">
+                      <hr />
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium text-primary">Pago Total</span>
+                        <span className="font-bold text-lg text-primary">
                           ${selectedLog.payment.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                         </span>
                       </div>
@@ -586,102 +586,101 @@ function PackagingHistoryComponent() {
                 </div>
               )}
 
-              <DialogFooter className="pt-2">
+              <DialogFooter className="flex flex-col gap-2.5 w-full sm:flex-col pt-3">
                 {isEditing ? (
-                  <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 w-full">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setIsEditing(false)}
-                      disabled={isPending}
-                      className="w-full sm:w-auto"
-                    >
-                      Cancelar
-                    </Button>
+                  <>
                     <Button
                       type="button"
                       onClick={handleEditSubmit}
                       disabled={isPending}
-                      className="w-full sm:w-auto gap-1.5"
+                      className="w-full order-1 shadow-sm"
                     >
-                      <Save className="h-4 w-4" />
                       {isPending ? 'Guardando...' : 'Guardar Cambios'}
                     </Button>
-                  </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setIsEditing(false)}
+                      disabled={isPending}
+                      className="w-full order-2 shadow-sm"
+                    >
+                      Cancelar
+                    </Button>
+                  </>
                 ) : (
-                  <div className="flex flex-col gap-2 w-full">
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setSelectedLog(null)}
+                      className="w-full order-1 shadow-sm"
+                    >
+                      Cerrar
+                    </Button>
+
+                    {canManage && (
+                      <div className="flex items-center gap-2 w-full order-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={openEdit}
+                          disabled={isPending}
+                          className="flex-1 shadow-sm text-xs sm:text-sm h-10"
+                        >
+                          <Edit2 className="h-4 w-4 mr-1.5" /> Editar
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="icon"
+                              disabled={isPending}
+                              className="h-10 w-10 shrink-0 shadow-sm"
+                              title="Eliminar registro"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Eliminar</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent className="max-w-[90vw] rounded-lg">
+                            <AlertDialogHeader className="text-left">
+                              <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta acción no se puede deshacer. Se eliminará el registro de embalaje y se reajustarán las estadísticas del embalador.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Volver</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDelete(selectedLog.id)}>
+                                Eliminar
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    )}
+
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleGenerateReceipt}
-                      disabled={isPdfPending}
-                      className="w-full gap-2"
+                      disabled={isPdfPending || !canManage}
+                      className="w-full order-3 text-xs sm:text-sm h-10 font-medium border-primary/30"
                     >
-                      <FileDown className="h-4 w-4" />
-                      {isPdfPending ? "Generando..." : "Descargar Recibo PDF"}
+                      {isPdfPending ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-primary shrink-0" />
+                          <span className="animate-pulse">Generando PDF...</span>
+                        </>
+                      ) : (
+                        <>
+                          <FileDown className="h-4 w-4 mr-1.5 shrink-0" />
+                          <span>Recibo PDF</span>
+                        </>
+                      )}
                     </Button>
-
-                    <div className="flex items-center justify-between gap-2 w-full">
-                      {canManage ? (
-                        <div className="flex items-center gap-2">
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                disabled={isPending}
-                                className="h-9 w-9 shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 dark:border-rose-900"
-                                title="Eliminar registro"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Eliminar</span>
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="w-[92vw] max-w-md rounded-xl">
-                              <AlertDialogHeader className="text-left">
-                                <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Esta acción no se puede deshacer. Se eliminará el registro de embalaje y se reajustarán las estadísticas del embalador.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => handleDelete(selectedLog.id)}
-                                  className="bg-red-600 hover:bg-red-700 text-white"
-                                >
-                                  Eliminar
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={openEdit}
-                            disabled={isPending}
-                            className="h-9 gap-1.5 px-3 text-xs font-semibold"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Editar
-                          </Button>
-                        </div>
-                      ) : <div />}
-
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setSelectedLog(null)}
-                        className="h-9 px-4 text-xs font-semibold"
-                      >
-                        Cerrar
-                      </Button>
-                    </div>
-                  </div>
+                  </>
                 )}
               </DialogFooter>
             </>
