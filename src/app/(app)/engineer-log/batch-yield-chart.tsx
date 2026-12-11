@@ -234,12 +234,12 @@ function BatchYieldChartComponent() {
     <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
       <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="space-y-0.5 min-w-0">
-            <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-[#0D2618] dark:text-primary shrink-0" />
+          <div className="space-y-1 min-w-0">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
               <span className="truncate">Rendimiento por Lote</span>
             </CardTitle>
-            <CardDescription className="text-xs">
+            <CardDescription className="text-sm">
               Comparativa acumulada de la temporada.
             </CardDescription>
           </div>

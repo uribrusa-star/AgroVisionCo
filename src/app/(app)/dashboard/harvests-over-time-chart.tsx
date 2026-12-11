@@ -111,11 +111,11 @@ export function HarvestsOverTimeChart({ harvests }: { harvests: Harvest[] }) {
   return (
     <>
       <Card className="hover:shadow-md transition-shadow duration-300">
-        <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-2">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <CardTitle className="text-sm sm:text-base font-semibold">Evolución de Cosechas por Lote</CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">Comparativa de kilogramos recolectados por lote a lo largo de la temporada.</CardDescription>
+        <CardHeader className="p-4 pb-2 space-y-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="space-y-1 min-w-0">
+              <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight">Evolución de Cosechas por Lote</CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">Comparativa de kilogramos recolectados por lote a lo largo de la temporada.</CardDescription>
             </div>
             <Button
               type="button"

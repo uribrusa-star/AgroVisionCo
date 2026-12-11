@@ -177,9 +177,9 @@ function CostDistributionChartComponent({ isForPdf = false }: { isForPdf?: boole
 
   return (
     <Card className="h-full flex flex-col hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-2">
-        <CardTitle className="text-sm sm:text-base font-semibold">Distribución de Costos</CardTitle>
-        <CardDescription className="text-xs text-muted-foreground">Desglose de los costos operativos totales registrados.</CardDescription>
+      <CardHeader className="p-4 pb-2 space-y-1">
+        <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight">Distribución de Costos</CardTitle>
+        <CardDescription className="text-sm text-muted-foreground">Desglose de los costos operativos totales registrados.</CardDescription>
       </CardHeader>
       <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">{chart}</CardContent>
     </Card>
