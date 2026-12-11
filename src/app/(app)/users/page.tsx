@@ -78,16 +78,20 @@ export default function UsersPage() {
     return () => clearInterval(interval);
   }, [isDetailsDialogOpen]);
 
+  const visibleUsers = React.useMemo(() => {
+    return users.filter(u => u.role !== 'SuperAdmin');
+  }, [users]);
+
   const filteredUsers = React.useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return users;
-    return users.filter(u => 
+    if (!q) return visibleUsers;
+    return visibleUsers.filter(u => 
       u.name.toLowerCase().includes(q) || 
       (u.email && u.email.toLowerCase().includes(q)) ||
       (u.dni && u.dni.includes(q)) ||
       (u.phone && u.phone.includes(q))
     );
-  }, [users, searchQuery]);
+  }, [visibleUsers, searchQuery]);
 
   const passwordForm = useForm<z.infer<typeof PasswordSchema>>({
     resolver: zodResolver(PasswordSchema),
@@ -321,7 +325,7 @@ export default function UsersPage() {
       scannedId = decodedText.trim();
     }
 
-    const matched = users.find(u => 
+    const matched = visibleUsers.find(u => 
       u.id === scannedId || 
       (scannedEmail && u.email?.toLowerCase() === scannedEmail.toLowerCase())
     );
