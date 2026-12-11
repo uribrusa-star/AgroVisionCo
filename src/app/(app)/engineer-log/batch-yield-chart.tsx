@@ -50,19 +50,26 @@ function BatchYieldChartComponent() {
       <CardContent className="p-3.5 sm:p-4 pt-0 sm:pt-0">
          {chartData.length > 0 ? (
            <ChartContainer config={chartConfig} className="h-[200px] sm:h-[220px] w-full">
-            <RechartsBarChart data={chartData} accessibilityLayer>
+            <RechartsBarChart data={chartData} accessibilityLayer margin={{ top: 14, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="batch"
                 tickLine={false}
-                tickMargin={10}
+                tickMargin={8}
                 axisLine={false}
+                tick={{ fontSize: 11 }}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                tickMargin={10}
-                tickFormatter={(value) => `${value} kg`}
+                tickMargin={6}
+                width={66}
+                tick={{ fontSize: 11 }}
+                tickFormatter={(value) => {
+                  const num = Number(value);
+                  if (num >= 10000) return `${(num / 1000).toFixed(1)}k kg`;
+                  return `${num.toLocaleString('es-AR')} kg`;
+                }}
               />
               <ChartTooltip
                 cursor={false}
