@@ -189,15 +189,15 @@ function PackagingHistoryComponent() {
        </div>
 
        <Dialog open={!!selectedLog} onOpenChange={(isOpen) => !isOpen && setSelectedLog(null)}>
-        <DialogContent className="sm:max-w-xl">
+        <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-xl rounded-lg overflow-hidden">
           {selectedLog && (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Info className="h-5 w-5" />
+              <DialogHeader className="text-left pr-8">
+                <DialogTitle className="flex items-center gap-2 text-left">
+                  <Info className="h-5 w-5 shrink-0" />
                    Detalles del Registro de Embalaje
                 </DialogTitle>
-                 <DialogDescription>
+                 <DialogDescription className="text-left">
                     Revisión del registro de embalaje y pago.
                 </DialogDescription>
               </DialogHeader>

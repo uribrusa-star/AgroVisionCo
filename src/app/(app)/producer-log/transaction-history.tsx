@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Transaction } from '@/lib/types';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 
@@ -220,8 +219,8 @@ function TransactionHistoryComponent() {
             </CardHeader>
 
             <CardContent className="p-3 sm:p-4">
-              <ScrollArea className="h-[320px] pr-1">
-                <div className="flex flex-col gap-2">
+              <div className="max-h-[320px] overflow-y-auto overflow-x-hidden pr-1">
+                <div className="flex flex-col gap-2 w-full min-w-0">
                     {loading && (
                         <>
                             <Skeleton className="h-16 w-full rounded-xl" />
@@ -246,9 +245,9 @@ function TransactionHistoryComponent() {
                             <div
                                 key={transaction.id}
                                 onClick={() => handleRowClick(transaction)}
-                                className="bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 rounded-xl px-3 py-2.5 cursor-pointer hover:border-[#0D2618]/35 hover:bg-stone-50 dark:hover:bg-stone-900 transition-colors"
+                                className="w-full max-w-full overflow-hidden bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 rounded-xl px-3 py-2.5 cursor-pointer hover:border-[#0D2618]/35 hover:bg-stone-50 dark:hover:bg-stone-900 transition-colors"
                             >
-                                <div className="flex items-start gap-2.5">
+                                <div className="flex items-start gap-2.5 w-full min-w-0">
                                     <div
                                         className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 border ${
                                             isIncome
@@ -265,8 +264,8 @@ function TransactionHistoryComponent() {
 
                                     <div className="flex-1 min-w-0 space-y-1">
                                         {/* Línea 1: Descripción + Monto */}
-                                        <div className="flex items-baseline justify-between gap-2">
-                                            <p className="font-semibold text-sm text-[#0D2618] dark:text-stone-100 leading-snug truncate">
+                                        <div className="flex items-baseline justify-between gap-2 min-w-0">
+                                            <p className="font-semibold text-sm text-[#0D2618] dark:text-stone-100 leading-snug truncate min-w-0">
                                                 {transaction.description}
                                             </p>
                                             <span
@@ -281,16 +280,16 @@ function TransactionHistoryComponent() {
                                         </div>
 
                                         {/* Línea 2: Categoría (+ cantidad si aplica) + Fecha */}
-                                        <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center justify-between gap-2 min-w-0">
                                             <div className="flex items-center gap-1.5 min-w-0">
                                                 <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white dark:bg-stone-950 border border-stone-200/90 dark:border-stone-800 text-[10px] font-semibold text-stone-600 dark:text-stone-400 truncate">
                                                     {transaction.category}
                                                 </span>
-                                                {transaction.quantity && transaction.unit && (
+                                                {(transaction.quantity ?? 0) > 0 && transaction.unit ? (
                                                     <span className="text-[10px] font-mono tabular-nums text-stone-500 dark:text-stone-400 truncate">
                                                         {transaction.quantity} {transaction.unit}
                                                     </span>
-                                                )}
+                                                ) : null}
                                             </div>
                                             <span className="shrink-0 text-[11px] font-mono tabular-nums text-stone-500 dark:text-stone-400">
                                                 {formatShortDate(transaction.date)}
@@ -302,7 +301,7 @@ function TransactionHistoryComponent() {
                         );
                     })}
                 </div>
-              </ScrollArea>
+              </div>
             </CardContent>
         </Card>
 
@@ -378,7 +377,7 @@ function TransactionHistoryComponent() {
                                         {formatShortDate(selectedTransaction.date)}
                                     </p>
                                 </div>
-                                {selectedTransaction.quantity && selectedTransaction.unit && (
+                                {(selectedTransaction.quantity ?? 0) > 0 && selectedTransaction.unit ? (
                                     <div className="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                             Cantidad
@@ -387,17 +386,17 @@ function TransactionHistoryComponent() {
                                             {selectedTransaction.quantity} {selectedTransaction.unit}
                                         </p>
                                     </div>
-                                )}
-                                {selectedTransaction.pricePerUnit && (
+                                ) : null}
+                                {(selectedTransaction.pricePerUnit ?? 0) > 0 ? (
                                     <div className="p-2.5 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
                                         <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                                             Precio Unitario
                                         </p>
                                         <p className="text-xs sm:text-sm font-mono tabular-nums font-semibold text-[#0D2618] dark:text-stone-100 mt-0.5">
-                                            ${selectedTransaction.pricePerUnit.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                            ${selectedTransaction.pricePerUnit!.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                                         </p>
                                     </div>
-                                )}
+                                ) : null}
                             </div>
 
                             <div className="p-3 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800">
@@ -572,7 +571,7 @@ function TransactionHistoryComponent() {
                             Fecha y Hora
                           </FormLabel>
                           <FormControl>
-                            <Input type="datetime-local" {...field} disabled={isPending} className="h-9 text-sm bg-white dark:bg-stone-950 w-full min-w-0 max-w-full" />
+                            <Input type="datetime-local" {...field} disabled={isPending} className="h-9 text-sm bg-white dark:bg-stone-950 w-full min-w-0 max-w-full block appearance-none text-left" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

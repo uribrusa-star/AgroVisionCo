@@ -446,21 +446,21 @@ function ProductionPaymentHistoryComponent() {
               }
           }
       }}>
-        <DialogContent className="max-w-[95vw] sm:max-w-xl rounded-lg">
+        <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-xl rounded-lg overflow-hidden p-4 sm:p-6">
           {selectedLog && (
             <>
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Info className="h-5 w-5 text-primary" /> Detalles del Registro
+              <DialogHeader className="text-left pr-8">
+                <DialogTitle className="flex items-center gap-2 text-left">
+                  <Info className="h-5 w-5 text-primary shrink-0" /> Detalles del Registro
                 </DialogTitle>
-                <DialogDescription>Información detallada del pago.</DialogDescription>
+                <DialogDescription className="text-left">Información detallada del pago.</DialogDescription>
               </DialogHeader>
 
               {isEditing ? (
-                  <div className="grid gap-4 py-4 px-1 max-h-[60vh] overflow-y-auto">
-                    <div className="space-y-2">
+                  <div className="flex flex-col gap-4 py-3 px-0.5 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full">
+                    <div className="space-y-2 min-w-0 w-full">
                         <Label>Modalidad de Pago</Label>
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 w-full min-w-0">
                           <Button 
                             type="button" 
                             size="sm" 
@@ -481,23 +481,29 @@ function ProductionPaymentHistoryComponent() {
                           </Button>
                         </div>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0 w-full overflow-hidden">
                         <Label>Fecha y Hora de Cosecha</Label>
-                        <Input type="datetime-local" value={editData.date} onChange={e => setEditData({...editData, date: e.target.value})} disabled={isPending} />
+                        <Input
+                          type="datetime-local"
+                          value={editData.date}
+                          onChange={e => setEditData({...editData, date: e.target.value})}
+                          disabled={isPending}
+                          className="w-full max-w-full min-w-0 block appearance-none text-left"
+                        />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0 w-full">
                         <Label>Lote</Label>
-                        <Input value={editData.batchNumber} onChange={e => setEditData({...editData, batchNumber: e.target.value})} disabled={isPending} />
+                        <Input value={editData.batchNumber} onChange={e => setEditData({...editData, batchNumber: e.target.value})} disabled={isPending} className="w-full min-w-0" />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0 w-full">
                         <Label>Kilos Cosechados</Label>
-                        <Input type="number" step="0.1" value={editData.kilograms} onChange={e => setEditData({...editData, kilograms: parseFloat(e.target.value) || 0})} disabled={isPending} />
+                        <Input type="number" step="0.1" value={editData.kilograms} onChange={e => setEditData({...editData, kilograms: parseFloat(e.target.value) || 0})} disabled={isPending} className="w-full min-w-0" />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0 w-full">
                         <Label>Horas Trabajadas</Label>
-                        <Input type="number" step="0.5" value={editData.hours} onChange={e => setEditData({...editData, hours: parseFloat(e.target.value) || 0})} disabled={isPending} />
+                        <Input type="number" step="0.5" value={editData.hours} onChange={e => setEditData({...editData, hours: parseFloat(e.target.value) || 0})} disabled={isPending} className="w-full min-w-0" />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 min-w-0 w-full">
                         <Label>{editData.paymentType === 'hour' ? 'Tarifa por Hora ($/h)' : 'Tarifa por Kg ($/kg)'}</Label>
                         <Input 
                           type="number" 
@@ -511,12 +517,13 @@ function ProductionPaymentHistoryComponent() {
                               setEditData({...editData, ratePerKg: val});
                             }
                           }} 
-                          disabled={isPending} 
+                          disabled={isPending}
+                          className="w-full min-w-0"
                         />
                     </div>
                   </div>
               ) : (
-                  <div className="grid gap-4 py-2 max-h-[60vh] overflow-y-auto px-1">
+                  <div className="flex flex-col gap-4 py-2 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full px-0.5">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <Calendar className="h-3.5 w-3.5" />
                       <span>{new Date(selectedLog.date).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</span>
