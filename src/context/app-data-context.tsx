@@ -76,6 +76,7 @@ export const AppDataContext = React.createContext<AppData>({
   deletePacker: () => { throw new Error('Not implemented') },
   addPackagingLog: () => { throw new Error('Not implemented') },
   deletePackagingLog: async () => { throw new Error('Not implemented') },
+  editPackagingLog: async () => { throw new Error('Not implemented') },
   addCulturalPracticeLog: () => { throw new Error('Not implemented') },
   deleteCulturalPracticeLog: async () => { throw new Error('Not implemented') },
   addBatch: () => { throw new Error('Not implemented') },
@@ -1226,6 +1227,76 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
             setPackers(originalPackers);
             setPackagingLogs(originalLogs);
             toast({ title: "Error", description: "No se pudo eliminar el registro de embalaje.", variant: "destructive"});
+        }
+    };
+
+    const editPackagingLog = async (
+        logId: string,
+        updated: { date: string; kilogramsPackaged: number; hoursWorked: number; costPerHour: number; payment: number }
+    ) => {
+        const existingLog = packagingLogs.find(l => l.id === logId);
+        if (!existingLog) return;
+
+        const originalPackers = [...packers];
+        const originalLogs = [...packagingLogs];
+
+        const updatedLog: PackagingLog = {
+            ...existingLog,
+            date: updated.date,
+            kilogramsPackaged: updated.kilogramsPackaged,
+            hoursWorked: updated.hoursWorked,
+            costPerHour: updated.costPerHour,
+            payment: updated.payment,
+        };
+
+        const kgDelta = updated.kilogramsPackaged - existingLog.kilogramsPackaged;
+        const hoursDelta = updated.hoursWorked - existingLog.hoursWorked;
+        const packer = packers.find(p => p.id === existingLog.packerId);
+
+        setPackagingLogs(prev => prev.map(l => l.id === logId ? updatedLog : l));
+        if (packer) {
+            const newTotalPackaged = Math.max(0, packer.totalPackaged + kgDelta);
+            const newHoursWorked = Math.max(0, packer.hoursWorked + hoursDelta);
+            setPackers(prev => prev.map(p => p.id === packer.id ? {
+                ...p,
+                totalPackaged: newTotalPackaged,
+                hoursWorked: newHoursWorked,
+                packagingRate: newHoursWorked > 0 ? newTotalPackaged / newHoursWorked : 0,
+            } : p));
+        }
+
+        try {
+            const batch = writeBatch(db);
+            batch.update(doc(db, 'packagingLogs', logId), {
+                date: updated.date,
+                kilogramsPackaged: updated.kilogramsPackaged,
+                hoursWorked: updated.hoursWorked,
+                costPerHour: updated.costPerHour,
+                payment: updated.payment,
+            });
+
+            if (packer) {
+                const newTotalPackaged = Math.max(0, packer.totalPackaged + kgDelta);
+                const newHoursWorked = Math.max(0, packer.hoursWorked + hoursDelta);
+                batch.update(doc(db, 'packers', packer.id), {
+                    totalPackaged: newTotalPackaged,
+                    hoursWorked: newHoursWorked,
+                    packagingRate: newHoursWorked > 0 ? newTotalPackaged / newHoursWorked : 0,
+                });
+            }
+
+            await batch.commit();
+            logUserAction(
+                'Edición de Embalaje',
+                `Editó embalaje de ${existingLog.packerName}: ${updated.kilogramsPackaged} kg (${updated.hoursWorked} hs, $${updated.payment})`,
+                'packaging'
+            );
+        } catch (error) {
+            console.error("Failed to edit packaging log:", error);
+            setPackers(originalPackers);
+            setPackagingLogs(originalLogs);
+            toast({ title: "Error", description: "No se pudo actualizar el registro de embalaje.", variant: "destructive" });
+            throw error;
         }
     };
     
@@ -2400,6 +2471,7 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
         deletePacker,
         addPackagingLog,
         deletePackagingLog,
+        editPackagingLog,
         addCulturalPracticeLog,
         deleteCulturalPracticeLog,
         addBatch,

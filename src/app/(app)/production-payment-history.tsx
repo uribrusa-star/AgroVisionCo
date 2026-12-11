@@ -594,7 +594,7 @@ function ProductionPaymentHistoryComponent() {
         </CardHeader>
 
         <CardContent className="p-3 sm:p-4">
-          <div className="flex flex-col gap-2 max-h-[360px] overflow-y-auto overflow-x-hidden pr-1">
+          <div className="space-y-2 max-h-[380px] overflow-y-auto overflow-x-hidden pr-1">
             {loading ? (
               Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)
             ) : filteredLogs.length === 0 ? (
@@ -619,7 +619,7 @@ function ProductionPaymentHistoryComponent() {
                     <div
                       key={log.id}
                       onClick={() => setSelectedLog(log)}
-                      className="w-full max-w-full overflow-hidden bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 rounded-xl px-3 py-2.5 cursor-pointer hover:border-[#0D2618]/35 hover:bg-stone-50 dark:hover:bg-stone-900 transition-colors"
+                      className="shrink-0 w-full max-w-full overflow-hidden bg-[#FAF9F6] dark:bg-stone-900/50 border border-stone-200/80 dark:border-stone-800 rounded-xl px-3 py-2.5 cursor-pointer hover:border-[#0D2618]/35 hover:bg-stone-50 dark:hover:bg-stone-900 transition-colors"
                     >
                       <div className="flex items-start gap-2.5 w-full min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-[#0D2618]/5 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700 flex items-center justify-center shrink-0 mt-0.5 text-[#0D2618] dark:text-emerald-400">
