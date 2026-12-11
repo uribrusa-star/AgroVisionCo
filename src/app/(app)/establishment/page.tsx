@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getOptimizedImageUrl } from "@/lib/image-optimizer";
 import { ImageUploadButton } from "@/components/ui/image-upload-button";
 import { ImageLightbox, type LightboxImageItem } from "@/components/ui/image-lightbox";
+import { LabAnalysisPdfSection } from "@/components/lab-analysis-pdf-section";
 
 const MapComponent = dynamic(() => import('@/components/map'), { ssr: false });
 
@@ -399,7 +400,7 @@ export default function EstablishmentPage() {
         }
       } else if (section === 'soil') {
         updatedData = {
-          soil: { type: values.type, analysis: values.analysis },
+          soil: { ...establishmentData.soil, type: values.type, analysis: values.analysis },
           planting: {...establishmentData.planting, mulching: values.mulching}
         };
       } else if(section === 'commercialization') {
@@ -412,7 +413,14 @@ export default function EstablishmentPage() {
              management: { weeds: values.weeds, sanitaryPlan: values.sanitaryPlan },
              harvest: { ...establishmentData.harvest, period: values.period, frequency: values.frequency }
          };
-      } else if (section === 'planting' || section === 'irrigation') {
+      } else if (section === 'irrigation') {
+          updatedData = {
+            irrigation: {
+              ...establishmentData.irrigation,
+              ...values,
+            },
+          };
+      } else if (section === 'planting') {
           updatedData = { [section]: values };
       } else if (section === 'geoJson') {
           updatedData = { geoJsonData: values.geoJsonData || '' };
@@ -830,6 +838,7 @@ export default function EstablishmentPage() {
             <InfoItem label="Caudal por Gotero" value={establishmentData.irrigation.flowRate} />
             <InfoItem label="Frecuencia Base" value={establishmentData.irrigation.frequency} />
             <InfoItem label="Análisis de Agua" value={<BooleanStatusPill value={Boolean(establishmentData.irrigation.waterAnalysis)} />} />
+            <LabAnalysisPdfSection type="water" pdf={establishmentData.irrigation.waterAnalysisPdf} mode="card" />
         </InfoCard>
 
         <InfoCard title="Superficie y Sistema" icon={Ruler} onEdit={() => handleEdit('area')} editableBy={producerAccess}>
@@ -853,6 +862,7 @@ export default function EstablishmentPage() {
             <InfoItem label="Tipo de Suelo" value={establishmentData.soil.type} />
             <InfoItem label="Análisis Inicial" value={<BooleanStatusPill value={Boolean(establishmentData.soil.analysis)} />} />
             <InfoItem label="Cobertura (Mulching)" value={establishmentData.planting.mulching} />
+            <LabAnalysisPdfSection type="soil" pdf={establishmentData.soil.analysisPdf} mode="card" />
         </InfoCard>
 
         <InfoCard title="Comercialización" icon={TrendingUp} onEdit={() => handleEdit('commercialization')} editableBy={producerAccess}>
@@ -925,6 +935,18 @@ export default function EstablishmentPage() {
                   <FormField control={form.control} name="type" render={({ field }) => ( <FormItem> <FormLabel>Tipo de Suelo</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                   <FormField control={form.control} name="mulching" render={({ field }) => ( <FormItem> <FormLabel>Cobertura (Mulching)</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                   <FormField control={form.control} name="analysis" render={({ field }) => ( <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4"> <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl> <div className="space-y-1 leading-none"><FormLabel>¿Se realizó análisis de suelo inicial?</FormLabel></div> </FormItem> )} />
+                  {form.watch('analysis') && (
+                    <LabAnalysisPdfSection
+                      type="soil"
+                      pdf={establishmentData.soil.analysisPdf}
+                      mode="editor"
+                      onUpdated={(pdf) => {
+                        updateEstablishmentData({
+                          soil: { ...establishmentData.soil, analysis: true, analysisPdf: pdf },
+                        });
+                      }}
+                    />
+                  )}
               </>
           )}
       </EditDialog>
@@ -1007,6 +1029,18 @@ export default function EstablishmentPage() {
                   <FormField control={form.control} name="flowRate" render={({ field }) => ( <FormItem> <FormLabel>Caudal por Gotero</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                   <FormField control={form.control} name="frequency" render={({ field }) => ( <FormItem> <FormLabel>Frecuencia Base</FormLabel> <FormControl><Input {...field} /></FormControl> <FormMessage /> </FormItem> )} />
                   <FormField control={form.control} name="waterAnalysis" render={({ field }) => ( <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4"> <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} /></FormControl> <div className="space-y-1 leading-none"><FormLabel>¿Se realizó análisis de agua?</FormLabel></div> </FormItem> )} />
+                  {form.watch('waterAnalysis') && (
+                    <LabAnalysisPdfSection
+                      type="water"
+                      pdf={establishmentData.irrigation.waterAnalysisPdf}
+                      mode="editor"
+                      onUpdated={(pdf) => {
+                        updateEstablishmentData({
+                          irrigation: { ...establishmentData.irrigation, waterAnalysis: true, waterAnalysisPdf: pdf },
+                        });
+                      }}
+                    />
+                  )}
               </>
           )}
       </EditDialog>

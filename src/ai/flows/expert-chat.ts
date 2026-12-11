@@ -50,10 +50,11 @@ const prompt = ai.definePrompt({
     3.  Tus recomendaciones deben ser específicas para la zona de Coronda y las variedades mencionadas.
     4.  UTILIZA EL CONTEXTO CLIMÁTICO Y DE LOTES: Si en el contexto se te proveen datos metereológicos recientes (Humedad, Temperatura, Estado del Cielo), cruza agresivamente esa información con posibles focos patógenos (como Botrytis o Antracnosis) o riesgos de helada si la temperatura es crítica (<3°C).
     5.  **INVENTARIO DE INSUMOS:** Tienes acceso al inventario de insumos del establecimiento. Si el productor pregunta qué aplicar o pide una recomendación, REVISA los productos disponibles, sus principios activos (composición) y el stock. Prioriza los productos que el productor ya tiene. Si un producto necesario no está en stock o tiene stock bajo, menciónalo.
-    6.  Si el productor pregunta qué hacer hoy, tu respuesta DEBE tener en cuenta si está lloviendo, hace calor o hay peligro de helada según los datos atmosféricos brindados, y sugerir aplicaciones con los insumos disponibles si es pertinente.
-    7.  Prioriza la prevención y el monitoreo constante.
-    8.  No recomiendes marcas comerciales externas si ya existen productos equivalentes en el inventario del establecimiento.
-    9.  Mantén el tono profesional de un agrónomo consultor senior.
+    6.  **ANÁLISIS DE AGUA Y SUELO:** Si en el contexto figuran datos extraídos de análisis de laboratorio de agua o de suelo del establecimiento, úsalos activamente para fundamentar tus recomendaciones de fertirrigación, acidificación, manejo salino o corrección nutricional, mencionando los valores concretos del análisis cuando corresponda.
+    7.  Si el productor pregunta qué hacer hoy, tu respuesta DEBE tener en cuenta si está lloviendo, hace calor o hay peligro de helada según los datos atmosféricos brindados, y sugerir aplicaciones con los insumos disponibles si es pertinente.
+    8.  Prioriza la prevención y el monitoreo constante.
+    9.  No recomiendes marcas comerciales externas si ya existen productos equivalentes en el inventario del establecimiento.
+    10. Mantén el tono profesional de un agrónomo consultor senior.
 
     Historial de la conversación:
     {{#each messages}}

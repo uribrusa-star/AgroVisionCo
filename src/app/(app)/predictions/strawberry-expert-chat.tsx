@@ -114,6 +114,17 @@ export function StrawberryExpertChat() {
         }, 0);
         const avgYieldPerHa = totalArea > 0 ? (totalKg / totalArea).toFixed(2) : 'N/A';
 
+        const waterPdf = establishmentData.irrigation?.waterAnalysisPdf;
+        const soilPdf = establishmentData.soil?.analysisPdf;
+        const labAnalysesBlock = [
+            waterPdf?.extractedSummary
+                ? `🧪 ANÁLISIS DE AGUA DE LABORATORIO (${waterPdf.fileName}, cargado el ${new Date(waterPdf.uploadedAt).toLocaleDateString('es-AR')}):\n${waterPdf.extractedSummary}`
+                : null,
+            soilPdf?.extractedSummary
+                ? `🌱 ANÁLISIS DE SUELO DE LABORATORIO (${soilPdf.fileName}, cargado el ${new Date(soilPdf.uploadedAt).toLocaleDateString('es-AR')}):\n${soilPdf.extractedSummary}`
+                : null,
+        ].filter(Boolean).join('\n\n');
+
         let context = `${specializedKnowledge}
 ${userKnowledge}
 
@@ -127,8 +138,11 @@ Datos del Establecimiento:
 - Nombre del Establecimiento / Quinta: ${establishmentData.producer}
 - Ubicación: ${establishmentData.location.locality}, ${establishmentData.location.province}
 - Sistema: ${establishmentData.system}
+- Tipo de Suelo: ${establishmentData.soil?.type || 'No especificado'} | Mulching: ${establishmentData.planting?.mulching || 'No especificado'}
+- Riego: ${establishmentData.irrigation?.system || 'No especificado'} (Caudal: ${establishmentData.irrigation?.flowRate || 'N/A'}, Frecuencia: ${establishmentData.irrigation?.frequency || 'N/A'})
 - Superficie Total Frutilla (Declarada): ${establishmentData.area.strawberry} ha
 - Superficie Plantada (Calculada por lotes): ${totalArea.toFixed(2)} ha
+${labAnalysesBlock ? `\n${labAnalysesBlock}\n` : ''}
 
 Estado Actual de los Lotes:
 ${batches.map(b => {

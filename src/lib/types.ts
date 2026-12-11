@@ -326,6 +326,13 @@ export interface EstablishmentFeatures {
   exportReports?: boolean;        // Exportación de informes PDF y Excel
 }
 
+export type LabAnalysisPdf = {
+  fileName: string;
+  uploadedAt: string;
+  sizeBytes?: number;
+  extractedSummary: string;
+};
+
 export type EstablishmentData = {
   id: string;
   isActive?: boolean;
@@ -356,12 +363,14 @@ export type EstablishmentData = {
   soil: {
     type: string;
     analysis: boolean;
+    analysisPdf?: LabAnalysisPdf | null;
   };
   irrigation: {
     system: string;
     flowRate: string;
     frequency: string;
     waterAnalysis: boolean;
+    waterAnalysisPdf?: LabAnalysisPdf | null;
   };
   management: {
     weeds: string;

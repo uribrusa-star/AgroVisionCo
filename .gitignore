@@ -37,3 +37,6 @@ public/worker-*.js.map
 public/swe-worker-*.js.map
 public/fallback-*.js.map
 *.tsbuildinfo
+
+# Uploaded lab analysis PDFs
+/storage/
