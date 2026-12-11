@@ -33,7 +33,7 @@ function BatchYieldChartComponent() {
     const totalKilos = batchHarvests.reduce((sum, h) => sum + h.kilograms, 0);
     return {
       batch: batchInfo.batchId,
-      kilograms: totalKilos,
+      kilograms: Math.round(totalKilos * 10) / 10,
     };
   }).reverse(); // reverse to show chronologically
 
@@ -63,12 +63,12 @@ function BatchYieldChartComponent() {
                 tickLine={false}
                 axisLine={false}
                 tickMargin={6}
-                width={66}
+                width={74}
                 tick={{ fontSize: 11 }}
                 tickFormatter={(value) => {
                   const num = Number(value);
-                  if (num >= 10000) return `${(num / 1000).toFixed(1)}k kg`;
-                  return `${num.toLocaleString('es-AR')} kg`;
+                  if (num >= 10000) return `${(num / 1000).toFixed(1)}k\u00A0kg`;
+                  return `${num.toLocaleString('es-AR')}\u00A0kg`;
                 }}
               />
               <ChartTooltip
