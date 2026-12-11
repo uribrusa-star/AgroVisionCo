@@ -209,38 +209,118 @@ export default function DashboardPage() {
           <RecentHarvestsCard />
         </div>
         <div className="md:col-span-1 xl:col-span-1">
-            <Card>
-                <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-2">
-                    <CardTitle className="text-sm sm:text-base font-semibold">Ranking de Productividad</CardTitle>
-                    <CardDescription className="text-xs text-muted-foreground">Rendimiento de cada recolector ordenado de mayor a menor.</CardDescription>
+          {(() => {
+            const maxProd = sortedCollectors.length > 0 ? Math.max(...sortedCollectors.map(c => c.productivity || 0)) : 0;
+            const avgProd = sortedCollectors.length > 0
+              ? sortedCollectors.reduce((sum, c) => sum + (c.productivity || 0), 0) / sortedCollectors.length
+              : 0;
+            return (
+              <Card className="w-full h-full flex flex-col shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+                <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-0.5 min-w-0">
+                      <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground flex items-center gap-2">
+                        <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-[#0D2618] dark:text-primary shrink-0" />
+                        <span className="truncate">Ranking de Productividad</span>
+                      </CardTitle>
+                      <CardDescription className="text-xs">
+                        Rendimiento acumulado por recolector.
+                      </CardDescription>
+                    </div>
+                    {!loading && sortedCollectors.length > 0 && (
+                      <span className="shrink-0 text-[11px] font-mono tabular-nums font-semibold px-2.5 py-1 rounded-full bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 text-[#0D2618] dark:text-stone-200">
+                        {sortedCollectors.length} rec.
+                      </span>
+                    )}
+                  </div>
+
+                  {!loading && sortedCollectors.length > 0 && (
+                    <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 text-xs">
+                      <span className="text-[11px] text-stone-500">Promedio equipo</span>
+                      <span className="font-mono tabular-nums font-bold text-[#0D2618] dark:text-stone-100">
+                        {avgProd.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg/h
+                      </span>
+                    </div>
+                  )}
                 </CardHeader>
-                <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0 max-h-[250px] overflow-auto">
-                    <Table>
-                        <TableHeader>
-                        <TableRow>
-                            <TableHead className="py-2 text-xs">Recolector</TableHead>
-                            <TableHead className="text-right py-2 text-xs">kg/hr</TableHead>
-                        </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                        {loading && Array.from({ length: 3 }).map((_,i) => (
-                           <TableRow key={i}>
-                            <TableCell colSpan={2}><Skeleton className="h-7 w-full" /></TableCell>
-                           </TableRow>
-                        ))}
-                        {!loading && sortedCollectors.map((collector, index) => (
-                            <TableRow key={collector.id}>
-                            <TableCell className="font-medium flex items-center gap-1.5 py-2 text-xs sm:text-sm">
-                                {index === 0 && <Trophy className="h-3.5 w-3.5 text-amber-500" />}
-                                {collector.name}
-                            </TableCell>
-                            <TableCell className="text-right font-bold py-2 text-xs sm:text-sm">{collector.productivity.toFixed(2)}</TableCell>
-                            </TableRow>
-                        ))}
-                        </TableBody>
-                    </Table>
+
+                <CardContent className="p-3 sm:p-4 flex-1">
+                  <div className="space-y-2.5 max-h-[420px] overflow-y-auto overflow-x-hidden pr-0.5">
+                    {loading ? (
+                      Array.from({ length: 3 }).map((_, i) => (
+                        <Skeleton key={i} className="h-[74px] w-full rounded-xl" />
+                      ))
+                    ) : sortedCollectors.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center text-center py-8 px-4 bg-[#FAF9F6] dark:bg-stone-900/40 rounded-xl border border-dashed border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400">
+                        <Trophy className="h-6 w-6 mb-2 opacity-40" />
+                        <p className="text-xs sm:text-sm font-medium">Sin recolectores registrados.</p>
+                      </div>
+                    ) : (
+                      sortedCollectors.map((collector, index) => {
+                        const isLeader = index === 0;
+                        const fillPct = maxProd > 0
+                          ? Math.max(8, Math.min(100, Math.round(((collector.productivity || 0) / maxProd) * 100)))
+                          : 0;
+                        return (
+                          <div
+                            key={collector.id}
+                            className="shrink-0 w-full max-w-full overflow-hidden rounded-xl border border-stone-200/85 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/50 px-3.5 py-3 space-y-2 transition-colors hover:border-[#0D2618]/30"
+                          >
+                            {/* Línea 1: Puesto + Nombre y kg/h */}
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`shrink-0 inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                                    isLeader
+                                      ? 'bg-[#0D2618] dark:bg-primary text-white'
+                                      : 'bg-white dark:bg-stone-950 border border-stone-200/90 dark:border-stone-800 text-stone-600 dark:text-stone-300'
+                                  }`}
+                                >
+                                  {isLeader && <Trophy className="h-3 w-3 text-amber-400" />}
+                                  #{index + 1}
+                                </span>
+                                <span className="font-semibold text-sm text-[#0D2618] dark:text-stone-100 truncate">
+                                  {collector.name}
+                                </span>
+                              </div>
+
+                              <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 text-xs font-mono tabular-nums font-bold text-emerald-800 dark:text-emerald-300">
+                                {collector.productivity.toLocaleString('es-AR', {
+                                  minimumFractionDigits: 1,
+                                  maximumFractionDigits: 1,
+                                })}{' '}
+                                kg/h
+                              </span>
+                            </div>
+
+                            {/* Línea 2: Acumulado kg y horas */}
+                            <div className="flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400 font-mono tabular-nums">
+                              <span>
+                                {(collector.totalHarvested || 0).toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg cosechados
+                              </span>
+                              <span>
+                                {(collector.hoursWorked || 0).toLocaleString('es-AR', { maximumFractionDigits: 1 })} hs
+                              </span>
+                            </div>
+
+                            {/* Barra de proporción relativa */}
+                            <div className="h-1.5 w-full rounded-full bg-stone-200/80 dark:bg-stone-800 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  isLeader ? 'bg-[#0D2618] dark:bg-emerald-500' : 'bg-[#1E4631]/75 dark:bg-emerald-600/75'
+                                }`}
+                                style={{ width: `${fillPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </CardContent>
-            </Card>
+              </Card>
+            );
+          })()}
         </div>
         <div className="md:col-span-2 xl:col-span-3">
           <BatchYieldChart />
