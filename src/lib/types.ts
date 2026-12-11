@@ -480,6 +480,7 @@ export type AppData = {
   editPackagingLog: (logId: string, updated: { date: string; kilogramsPackaged: number; hoursWorked: number; costPerHour: number; payment: number }) => Promise<void>;
   addCulturalPracticeLog: (log: Omit<CulturalPracticeLog, 'id'>) => void;
   deleteCulturalPracticeLog: (logId: string) => Promise<void>;
+  editCulturalPracticeLog: (logId: string, updated: { date: string; practiceType: string; batchIds: string[]; hoursWorked: number; costPerHour: number; payment: number; notes: string }) => Promise<void>;
   addBatch: (batch: Omit<Batch, 'status' | 'preloadedDate'> & { preloadedDate?: string, status?: 'pending' | 'completed' }) => void;
   editBatch: (batch: Batch) => Promise<void>;
   deleteBatch: (batchId: string) => void;

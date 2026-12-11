@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DateFilterInput } from '@/components/ui/date-filter-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Calendar, FileDown, Info, Trash2, Package, Search, X, RotateCcw, Edit2, Loader2 } from 'lucide-react';
@@ -310,19 +311,14 @@ function PackagingHistoryComponent() {
               )}
             </div>
 
-            <div className="relative min-w-0 overflow-hidden">
-              <Input
-                type="date"
-                value={specificDate}
-                onChange={(e) => {
-                  setSpecificDate(e.target.value);
-                  setDateFilter('all');
-                  setVisibleCount(10);
-                }}
-                aria-label="Filtrar por fecha específica"
-                className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none text-left"
-              />
-            </div>
+            <DateFilterInput
+              value={specificDate}
+              onChange={(val) => {
+                setSpecificDate(val);
+                setDateFilter('all');
+                setVisibleCount(10);
+              }}
+            />
           </div>
 
           {/* Tira de Totales Filtrados */}

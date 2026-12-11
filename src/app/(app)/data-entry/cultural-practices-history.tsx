@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar, DollarSign, HardHat, Info, Trash2, Watch, FileDown, Search, X, RotateCcw, Loader2, Shovel } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { DateFilterInput } from '@/components/ui/date-filter-input';
+import { Calendar, HardHat, Info, Trash2, FileDown, Search, X, RotateCcw, Loader2, Shovel, Edit2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
@@ -29,9 +31,34 @@ const isSameLocalDate = (isoDate: string, yyyyMmDd: string) => {
   return localStr === yyyyMmDd;
 };
 
+const formatDateForInput = (dateStr: string | Date | undefined) => {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return typeof dateStr === 'string' ? dateStr.slice(0, 16) : '';
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  } catch {
+    return '';
+  }
+};
+
 function CulturalPracticesHistoryComponent() {
-  const { loading, culturalPracticeLogs, deleteCulturalPracticeLog, currentUser, establishmentData } = useContext(AppDataContext);
+  const { loading, culturalPracticeLogs, deleteCulturalPracticeLog, editCulturalPracticeLog, currentUser, establishmentData } = useContext(AppDataContext);
   const [selectedLog, setSelectedLog] = useState<CulturalPracticeLog | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState({
+    date: '',
+    practiceType: '',
+    batchIdsText: '',
+    hoursWorked: 0,
+    costPerHour: 0,
+    notes: '',
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPersonnel, setSelectedPersonnel] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
@@ -113,6 +140,60 @@ function CulturalPracticesHistoryComponent() {
   const formatShortDate = (iso: string) =>
     new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' });
 
+  const openEdit = () => {
+    if (!selectedLog) return;
+    setEditData({
+      date: formatDateForInput(selectedLog.date),
+      practiceType: selectedLog.practiceType || '',
+      batchIdsText: (selectedLog.batchIds || []).join(', '),
+      hoursWorked: selectedLog.hoursWorked || 0,
+      costPerHour: selectedLog.costPerHour || 0,
+      notes: selectedLog.notes || '',
+    });
+    setIsEditing(true);
+  };
+
+  const handleEditSubmit = () => {
+    if (!selectedLog) return;
+    const computedPayment = Math.round(editData.hoursWorked * editData.costPerHour * 100) / 100;
+    const isoDate = editData.date ? new Date(editData.date).toISOString() : selectedLog.date;
+    const parsedBatches = editData.batchIdsText
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    startTransition(async () => {
+      try {
+        await editCulturalPracticeLog(selectedLog.id, {
+          date: isoDate,
+          practiceType: editData.practiceType.trim() || selectedLog.practiceType,
+          batchIds: parsedBatches,
+          hoursWorked: editData.hoursWorked,
+          costPerHour: editData.costPerHour,
+          payment: computedPayment,
+          notes: editData.notes.trim(),
+        });
+        setSelectedLog({
+          ...selectedLog,
+          date: isoDate,
+          practiceType: editData.practiceType.trim() || selectedLog.practiceType,
+          batchIds: parsedBatches,
+          hoursWorked: editData.hoursWorked,
+          costPerHour: editData.costPerHour,
+          payment: computedPayment,
+          notes: editData.notes.trim(),
+        });
+        setIsEditing(false);
+        toast({
+          title: "Registro Actualizado",
+          description: "El registro de labor cultural ha sido modificado exitosamente.",
+        });
+      } catch {
+        // Toast handled in context
+      }
+    });
+  };
+
   const handleDelete = (logId: string) => {
     startTransition(async () => {
       await deleteCulturalPracticeLog(logId);
@@ -121,6 +202,7 @@ function CulturalPracticesHistoryComponent() {
         description: "El registro de la labor ha sido eliminado exitosamente.",
       });
       setSelectedLog(null);
+      setIsEditing(false);
     });
   };
 
@@ -260,19 +342,14 @@ function CulturalPracticesHistoryComponent() {
               )}
             </div>
 
-            <div className="relative min-w-0 overflow-hidden">
-              <Input
-                type="date"
-                value={specificDate}
-                onChange={(e) => {
-                  setSpecificDate(e.target.value);
-                  setDateFilter('all');
-                  setVisibleCount(10);
-                }}
-                aria-label="Filtrar por fecha específica"
-                className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none text-left"
-              />
-            </div>
+            <DateFilterInput
+              value={specificDate}
+              onChange={(val) => {
+                setSpecificDate(val);
+                setDateFilter('all');
+                setVisibleCount(10);
+              }}
+            />
           </div>
 
           {/* Tira de Totales Filtrados */}
@@ -389,121 +466,248 @@ function CulturalPracticesHistoryComponent() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedLog} onOpenChange={(isOpen) => !isOpen && setSelectedLog(null)}>
+      <Dialog
+        open={!!selectedLog}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setSelectedLog(null);
+            setIsEditing(false);
+          }
+        }}
+      >
         <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-xl rounded-lg overflow-hidden p-4 sm:p-6">
-          {selectedLog && (
-            <AlertDialog>
-              <DialogHeader className="text-left pr-8">
-                <DialogTitle className="flex items-center gap-2 text-left">
-                  <Info className="h-5 w-5 text-primary shrink-0" />
-                  Detalles del Registro de Labor
-                </DialogTitle>
-                <DialogDescription className="text-left">
-                  Revisión del registro de labor cultural y pago asociado.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-4 py-2 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full px-0.5">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  <span>{new Date(selectedLog.date).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</span>
-                </div>
-                <Card className="shadow-none border-muted">
-                  <CardContent className="p-4 space-y-3 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span>Tipo de Labor</span>
-                      <Badge variant="secondary">{selectedLog.practiceType}</Badge>
+          {selectedLog && (() => {
+            const computedEditPayment = Math.round(editData.hoursWorked * editData.costPerHour * 100) / 100;
+            return (
+              <AlertDialog>
+                <DialogHeader className="text-left pr-8">
+                  <DialogTitle className="flex items-center gap-2 text-left">
+                    <Info className="h-5 w-5 text-primary shrink-0" />
+                    {isEditing ? 'Editar Registro de Labor' : 'Detalles del Registro de Labor'}
+                  </DialogTitle>
+                  <DialogDescription className="text-left">
+                    {isEditing
+                      ? `Modifique los datos registrados para ${selectedLog.personnelName}.`
+                      : 'Revisión del registro de labor cultural y pago asociado.'}
+                  </DialogDescription>
+                </DialogHeader>
+
+                {isEditing ? (
+                  <div className="flex flex-col gap-4 py-3 px-0.5 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full">
+                    <div className="space-y-2 min-w-0 w-full overflow-hidden">
+                      <Label>Fecha y Hora</Label>
+                      <Input
+                        type="datetime-local"
+                        value={editData.date}
+                        onChange={e => setEditData({ ...editData, date: e.target.value })}
+                        disabled={isPending}
+                        className="w-full max-w-full min-w-0 block appearance-none text-left"
+                      />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Personal</span>
-                      <span className="font-semibold flex items-center gap-1.5">
-                        <HardHat className="h-4 w-4 text-muted-foreground" /> {selectedLog.personnelName}
-                      </span>
+                    <div className="space-y-2 min-w-0 w-full">
+                      <Label>Tipo de Labor</Label>
+                      <Input
+                        value={editData.practiceType}
+                        onChange={e => setEditData({ ...editData, practiceType: e.target.value })}
+                        disabled={isPending}
+                        placeholder="Ej. Desmalezado, Poda, Limpieza..."
+                        className="w-full min-w-0"
+                      />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Lotes</span>
-                      <div className="flex flex-wrap gap-1 justify-end max-w-[200px]">
-                        {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
-                          selectedLog.batchIds.map(id => <Badge key={id} variant="outline">{id}</Badge>)
-                        ) : (
-                          <Badge variant="outline">General</Badge>
-                        )}
+                    <div className="space-y-2 min-w-0 w-full">
+                      <Label>Lotes (separados por coma)</Label>
+                      <Input
+                        value={editData.batchIdsText}
+                        onChange={e => setEditData({ ...editData, batchIdsText: e.target.value })}
+                        disabled={isPending}
+                        placeholder="Ej. L001, L002 (dejar vacío para General)"
+                        className="w-full min-w-0"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 min-w-0 w-full">
+                      <div className="space-y-2 min-w-0">
+                        <Label>Horas Trabajadas</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          min="0"
+                          value={editData.hoursWorked}
+                          onChange={e => setEditData({ ...editData, hoursWorked: parseFloat(e.target.value) || 0 })}
+                          disabled={isPending}
+                          className="w-full min-w-0 font-mono tabular-nums"
+                        />
+                      </div>
+                      <div className="space-y-2 min-w-0">
+                        <Label>Tarifa por Hora ($/h)</Label>
+                        <Input
+                          type="number"
+                          step="1"
+                          min="0"
+                          value={editData.costPerHour}
+                          onChange={e => setEditData({ ...editData, costPerHour: parseFloat(e.target.value) || 0 })}
+                          disabled={isPending}
+                          className="w-full min-w-0 font-mono tabular-nums"
+                        />
                       </div>
                     </div>
-                    <hr />
-                    <div className="flex items-center justify-between">
-                      <span>Horas Trabajadas</span>
-                      <span className="font-medium font-mono tabular-nums">{selectedLog.hoursWorked.toLocaleString('es-AR')} hs</span>
+                    <div className="space-y-2 min-w-0 w-full">
+                      <Label>Notas</Label>
+                      <Textarea
+                        value={editData.notes}
+                        onChange={e => setEditData({ ...editData, notes: e.target.value })}
+                        disabled={isPending}
+                        rows={2}
+                        placeholder="Observaciones adicionales..."
+                        className="w-full min-w-0 resize-none"
+                      />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span>Tarifa por Hora</span>
-                      <span className="font-medium font-mono tabular-nums">${selectedLog.costPerHour.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} /h</span>
-                    </div>
-                    <hr />
-                    <div className="flex items-center justify-between">
+                    <div className="rounded-lg bg-muted/40 border border-muted px-3.5 py-2.5 flex items-center justify-between text-sm">
                       <span className="font-medium text-primary">Pago Total</span>
-                      <span className="font-bold text-lg text-primary font-mono tabular-nums">${selectedLog.payment.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                      <span className="font-bold text-base font-mono tabular-nums text-primary">
+                        ${computedEditPayment.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </span>
                     </div>
-                    {selectedLog.notes && (
-                      <>
-                        <hr />
-                        <div className="space-y-1">
-                          <span className="text-xs text-muted-foreground">Notas</span>
-                          <p className="text-sm font-medium">{selectedLog.notes}</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-4 py-2 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full px-0.5">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Calendar className="h-3.5 w-3.5 shrink-0" />
+                      <span>{new Date(selectedLog.date).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</span>
+                    </div>
+                    <Card className="shadow-none border-muted">
+                      <CardContent className="p-4 space-y-3 text-sm">
+                        <div className="flex items-center justify-between">
+                          <span>Tipo de Labor</span>
+                          <Badge variant="secondary">{selectedLog.practiceType}</Badge>
                         </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
+                        <div className="flex items-center justify-between">
+                          <span>Personal</span>
+                          <span className="font-semibold flex items-center gap-1.5">
+                            <HardHat className="h-4 w-4 text-muted-foreground" /> {selectedLog.personnelName}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Lotes</span>
+                          <div className="flex flex-wrap gap-1 justify-end max-w-[200px]">
+                            {selectedLog.batchIds && selectedLog.batchIds.length > 0 ? (
+                              selectedLog.batchIds.map(id => <Badge key={id} variant="outline">{id}</Badge>)
+                            ) : (
+                              <Badge variant="outline">General</Badge>
+                            )}
+                          </div>
+                        </div>
+                        <hr />
+                        <div className="flex items-center justify-between">
+                          <span>Horas Trabajadas</span>
+                          <span className="font-medium font-mono tabular-nums">{selectedLog.hoursWorked.toLocaleString('es-AR')} hs</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Tarifa por Hora</span>
+                          <span className="font-medium font-mono tabular-nums">${selectedLog.costPerHour.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} /h</span>
+                        </div>
+                        <hr />
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-primary">Pago Total</span>
+                          <span className="font-bold text-lg text-primary font-mono tabular-nums">${selectedLog.payment.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
+                        </div>
+                        {selectedLog.notes && (
+                          <>
+                            <hr />
+                            <div className="space-y-1">
+                              <span className="text-xs text-muted-foreground">Notas</span>
+                              <p className="text-sm font-medium">{selectedLog.notes}</p>
+                            </div>
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
 
-              <DialogFooter className="flex flex-col gap-2.5 w-full sm:flex-col pt-3">
-                <Button onClick={() => setSelectedLog(null)} variant="secondary" className="w-full order-1 shadow-sm">
-                  Cerrar
-                </Button>
-                <div className="flex items-center gap-2 w-full order-2">
-                  <Button
-                    variant="outline"
-                    onClick={handleGenerateReceipt}
-                    disabled={isPdfPending || !canManage}
-                    className="flex-1 text-xs sm:text-sm h-10 font-medium border-primary/30"
-                  >
-                    {isPdfPending ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-primary shrink-0" />
-                        <span>Generando PDF...</span>
-                      </>
-                    ) : (
-                      <>
-                        <FileDown className="h-4 w-4 mr-1.5 shrink-0" />
-                        <span>Recibo PDF</span>
-                      </>
-                    )}
-                  </Button>
-                  {canManage && (
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" size="icon" disabled={isPending} className="h-10 w-10 shrink-0 shadow-sm" title="Eliminar registro">
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Eliminar</span>
+                <DialogFooter className="flex flex-col gap-2.5 w-full sm:flex-col pt-3">
+                  {isEditing ? (
+                    <>
+                      <Button
+                        type="button"
+                        onClick={handleEditSubmit}
+                        disabled={isPending}
+                        className="w-full order-1 shadow-sm"
+                      >
+                        {isPending ? 'Guardando...' : 'Guardar Cambios'}
                       </Button>
-                    </AlertDialogTrigger>
-                  )}
-                </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setIsEditing(false)}
+                        disabled={isPending}
+                        className="w-full order-2 shadow-sm"
+                      >
+                        Cancelar
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button onClick={() => setSelectedLog(null)} variant="secondary" className="w-full order-1 shadow-sm">
+                        Cerrar
+                      </Button>
 
-                <AlertDialogContent className="max-w-[90vw] rounded-lg">
-                  <AlertDialogHeader className="text-left">
-                    <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Esta acción no se puede deshacer. Esto eliminará permanentemente el registro de la labor y el pago asociado.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Volver</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleDelete(selectedLog.id)}>Eliminar</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </DialogFooter>
-            </AlertDialog>
-          )}
+                      {canManage && (
+                        <div className="flex items-center gap-2 w-full order-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={openEdit}
+                            disabled={isPending}
+                            className="flex-1 shadow-sm text-xs sm:text-sm h-10"
+                          >
+                            <Edit2 className="h-4 w-4 mr-1.5" /> Editar
+                          </Button>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="icon" disabled={isPending} className="h-10 w-10 shrink-0 shadow-sm" title="Eliminar registro">
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Eliminar</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                        </div>
+                      )}
+
+                      <Button
+                        variant="outline"
+                        onClick={handleGenerateReceipt}
+                        disabled={isPdfPending || !canManage}
+                        className="w-full order-3 text-xs sm:text-sm h-10 font-medium border-primary/30"
+                      >
+                        {isPdfPending ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin text-primary shrink-0" />
+                            <span>Generando PDF...</span>
+                          </>
+                        ) : (
+                          <>
+                            <FileDown className="h-4 w-4 mr-1.5 shrink-0" />
+                            <span>Recibo PDF</span>
+                          </>
+                        )}
+                      </Button>
+                    </>
+                  )}
+
+                  <AlertDialogContent className="max-w-[90vw] rounded-lg">
+                    <AlertDialogHeader className="text-left">
+                      <AlertDialogTitle>¿Confirmar eliminación?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta acción no se puede deshacer. Esto eliminará permanentemente el registro de la labor y el pago asociado.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Volver</AlertDialogCancel>
+                      <AlertDialogAction onClick={() => handleDelete(selectedLog.id)}>Eliminar</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </DialogFooter>
+              </AlertDialog>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </>

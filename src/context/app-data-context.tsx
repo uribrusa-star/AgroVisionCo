@@ -79,6 +79,7 @@ export const AppDataContext = React.createContext<AppData>({
   editPackagingLog: async () => { throw new Error('Not implemented') },
   addCulturalPracticeLog: () => { throw new Error('Not implemented') },
   deleteCulturalPracticeLog: async () => { throw new Error('Not implemented') },
+  editCulturalPracticeLog: async () => { throw new Error('Not implemented') },
   addBatch: () => { throw new Error('Not implemented') },
   editBatch: async () => { throw new Error('Not implemented') },
   deleteBatch: () => { throw new Error('Not implemented') },
@@ -1331,6 +1332,50 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
         }
     };
 
+    const editCulturalPracticeLog = async (
+        logId: string,
+        updated: { date: string; practiceType: string; batchIds: string[]; hoursWorked: number; costPerHour: number; payment: number; notes: string }
+    ) => {
+        const existingLog = culturalPracticeLogs.find(l => l.id === logId);
+        if (!existingLog) return;
+
+        const originalLogs = [...culturalPracticeLogs];
+        const updatedLog: CulturalPracticeLog = {
+            ...existingLog,
+            date: updated.date,
+            practiceType: updated.practiceType,
+            batchIds: updated.batchIds,
+            hoursWorked: updated.hoursWorked,
+            costPerHour: updated.costPerHour,
+            payment: updated.payment,
+            notes: updated.notes,
+        };
+
+        setCulturalPracticeLogs(prev => prev.map(l => l.id === logId ? updatedLog : l));
+
+        try {
+            await updateDoc(doc(db, 'culturalPracticeLogs', logId), {
+                date: updated.date,
+                practiceType: updated.practiceType,
+                batchIds: updated.batchIds,
+                hoursWorked: updated.hoursWorked,
+                costPerHour: updated.costPerHour,
+                payment: updated.payment,
+                notes: updated.notes,
+            });
+            logUserAction(
+                'Edición de Labor Cultural',
+                `Editó labor de ${updated.practiceType} para ${existingLog.personnelName} (${updated.hoursWorked} hs, $${updated.payment})`,
+                'cultural'
+            );
+        } catch (error) {
+            console.error("Failed to edit cultural practice log:", error);
+            setCulturalPracticeLogs(originalLogs);
+            toast({ title: "Error", description: "No se pudo actualizar el registro de la labor.", variant: "destructive" });
+            throw error;
+        }
+    };
+
 
     const extractLogSupplies = (log?: Partial<AgronomistLog>): { supplyId?: string; name?: string; quantity: number }[] => {
         if (!log) return [];
@@ -2474,6 +2519,7 @@ export const AppContextProvider = ({ children }: { children: ReactNode }) => {
         editPackagingLog,
         addCulturalPracticeLog,
         deleteCulturalPracticeLog,
+        editCulturalPracticeLog,
         addBatch,
         editBatch,
         deleteBatch,
