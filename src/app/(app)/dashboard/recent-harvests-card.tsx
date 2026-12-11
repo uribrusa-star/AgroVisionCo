@@ -34,7 +34,11 @@ function RecentHarvestsCardComponent() {
   const lotVarietyMap = useMemo(() => {
     const map = new Map<string, string>();
     (batches || []).forEach((b: any) => {
-      const variety = b.variety || b.cropVariety || '';
+      const fromVarieties = (b.varieties || [])
+        .map((v: any) => v?.name)
+        .filter(Boolean)
+        .join(', ');
+      const variety = fromVarieties || b.variety || b.cropVariety || '';
       if (!variety) return;
       if (b.id) map.set(String(b.id).trim(), variety);
       if (b.batchNumber) map.set(String(b.batchNumber).trim(), variety);
