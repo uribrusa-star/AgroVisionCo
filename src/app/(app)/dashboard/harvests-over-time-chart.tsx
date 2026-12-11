@@ -138,7 +138,7 @@ export function HarvestsOverTimeChart({ harvests }: { harvests: Harvest[] }) {
             title="Haz clic para ver el detalle interactivo"
           >
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 5 }}>
+              <LineChart data={chartData} margin={{ top: 14, right: 16, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -147,11 +147,11 @@ export function HarvestsOverTimeChart({ harvests }: { harvests: Harvest[] }) {
                   tick={{ fontSize: 11 }}
                 />
                 <YAxis
-                  unit=" kg"
                   tickLine={false}
                   axisLine={false}
                   tick={{ fontSize: 11 }}
-                  width={48}
+                  width={62}
+                  tickFormatter={(value) => `${Number(value).toLocaleString("es-AR")}\u00A0kg`}
                 />
                 <Tooltip
                   formatter={(value: number, name: string) => [
@@ -262,11 +262,11 @@ export function HarvestsOverTimeChart({ harvests }: { harvests: Harvest[] }) {
                       minTickGap={10}
                     />
                     <YAxis
-                      unit=" kg"
                       tickLine={false}
                       axisLine={false}
                       tick={{ fontSize: 12 }}
-                      width={52}
+                      width={66}
+                      tickFormatter={(value) => `${Number(value).toLocaleString("es-AR")}\u00A0kg`}
                     />
                     <Tooltip
                       formatter={(value: number, name: string) => [

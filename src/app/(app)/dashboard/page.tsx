@@ -19,6 +19,7 @@ import { PackagingHistory } from '../data-entry/packaging-history';
 import { BatchYieldChart } from '../engineer-log/batch-yield-chart';
 import { PushNotificationBanner } from '@/components/push-notification-banner';
 import { HarvestsOverTimeChart } from './harvests-over-time-chart';
+import { RecentHarvestsCard } from './recent-harvests-card';
 import { WeatherCard } from '@/components/weather-card';
 import { UserCredentialDialog } from '@/components/user-credential-dialog';
 import { canUserManageAttendance } from '@/lib/types';
@@ -205,47 +206,7 @@ export default function DashboardPage() {
           <HarvestsOverTimeChart harvests={harvests} />
         </div>
         <div className="md:col-span-2 xl:col-span-2">
-            <Card>
-            <CardHeader className="p-3 pb-1 sm:p-4 sm:pb-2">
-                <CardTitle className="text-sm sm:text-base font-semibold flex items-center gap-2">
-                  <Tractor className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-                  Cosechas Recientes
-                </CardTitle>
-                <CardDescription className="text-xs text-muted-foreground">Una lista de las entradas de cosecha más recientes.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">
-                <div className="flex flex-col gap-2 max-h-[250px] overflow-auto pr-2">
-                    {loading && Array.from({ length: 3 }).map((_,i) => (
-                      <Skeleton key={i} className="h-16 w-full rounded-lg" />
-                    ))}
-                    {!loading && sortedHarvests.length === 0 && (
-                        <div className="text-center text-muted-foreground p-8 bg-muted/20 rounded-xl border border-dashed text-xs">No hay cosechas recientes.</div>
-                    )}
-                    {!loading && sortedHarvests.slice(0, 5).map((harvest) => (
-                      <div key={harvest.id} className="shrink-0 group flex items-center justify-between p-2.5 rounded-lg border bg-card text-card-foreground shadow-xs hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer w-full min-w-0 overflow-hidden">
-                          <div className="flex items-center gap-2.5 min-w-0 w-full overflow-hidden">
-                              <div className="shrink-0 flex items-center justify-center">
-                                  <Badge variant="secondary" className="w-9 h-9 p-0 flex items-center justify-center rounded-full shrink-0">
-                                      <Tractor className="h-4 w-4" />
-                                  </Badge>
-                              </div>
-                              <div className="min-w-0 flex flex-col justify-center flex-1">
-                                  <div className="flex items-center gap-2 mb-0.5">
-                                      <span className="font-semibold text-xs sm:text-sm truncate leading-none">{harvest.collector.name}</span>
-                                      <span className="text-[11px] text-muted-foreground shrink-0 leading-none">{new Date(harvest.date).toLocaleDateString('es-AR')}</span>
-                                  </div>
-                                  <div className="text-[11px] sm:text-xs text-muted-foreground truncate leading-tight mt-0.5 w-full block">
-                                      Lote: <Badge variant="outline" className="text-[10px] px-1 py-0">{harvest.batchNumber}</Badge>
-                                      <span className="mx-1.5 opacity-50">•</span>
-                                      Kilos: <span className="font-bold text-foreground">{harvest.kilograms.toLocaleString('es-ES')} kg</span>
-                                  </div>
-                              </div>
-                          </div>
-                      </div>
-                    ))}
-                </div>
-            </CardContent>
-            </Card>
+          <RecentHarvestsCard />
         </div>
         <div className="md:col-span-1 xl:col-span-1">
             <Card>
