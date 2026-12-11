@@ -218,9 +218,9 @@ export default function DashboardPage() {
               <Card className="w-full h-full flex flex-col shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
                 <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-2.5">
                   <div className="space-y-1">
-                    <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
-                      <Trophy className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
-                      <span className="truncate">Ranking de Productividad</span>
+                    <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight leading-snug flex items-start gap-2">
+                      <Trophy className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0 mt-0.5" />
+                      <span>Ranking de Productividad</span>
                     </CardTitle>
                     <div className="flex items-center justify-between gap-2">
                       <CardDescription className="text-sm min-w-0">

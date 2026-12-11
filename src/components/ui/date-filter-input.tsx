@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { Calendar, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -17,6 +17,8 @@ function formatYmdToDisplay(ymd: string): string {
 }
 
 export function DateFilterInput({ value, onChange, className }: DateFilterInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const todayDisplay = useMemo(() => {
     const now = new Date();
     const dd = String(now.getDate()).padStart(2, '0');
@@ -27,13 +29,28 @@ export function DateFilterInput({ value, onChange, className }: DateFilterInputP
 
   const isActive = Boolean(value);
 
+  const openPicker = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    try {
+      if (typeof el.showPicker === 'function') {
+        el.showPicker();
+      } else {
+        el.focus();
+      }
+    } catch {
+      el.focus();
+    }
+  };
+
   return (
     <div
+      onClick={openPicker}
       className={cn(
-        'relative h-9 rounded-md border flex items-center px-2.5 gap-2 transition-colors min-w-0 select-none',
+        'relative h-9 rounded-md border flex items-center px-2.5 gap-2 transition-colors min-w-0 select-none cursor-pointer',
         isActive
           ? 'bg-[#0D2618]/[0.06] border-[#0D2618]/50 text-[#0D2618] dark:bg-primary/15 dark:border-primary/60 dark:text-stone-100'
-          : 'bg-[#FAF9F6] border-stone-200/90 text-stone-500 dark:bg-stone-950 dark:border-stone-800 dark:text-stone-400',
+          : 'bg-[#FAF9F6] border-stone-200/90 text-stone-500 hover:border-stone-300 dark:bg-stone-950 dark:border-stone-800 dark:text-stone-400',
         className
       )}
     >
@@ -54,9 +71,14 @@ export function DateFilterInput({ value, onChange, className }: DateFilterInputP
       </span>
 
       <input
+        ref={inputRef}
         type="date"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          e.stopPropagation();
+          openPicker();
+        }}
         aria-label="Filtrar por fecha"
         className={cn(
           'absolute inset-y-0 left-0 opacity-0 cursor-pointer h-full',
