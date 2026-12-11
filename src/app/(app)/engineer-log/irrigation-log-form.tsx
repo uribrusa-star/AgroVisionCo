@@ -1,8 +1,7 @@
-
 'use client';
 
 import React, { useTransition, useContext, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,23 +11,22 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Calendar as CalendarIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Droplets, Plus, Trash2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn, formatBatchLabel } from '@/lib/utils';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useFieldArray } from 'react-hook-form';
-import { PlusCircle, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { MultiSelect } from '@/components/ui/multi-select';
+
+const APPLICATION_TYPES = ['Riego', 'Fertilización', 'Fumigación'] as const;
 
 const LogSchema = z.object({
   date: z.date({
     required_error: "La fecha es requerida.",
   }),
-  type: z.enum(['Riego', 'Fertilización', 'Fumigación']),
+  type: z.enum(APPLICATION_TYPES),
   batchIds: z.array(z.string()).optional(),
   product: z.string().optional(),
   quantityUsed: z.coerce.number().optional(),
@@ -48,8 +46,8 @@ export function IrrigationLogForm() {
   const { addAgronomistLog, currentUser, batches, supplies, establishmentData } = useContext(AppDataContext);
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
-  
-  if (!currentUser) return null; // Guard clause
+
+  if (!currentUser) return null;
   const canManage = currentUser.role === 'Productor' || currentUser.role === 'Ingeniero Agronomo' || currentUser.role === 'Encargado';
 
   const form = useForm<LogFormValues>({
@@ -69,7 +67,7 @@ export function IrrigationLogForm() {
     control: form.control,
     name: "supplies"
   });
-  
+
   const applicationType = form.watch('type');
 
   const availableSupplies = useMemo(() => {
@@ -80,19 +78,17 @@ export function IrrigationLogForm() {
     };
     const targetType = supplyTypeMap[applicationType as keyof typeof supplyTypeMap];
     if (!targetType) return [];
-    
     return supplies.filter(s => Array.isArray(targetType) ? targetType.includes(s.type) : s.type === targetType);
   }, [applicationType, supplies]);
 
-
   const onSubmit = (data: LogFormValues) => {
     if (data.type !== 'Riego' && (!data.supplies || data.supplies.length === 0)) {
-        toast({
-            title: "Datos Incompletos",
-            description: "Para Fertilización o Fumigación, debe agregar al menos un insumo.",
-            variant: "destructive"
-        });
-        return;
+      toast({
+        title: "Datos Incompletos",
+        description: "Para Fertilización o Fumigación, debe agregar al menos un insumo.",
+        variant: "destructive"
+      });
+      return;
     }
 
     startTransition(() => {
@@ -105,12 +101,12 @@ export function IrrigationLogForm() {
         notes: data.notes,
         phiDays: data.phiDays !== '' && data.phiDays !== undefined ? Number(data.phiDays) : undefined,
       });
-      
+
       toast({
         title: "¡Registro Exitoso!",
         description: `Se ha agregado un nuevo registro de ${data.type}.`,
       });
-      
+
       form.reset({
         date: new Date(),
         type: 'Riego',
@@ -123,52 +119,89 @@ export function IrrigationLogForm() {
     });
   };
 
-  const getProductLabel = () => {
-    switch (applicationType) {
-      case 'Fertilización':
-        return 'Fertilizante';
-      case 'Fumigación':
-        return 'Producto Fitosanitario';
-      case 'Riego':
-        return 'Fuente de Agua (Opcional)';
-      default:
-        return 'Producto/Detalle';
-    }
-  };
-  
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Aplicaciones (Riego, Fertilizante, Fitosanitario)</CardTitle>
-        <CardDescription>Registre las aplicaciones de agua, nutrientes o productos fitosanitarios.</CardDescription>
+    <Card className="w-full relative shadow-sm border-[#0D2618]/45 border-t-4 border-t-[#0D2618] dark:border-primary/50 dark:border-t-primary bg-white dark:bg-card">
+      <CardHeader className="px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-1">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <Droplets className="h-4 w-4" />
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight leading-snug">
+              Aplicaciones
+            </CardTitle>
+            <CardDescription className="text-sm">
+              Riego, fertilización o tratamientos fitosanitarios.
+            </CardDescription>
+          </div>
+        </div>
       </CardHeader>
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
+          <CardContent className="p-4 sm:p-6 space-y-4">
+            {/* Selector segmentado de Tipo de Aplicación */}
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <div className="grid grid-cols-3 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 gap-0.5">
+                    {APPLICATION_TYPES.map((type) => {
+                      const active = applicationType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          disabled={!canManage || isPending}
+                          onClick={() => {
+                            field.onChange(type);
+                            if (type === 'Riego') {
+                              form.setValue('supplies', []);
+                              form.setValue('phiDays', '');
+                            } else if (fields.length === 0) {
+                              append({ supplyId: '', name: '', quantity: 0 }, { shouldFocus: false });
+                            }
+                          }}
+                          className={cn(
+                            'h-8 rounded-md text-xs font-semibold transition-all cursor-pointer',
+                            active
+                              ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                          )}
+                        >
+                          {type}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Fila 1: Fecha + Lotes */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <FormField
                 control={form.control}
                 name="date"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Fecha de Aplicación</FormLabel>
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">Fecha</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
                           <Button
-                            variant={"outline"}
+                            type="button"
+                            variant="outline"
                             className={cn(
-                              "w-full justify-start pl-3 text-left font-normal",
+                              "w-full h-9 justify-start px-3 text-left font-mono text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 hover:bg-stone-100 hover:text-[#0D2618]",
                               !field.value && "text-muted-foreground"
                             )}
                             disabled={!canManage || isPending}
                           >
-                            {field.value ? (
-                              format(field.value, "PPP", { locale: es })
-                            ) : (
-                              <span>Seleccione una fecha</span>
-                            )}
-                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            <CalendarIcon className="mr-2 h-3.5 w-3.5 text-stone-400 shrink-0" />
+                            {field.value ? format(field.value, "dd/MM/yyyy", { locale: es }) : <span>Seleccione fecha</span>}
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -177,9 +210,7 @@ export function IrrigationLogForm() {
                           mode="single"
                           selected={field.value}
                           onSelect={field.onChange}
-                          disabled={(date) =>
-                            date > new Date() || date < new Date("2020-01-01")
-                          }
+                          disabled={(date) => date > new Date() || date < new Date("2020-01-01")}
                           initialFocus
                         />
                       </PopoverContent>
@@ -188,12 +219,13 @@ export function IrrigationLogForm() {
                   </FormItem>
                 )}
               />
+
               <FormField
                 control={form.control}
                 name="batchIds"
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Lotes (Opcional - Dejar vacío para Aplicación General)</FormLabel>
+                  <FormItem className="space-y-1.5">
+                    <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">Lotes (vacío = general)</FormLabel>
                     <FormControl>
                       <MultiSelect
                         options={batches.map(b => ({ label: formatBatchLabel(b, batches, establishmentData), value: b.id }))}
@@ -208,179 +240,167 @@ export function IrrigationLogForm() {
                 )}
               />
             </div>
-            <div className="grid md:grid-cols-1 gap-4">
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Tipo de Aplicación</FormLabel>
-                    <Select onValueChange={(value) => {
-                      field.onChange(value);
-                      form.setValue('product', '');
-                      form.setValue('quantityUsed', 0);
-                    }} value={field.value} disabled={!canManage || isPending}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Riego">Riego</SelectItem>
-                        <SelectItem value="Fertilización">Fertilización</SelectItem>
-                        <SelectItem value="Fumigación">Fumigación</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-             
-            {applicationType !== 'Riego' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <FormLabel className="text-base">Insumos / Productos</FormLabel>
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => append({ supplyId: '', name: '', quantity: 0 })}
-                      disabled={isPending || !canManage}
-                    >
-                      <PlusCircle className="h-4 w-4 mr-2" />
-                      Agregar Insumo
-                    </Button>
-                  </div>
-                  
-                  {fields.length === 0 && (
-                    <div className="text-center p-8 border-2 border-dashed rounded-lg text-muted-foreground">
-                      No se han agregado insumos. Haga clic en "Agregar Insumo".
-                    </div>
-                  )}
 
-                  <div className="space-y-3">
-                    {fields.map((item, index) => (
-                      <div key={item.id} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end border p-3 rounded-lg bg-muted/30">
-                        <div className="md:col-span-7">
-                          <FormField
-                            control={form.control}
-                            name={`supplies.${index}.supplyId`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">Producto</FormLabel>
-                                <Select 
-                                  onValueChange={(val) => {
-                                    field.onChange(val);
-                                    const s = availableSupplies.find(sup => sup.id === val);
-                                    if (s) form.setValue(`supplies.${index}.name`, s.name);
-                                  }} 
-                                  value={field.value} 
-                                  disabled={!canManage || isPending}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger size="sm">
-                                      <SelectValue placeholder="Seleccione un producto" />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {availableSupplies.map(s => (
-                                      <SelectItem key={s.id} value={s.id}>
-                                        {s.name} ({s.stock} {s.unit} disp.)
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <div className="md:col-span-4">
-                          <FormField
-                            control={form.control}
-                            name={`supplies.${index}.quantity`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">Cantidad</FormLabel>
-                                <FormControl>
-                                  <Input 
-                                    type="number" 
-                                    step="any" 
-                                    {...field} 
-                                    placeholder="Ej: 5.5" 
-                                    disabled={!canManage || isPending} 
-                                    className="h-8"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <div className="md:col-span-1 flex justify-end">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => remove(index)}
-                            disabled={isPending || !canManage}
-                            className="text-destructive hover:text-destructive/80"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            {/* Bloque Insumos (cuando es Fertilización o Fumigación) */}
+            {applicationType !== 'Riego' && (
+              <div className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/50 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                    Insumos aplicados ({fields.length})
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!canManage || isPending}
+                    onClick={() => append({ supplyId: '', name: '', quantity: 0 }, { shouldFocus: false })}
+                    className="h-7 px-2.5 text-xs font-semibold gap-1 bg-white dark:bg-stone-950 border-stone-200/90 text-[#0D2618] dark:text-stone-200 hover:bg-stone-100 hover:text-[#0D2618]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Insumo
+                  </Button>
                 </div>
+
+                {fields.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center py-2">
+                    Agregue al menos un insumo del inventario.
+                  </p>
+                )}
+
+                <div className="space-y-2">
+                  {fields.map((field, index) => (
+                    <div key={field.id} className="grid grid-cols-[1fr_5.5rem_auto] gap-2 items-start">
+                      <FormField
+                        control={form.control}
+                        name={`supplies.${index}.supplyId`}
+                        render={({ field: supplyField }) => (
+                          <FormItem className="space-y-1 min-w-0">
+                            <Select
+                              value={supplyField.value}
+                              onValueChange={(val) => {
+                                supplyField.onChange(val);
+                                const found = availableSupplies.find(s => s.id === val);
+                                if (found) {
+                                  form.setValue(`supplies.${index}.name`, found.name);
+                                }
+                              }}
+                              disabled={!canManage || isPending}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="h-9 text-xs sm:text-sm bg-white dark:bg-stone-950">
+                                  <SelectValue placeholder="Seleccionar insumo..." />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {availableSupplies.map(s => (
+                                  <SelectItem key={s.id} value={s.id}>
+                                    {s.name} ({s.stock !== undefined ? `${s.stock} disp.` : s.type})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name={`supplies.${index}.quantity`}
+                        render={({ field: qtyField }) => (
+                          <FormItem className="space-y-1">
+                            <FormControl>
+                              <Input
+                                type="number"
+                                step="any"
+                                min="0"
+                                placeholder="Cant."
+                                {...qtyField}
+                                disabled={!canManage || isPending}
+                                className="h-9 text-xs sm:text-sm font-mono tabular-nums bg-white dark:bg-stone-950"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => remove(index)}
+                        disabled={!canManage || isPending}
+                        className="h-9 w-9 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 shrink-0"
+                        title="Quitar insumo"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
             )}
 
-            <div className="grid md:grid-cols-2 gap-4">
-              {applicationType !== 'Riego' && (
+            {/* Fila 2: Preparación + Carencia (días PHI) */}
+            {applicationType !== 'Riego' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="dissolution"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Preparación / Disolución (Opcional)</FormLabel>
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">Preparación / Disolución</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ej: Mochila 20L, Tanque 1000L" {...field} disabled={!canManage || isPending} />
+                        <Input
+                          placeholder="Ej. 200 L de agua / tanque"
+                          {...field}
+                          disabled={!canManage || isPending}
+                          className="h-9 text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              )}
-              <FormField
-                control={form.control}
-                name="phiDays"
-                render={({ field }) => (
-                  <FormItem className={applicationType === 'Riego' ? 'md:col-span-2' : ''}>
-                    <FormLabel className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold">
-                      <span>Período de Carencia (PHI en días)</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input type="number" min="0" placeholder="Ej. 5 (bloqueo automático de cosecha en el lote)" {...field} disabled={!canManage || isPending} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
 
+                <FormField
+                  control={form.control}
+                  name="phiDays"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1.5">
+                      <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">Carencia (días PHI)</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min="0"
+                          placeholder="Ej. 3 días"
+                          {...field}
+                          disabled={!canManage || isPending}
+                          className="h-9 text-sm font-mono tabular-nums bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            )}
+
+            {/* Notas */}
             <FormField
               control={form.control}
               name="notes"
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Notas (CE, pH, duración, etc.)</FormLabel>
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">Notas y Detalles</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Ej. 2 horas de riego. CE: 1.5 dS/m, pH: 6.2. Dosis de 5kg/ha."
-                      className="resize-none"
+                      placeholder={applicationType === 'Riego' ? 'Ej. Riego de 45 minutos por goteo, presión normal...' : 'Detalles de la aplicación, clima o pH del caldo...'}
+                      rows={2}
                       {...field}
                       disabled={!canManage || isPending}
+                      className="text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 resize-none"
                     />
                   </FormControl>
                   <FormMessage />
@@ -388,9 +408,12 @@ export function IrrigationLogForm() {
               )}
             />
           </CardContent>
+
           {canManage && (
-            <CardFooter>
-                <Button type="submit" disabled={isPending}>{isPending ? 'Guardando...' : 'Guardar Aplicación'}</Button>
+            <CardFooter className="px-4 sm:px-6 py-3.5 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800 flex justify-end rounded-b-xl">
+              <Button type="submit" disabled={isPending} className="w-full sm:w-auto h-9 px-5 text-xs sm:text-sm font-semibold">
+                {isPending ? 'Guardando...' : 'Guardar Aplicación'}
+              </Button>
             </CardFooter>
           )}
         </form>
