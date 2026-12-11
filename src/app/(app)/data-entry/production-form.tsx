@@ -661,7 +661,7 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                       variant="outline"
                       onClick={() => setIsQRScannerOpen(true)}
                       disabled={isPending}
-                      className="h-9 px-3 sm:px-4 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs sm:text-sm font-medium gap-1.5"
+                      className="h-9 px-3 sm:px-4 border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-950 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 hover:text-[#0D2618] dark:hover:bg-stone-800 dark:hover:text-emerald-300 text-xs sm:text-sm font-medium gap-1.5"
                     >
                       <QrCode className="h-4 w-4" />
                       <span>Escanear QR</span>

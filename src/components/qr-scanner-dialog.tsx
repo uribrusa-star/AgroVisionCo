@@ -141,13 +141,17 @@ export function QRScannerDialog({
   };
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
     if (isOpen) {
-      startCamera();
+      timer = setTimeout(() => {
+        startCamera();
+      }, 80);
     } else {
       stopCamera();
     }
 
     return () => {
+      if (timer) clearTimeout(timer);
       stopCamera();
     };
   }, [isOpen]);

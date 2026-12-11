@@ -229,7 +229,7 @@ export function PackagingForm() {
                             size="icon"
                             onClick={() => setIsQRScannerOpen(true)}
                             disabled={isPending}
-                            className="h-9 w-9 shrink-0 bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-stone-800"
+                            className="h-9 w-9 shrink-0 bg-white dark:bg-stone-950 border-stone-300 dark:border-stone-700 text-[#0D2618] dark:text-emerald-400 hover:bg-stone-100 hover:text-[#0D2618] dark:hover:bg-stone-800 dark:hover:text-emerald-300"
                             title="Escanear credencial QR"
                             aria-label="Escanear QR de embalador"
                           >
