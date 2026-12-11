@@ -267,87 +267,60 @@ function PackagingHistoryComponent() {
     <>
       <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
         <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-1 min-w-0">
-              <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
-                <Package className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
-                <span className="truncate">Historial de Embalaje</span>
-              </CardTitle>
-              <CardDescription className="text-sm">
+          <div className="space-y-1">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
+              <Package className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
+              <span className="truncate">Historial de Embalaje</span>
+            </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardDescription className="text-sm min-w-0">
                 Registro de trabajos realizados. Haga clic para ver detalles, editar o descargar recibo.
               </CardDescription>
+              <span className="shrink-0 text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400">
+                {filteredLogs.length} reg.
+              </span>
             </div>
-            <span className="shrink-0 text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400">
-              {filteredLogs.length} reg.
-            </span>
           </div>
 
-          {/* Buscador */}
-          <div className="relative min-w-0">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400 pointer-events-none" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setVisibleCount(10);
-              }}
-              placeholder="Buscar embalador..."
-              className="h-9 pl-8 pr-8 text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
+          {/* Buscador + Fecha puntual */}
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_11rem] gap-2 min-w-0">
+            <div className="relative min-w-0">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400 pointer-events-none" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
                   setVisibleCount(10);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
-                aria-label="Limpiar búsqueda"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Filtro de Período + Fecha puntual */}
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="grid grid-cols-4 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 flex-1">
-              {([
-                { key: 'all', label: 'Todos' },
-                { key: 'today', label: 'Hoy' },
-                { key: '7d', label: '7 días' },
-                { key: '30d', label: '30 días' },
-              ] as const).map((opt) => (
+                placeholder="Buscar embalador..."
+                className="h-9 pl-8 pr-8 text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
+              />
+              {searchQuery && (
                 <button
-                  key={opt.key}
                   type="button"
                   onClick={() => {
-                    setSpecificDate('');
-                    setDateFilter(opt.key);
+                    setSearchQuery('');
                     setVisibleCount(10);
                   }}
-                  className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                    !specificDate && dateFilter === opt.key
-                      ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                  }`}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                  aria-label="Limpiar búsqueda"
                 >
-                  {opt.label}
+                  <X className="h-3.5 w-3.5" />
                 </button>
-              ))}
+              )}
             </div>
 
-            <div className="relative sm:w-44 shrink-0 min-w-0">
+            <div className="relative min-w-0 overflow-hidden">
               <Input
                 type="date"
                 value={specificDate}
                 onChange={(e) => {
                   setSpecificDate(e.target.value);
-                  if (e.target.value) setDateFilter('all');
+                  setDateFilter('all');
                   setVisibleCount(10);
                 }}
                 aria-label="Filtrar por fecha específica"
-                className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none"
+                className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none text-left"
               />
             </div>
           </div>

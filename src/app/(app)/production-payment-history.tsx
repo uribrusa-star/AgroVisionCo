@@ -453,19 +453,19 @@ function ProductionPaymentHistoryComponent() {
 
       <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
         <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="space-y-1 min-w-0">
-              <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
-                <Banknote className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
-                <span className="truncate">Historial de Producción y Pagos</span>
-              </CardTitle>
-              <CardDescription className="text-sm">
+          <div className="space-y-1">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
+              <Banknote className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
+              <span className="truncate">Historial de Producción</span>
+            </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardDescription className="text-sm min-w-0">
                 Haga clic en un registro para ver detalles, editar o generar recibo.
               </CardDescription>
+              <span className="shrink-0 text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400">
+                {filteredLogs.length} reg.
+              </span>
             </div>
-            <span className="shrink-0 text-[11px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-[#FAF9F6] dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 text-stone-600 dark:text-stone-400">
-              {filteredLogs.length} reg.
-            </span>
           </div>
 
           {/* Buscador */}
@@ -495,89 +495,46 @@ function ProductionPaymentHistoryComponent() {
             )}
           </div>
 
-          {/* Filtros de Período, Fecha puntual y Modalidad */}
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <div className="grid grid-cols-4 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 flex-1">
-                {([
-                  { key: 'all', label: 'Todos' },
-                  { key: 'today', label: 'Hoy' },
-                  { key: '7d', label: '7 días' },
-                  { key: '30d', label: '30 días' },
-                ] as const).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setSpecificDate('');
-                      setDateFilter(opt.key);
-                      setVisibleCount(10);
-                    }}
-                    className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      !specificDate && dateFilter === opt.key
-                        ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-3 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 sm:w-44 shrink-0">
-                {([
-                  { key: 'all', label: 'Todos' },
-                  { key: 'kilo', label: 'Kg' },
-                  { key: 'hour', label: 'Hora' },
-                ] as const).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => {
-                      setPaymentTypeFilter(opt.key);
-                      setVisibleCount(10);
-                    }}
-                    className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                      paymentTypeFilter === opt.key
-                        ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+          {/* Filtro por Fecha puntual + Modalidad opcional (Kg / Hora) */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="relative flex-1 min-w-0 overflow-hidden">
+              <Input
+                type="date"
+                value={specificDate}
+                onChange={(e) => {
+                  setSpecificDate(e.target.value);
+                  setDateFilter('all');
+                  setVisibleCount(10);
+                }}
+                aria-label="Filtrar por fecha específica"
+                className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none text-left"
+              />
             </div>
 
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="relative flex-1 min-w-0">
-                <Input
-                  type="date"
-                  value={specificDate}
-                  onChange={(e) => {
-                    setSpecificDate(e.target.value);
-                    if (e.target.value) setDateFilter('all');
-                    setVisibleCount(10);
-                  }}
-                  aria-label="Filtrar por fecha específica"
-                  className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none"
-                />
-              </div>
-              {specificDate && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSpecificDate('');
-                    setVisibleCount(10);
-                  }}
-                  className="h-9 px-2.5 text-xs text-stone-500 hover:text-[#0D2618] shrink-0"
-                >
-                  <X className="h-3.5 w-3.5 mr-1" />
-                  Quitar fecha
-                </Button>
-              )}
+            <div className="grid grid-cols-2 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 w-32 shrink-0">
+              {([
+                { key: 'kilo', label: 'Kg' },
+                { key: 'hour', label: 'Hora' },
+              ] as const).map((opt) => {
+                const isActive = paymentTypeFilter === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => {
+                      setPaymentTypeFilter(isActive ? 'all' : opt.key);
+                      setVisibleCount(10);
+                    }}
+                    className={`rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

@@ -36,10 +36,12 @@ export default function DataEntryPage() {
       {/* Cabecera */}
       <div className="mb-5 sm:mb-6">
         <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 mb-1.5">
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground min-w-0 leading-tight">
+          <h1 className="text-[17px] sm:text-2xl md:text-3xl font-bold text-foreground whitespace-nowrap shrink-0 leading-tight">
             Entrada de Datos
           </h1>
-          <WeatherCard compact />
+          <div className="min-w-0 shrink">
+            <WeatherCard compact />
+          </div>
         </div>
 
         <p className="text-muted-foreground text-sm sm:text-base">
