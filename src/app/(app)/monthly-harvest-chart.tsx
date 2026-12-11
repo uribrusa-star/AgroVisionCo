@@ -45,7 +45,7 @@ const processHarvestsForChart = (harvests: Harvest[]) => {
 };
 
 
-function MonthlyHarvestChartComponent({ harvests }: { harvests: Harvest[] }) {
+function MonthlyHarvestChartComponent({ harvests, isForPdf = false }: { harvests: Harvest[]; isForPdf?: boolean }) {
   const [isClient, setIsClient] = useState(false);
   
   useEffect(() => {
@@ -80,6 +80,27 @@ function MonthlyHarvestChartComponent({ harvests }: { harvests: Harvest[] }) {
         </CardContent>
       </Card>
     )
+  }
+
+  if (isForPdf) {
+    return (
+      <Card className="bg-white text-stone-900 border border-stone-200 shadow-none">
+        <CardHeader className="p-3 pb-1 space-y-0.5">
+          <CardTitle className="text-base font-bold text-[#0D2618]">Cosecha Mensual</CardTitle>
+          <CardDescription className="text-xs text-stone-500">Total de kilogramos cosechados por mes.</CardDescription>
+        </CardHeader>
+        <CardContent className="p-3 pt-1">
+          <ChartContainer config={chartConfig} className="aspect-auto h-[230px] w-full">
+            <BarChart data={chartData} accessibilityLayer margin={{ top: 12, right: 8, left: -10, bottom: 0 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="month" tickLine={false} tickMargin={8} axisLine={false} tick={{ fontSize: 11 }} />
+              <YAxis tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} tickFormatter={(value) => `${value / 1000}k`} />
+              <Bar dataKey="total" fill="#0D2618" radius={4} isAnimationActive={false} />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (

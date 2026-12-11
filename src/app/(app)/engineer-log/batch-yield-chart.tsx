@@ -29,7 +29,7 @@ const chartConfig = {
   },
 };
 
-function BatchYieldChartComponent() {
+function BatchYieldChartComponent({ isForPdf = false }: { isForPdf?: boolean }) {
   const { loading, harvests, batches } = useContext(AppDataContext);
   const [mode, setMode] = useState<ViewMode>('total');
 
@@ -229,6 +229,68 @@ function BatchYieldChartComponent() {
       </g>
     );
   };
+
+  if (isForPdf) {
+    return (
+      <Card className="w-full bg-white text-stone-900 border border-stone-200 shadow-none">
+        <CardHeader className="p-3 pb-2 space-y-1.5 border-b border-stone-100">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-bold text-[#0D2618]">Rendimiento por Lote</CardTitle>
+              <CardDescription className="text-xs text-stone-500">Comparativa acumulada de la temporada (kg).</CardDescription>
+            </div>
+            {leader && (
+              <span className="shrink-0 text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#FAF9F6] border border-stone-200 text-[#0D2618]">
+                Líder: {leader.batch} ({leader.sharePct}%)
+              </span>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="p-3 pt-2">
+          {chartData.length > 0 ? (
+            <ChartContainer config={chartConfig} className="aspect-auto h-[225px] w-full">
+              <RechartsBarChart
+                data={chartData}
+                accessibilityLayer
+                margin={{ top: 22, right: 8, left: 0, bottom: 18 }}
+              >
+                <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.5} />
+                <XAxis
+                  dataKey="batch"
+                  tickLine={false}
+                  axisLine={false}
+                  interval={0}
+                  tick={renderCustomXAxisTick}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={4}
+                  width={68}
+                  tick={{ fontSize: 10 }}
+                  tickFormatter={(value) => {
+                    const num = Number(value);
+                    if (num >= 10000) return `${(num / 1000).toFixed(1)}k\u00A0kg`;
+                    return `${num.toLocaleString('es-AR')}\u00A0kg`;
+                  }}
+                />
+                <Bar dataKey="value" radius={[5, 5, 0, 0]} maxBarSize={64} isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell key={entry.batch} fill={entry.isLeader ? '#0D2618' : '#1E4631'} />
+                  ))}
+                  <LabelList dataKey="value" content={renderTopValueLabel} />
+                </Bar>
+              </RechartsBarChart>
+            </ChartContainer>
+          ) : (
+            <div className="flex h-[200px] items-center justify-center text-xs text-stone-500">
+              No hay datos de lotes cosechados.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">

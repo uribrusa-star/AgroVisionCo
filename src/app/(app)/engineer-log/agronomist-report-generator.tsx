@@ -217,10 +217,10 @@ export function AgronomistReportGenerator() {
                   <PhenologyEvolutionChart />
               </div>
               <div ref={monthlyRef} className="p-3 bg-white w-[460px]">
-                  <MonthlyHarvestChart harvests={harvests} />
+                  <MonthlyHarvestChart harvests={harvests} isForPdf={true} />
               </div>
               <div ref={batchRef} className="p-3 bg-white w-[460px]">
-                  <BatchYieldChart />
+                  <BatchYieldChart isForPdf={true} />
               </div>
               <div ref={harvestsOverTimeRef} className="p-3 bg-white w-[500px]">
                   <HarvestsOverTimeChart harvests={harvests} />

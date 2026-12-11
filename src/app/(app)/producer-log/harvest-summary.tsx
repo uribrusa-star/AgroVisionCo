@@ -234,10 +234,10 @@ export function HarvestSummary() {
                  <CostDistributionChart isForPdf={true} />
               </div>
                <div ref={monthlyChartRef} className="p-3 bg-white text-stone-900 w-[460px] overflow-visible">
-                   <MonthlyHarvestChart harvests={harvests} />
+                   <MonthlyHarvestChart harvests={harvests} isForPdf={true} />
                </div>
                <div ref={batchYieldChartRef} className="p-3 bg-white text-stone-900 w-[460px] overflow-visible">
-                    <BatchYieldChart />
+                    <BatchYieldChart isForPdf={true} />
                </div>
                <div ref={profitabilityChartRef} className="p-3 bg-white text-stone-900 w-[540px] overflow-visible">
                     <ProfitabilityTrendChart />
