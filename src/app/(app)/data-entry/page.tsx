@@ -33,20 +33,27 @@ export default function DataEntryPage() {
 
   return (
     <>
-      {/* Cabecera optimizada: Título y Clima arriba, luego subtítulo y los 3 accesos rápidos */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 mb-2">
-          <h1 className="text-base sm:text-2xl md:text-3xl font-bold text-foreground min-w-0 leading-tight">
+      {/* Cabecera */}
+      <div className="mb-5 sm:mb-6">
+        <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 mb-1.5">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground min-w-0 leading-tight">
             Entrada de Datos
           </h1>
           <WeatherCard compact />
         </div>
 
-        <p className="text-muted-foreground text-sm sm:text-base mb-4 sm:mb-6">
+        <p className="text-muted-foreground text-sm sm:text-base">
           Registre datos de producción, embalaje, pagos y gestione los lotes.
         </p>
+      </div>
 
-        {/* 3 Accesos Rápidos en estética AgTech B2B sobria */}
+      <div className="w-full max-w-7xl mx-auto space-y-6 sm:space-y-8">
+        {/* 1. Lotes del Establecimiento primero */}
+        <div>
+          <BatchHistory />
+        </div>
+
+        {/* 2. 3 Accesos Rápidos (Producción, Embalaje, Labores) debajo de Lotes */}
         <div className="flex justify-center w-full">
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-md">
             <button
@@ -59,7 +66,7 @@ export default function DataEntryPage() {
               <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
                 <Scale className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+              <span className="text-xs sm:text-sm font-semibold text-[#0D2618] dark:text-stone-200">
                 Producción
               </span>
             </button>
@@ -74,7 +81,7 @@ export default function DataEntryPage() {
               <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
                 <Package className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+              <span className="text-xs sm:text-sm font-semibold text-[#0D2618] dark:text-stone-200">
                 Embalaje
               </span>
             </button>
@@ -89,16 +96,13 @@ export default function DataEntryPage() {
               <span className="w-9 h-9 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/50 text-[#0D2618] dark:text-emerald-400 group-hover:bg-[#0D2618] group-hover:text-white dark:group-hover:bg-primary flex items-center justify-center transition-colors">
                 <Shovel className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
-              <span className="text-[11px] sm:text-xs font-semibold text-[#0D2618] dark:text-stone-200">
+              <span className="text-xs sm:text-sm font-semibold text-[#0D2618] dark:text-stone-200">
                 Labores
               </span>
             </button>
           </div>
         </div>
-      </div>
 
-      <div className="w-full max-w-7xl mx-auto space-y-8">
-        
         {/* Sección 1: Formulario de Producción y (Calculadora o Historial) */}
         <div id="section-production" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <div>
@@ -121,11 +125,6 @@ export default function DataEntryPage() {
                 <ProductionPaymentHistory />
             </div>
         )}
-
-        {/* Gestión e Historial de Lotes */}
-        <div>
-            <BatchHistory />
-        </div>
 
         {/* Sección 2: Embalaje */}
         <div id="section-packaging" className="scroll-mt-24">

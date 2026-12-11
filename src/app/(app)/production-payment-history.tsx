@@ -67,6 +67,7 @@ function ProductionPaymentHistoryComponent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCollector, setSelectedCollector] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
+  const [specificDate, setSpecificDate] = useState<string>('');
   const [paymentTypeFilter, setPaymentTypeFilter] = useState<'all' | 'kilo' | 'hour'>('all');
   const [isLabelOpen, setIsLabelOpen] = useState(false);
   const logoRef = useRef<HTMLDivElement>(null);
@@ -182,7 +183,13 @@ function ProductionPaymentHistoryComponent() {
       const pType = log.paymentType || 'kilo';
       if (paymentTypeFilter !== 'all' && pType !== paymentTypeFilter) return false;
 
-      if (dateFilter !== 'all') {
+      if (specificDate) {
+        const d = new Date(log.date);
+        const localStr = !isNaN(d.getTime())
+          ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          : '';
+        if (localStr !== specificDate) return false;
+      } else if (dateFilter !== 'all') {
         const logTime = new Date(log.date).getTime();
         if (dateFilter === 'today' && logTime < startOfToday) return false;
         if (dateFilter === '7d' && logTime < sevenDaysAgo) return false;
@@ -198,7 +205,7 @@ function ProductionPaymentHistoryComponent() {
 
       return true;
     });
-  }, [sortedLogs, harvests, searchQuery, selectedCollector, dateFilter, paymentTypeFilter]);
+  }, [sortedLogs, harvests, searchQuery, selectedCollector, dateFilter, specificDate, paymentTypeFilter]);
 
   const filteredSummary = useMemo(() => {
     let totalKg = 0;
@@ -211,13 +218,14 @@ function ProductionPaymentHistoryComponent() {
   }, [filteredLogs]);
 
   const hasActiveFilters = Boolean(
-    searchQuery.trim() || selectedCollector !== 'all' || dateFilter !== 'all' || paymentTypeFilter !== 'all'
+    searchQuery.trim() || selectedCollector !== 'all' || dateFilter !== 'all' || specificDate || paymentTypeFilter !== 'all'
   );
 
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedCollector('all');
     setDateFilter('all');
+    setSpecificDate('');
     setPaymentTypeFilter('all');
     setVisibleCount(10);
   };
@@ -446,12 +454,12 @@ function ProductionPaymentHistoryComponent() {
       <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
         <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
           <div className="flex items-start justify-between gap-2">
-            <div className="space-y-0.5 min-w-0">
-              <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground flex items-center gap-2">
-                <Banknote className="w-4 h-4 sm:w-5 sm:h-5 text-[#0D2618] dark:text-primary shrink-0" />
+            <div className="space-y-1 min-w-0">
+              <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">
+                <Banknote className="w-5 h-5 text-[#0D2618] dark:text-primary shrink-0" />
                 <span className="truncate">Historial de Producción y Pagos</span>
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-sm">
                 Haga clic en un registro para ver detalles, editar o generar recibo.
               </CardDescription>
             </div>
@@ -509,55 +517,89 @@ function ProductionPaymentHistoryComponent() {
             </Select>
           </div>
 
-          {/* Filtros de Período y Modalidad */}
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="grid grid-cols-4 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-8 flex-1">
-              {([
-                { key: 'all', label: 'Todos' },
-                { key: 'today', label: 'Hoy' },
-                { key: '7d', label: '7 días' },
-                { key: '30d', label: '30 días' },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => {
-                    setDateFilter(opt.key);
-                    setVisibleCount(10);
-                  }}
-                  className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                    dateFilter === opt.key
-                      ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+          {/* Filtros de Período, Fecha puntual y Modalidad */}
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="grid grid-cols-4 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 flex-1">
+                {([
+                  { key: 'all', label: 'Todos' },
+                  { key: 'today', label: 'Hoy' },
+                  { key: '7d', label: '7 días' },
+                  { key: '30d', label: '30 días' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => {
+                      setSpecificDate('');
+                      setDateFilter(opt.key);
+                      setVisibleCount(10);
+                    }}
+                    className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      !specificDate && dateFilter === opt.key
+                        ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-3 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-9 sm:w-44 shrink-0">
+                {([
+                  { key: 'all', label: 'Modal.' },
+                  { key: 'kilo', label: 'Kg' },
+                  { key: 'hour', label: 'Hora' },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => {
+                      setPaymentTypeFilter(opt.key);
+                      setVisibleCount(10);
+                    }}
+                    className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                      paymentTypeFilter === opt.key
+                        ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
+                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 p-0.5 rounded-lg bg-stone-100 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 h-8 sm:w-44 shrink-0">
-              {([
-                { key: 'all', label: 'Modal.' },
-                { key: 'kilo', label: 'Kg' },
-                { key: 'hour', label: 'Hora' },
-              ] as const).map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => {
-                    setPaymentTypeFilter(opt.key);
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Input
+                  type="date"
+                  value={specificDate}
+                  onChange={(e) => {
+                    setSpecificDate(e.target.value);
+                    if (e.target.value) setDateFilter('all');
                     setVisibleCount(10);
                   }}
-                  className={`rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                    paymentTypeFilter === opt.key
-                      ? 'bg-[#0D2618] text-white shadow-2xs dark:bg-primary'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                  }`}
+                  aria-label="Filtrar por fecha específica"
+                  className="h-9 text-xs font-mono bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800 w-full min-w-0 max-w-full block appearance-none"
+                />
+              </div>
+              {specificDate && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSpecificDate('');
+                    setVisibleCount(10);
+                  }}
+                  className="h-9 px-2.5 text-xs text-stone-500 hover:text-[#0D2618] shrink-0"
                 >
-                  {opt.label}
-                </button>
-              ))}
+                  <X className="h-3.5 w-3.5 mr-1" />
+                  Quitar fecha
+                </Button>
+              )}
             </div>
           </div>
 

@@ -280,10 +280,10 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
       <Card className="w-full relative shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
         <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80">
           <div className="space-y-0.5 min-w-0">
-            <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground">
+            <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight">
               Registrar Carga de Producción
             </CardTitle>
-            <CardDescription className="text-xs sm:text-sm">
+            <CardDescription className="text-sm">
               Cargue la cosecha o jornada y asigne los lotes correspondientes.
             </CardDescription>
           </div>

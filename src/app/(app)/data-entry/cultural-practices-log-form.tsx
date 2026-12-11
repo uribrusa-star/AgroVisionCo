@@ -153,10 +153,10 @@ export function CulturalPracticesLogForm() {
     <>
       <Card className="w-full relative shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
         <CardHeader className="px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-0.5">
-          <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground">
+          <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight">
             Registrar Pago de Labores Culturales
           </CardTitle>
-          <CardDescription className="text-xs sm:text-sm">
+          <CardDescription className="text-sm">
             Registre la labor, el personal, el lote y el costo asociado.
           </CardDescription>
         </CardHeader>
