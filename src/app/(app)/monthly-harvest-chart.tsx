@@ -40,7 +40,7 @@ const processHarvestsForChart = (harvests: Harvest[]) => {
 
     return monthNames.map(month => ({
         month,
-        total: monthlyData[month] || 0,
+        total: Math.round((monthlyData[month] || 0) * 10) / 10,
     })).filter(d => d.total > 0);
 };
 
@@ -88,9 +88,9 @@ function MonthlyHarvestChartComponent({ harvests }: { harvests: Harvest[] }) {
         <CardTitle className="text-sm sm:text-base font-semibold">Cosecha Mensual</CardTitle>
         <CardDescription className="text-xs text-muted-foreground">Total de kilogramos cosechados por mes.</CardDescription>
       </CardHeader>
-      <CardContent className="p-3 pt-0 sm:p-4 sm:pt-0">
-        <ChartContainer config={chartConfig} className="h-[200px] sm:h-[220px] w-full">
-          <BarChart data={chartData} accessibilityLayer margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+      <CardContent className="flex-1 flex flex-col p-3 pt-1 sm:p-4 sm:pt-1">
+        <ChartContainer config={chartConfig} className="aspect-auto flex-1 min-h-[220px] h-[220px] md:h-full w-full">
+          <BarChart data={chartData} accessibilityLayer margin={{ top: 10, right: 8, left: -10, bottom: 0 }}>
             <CartesianGrid vertical={false} />
             <XAxis
               dataKey="month"
