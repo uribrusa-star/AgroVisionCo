@@ -494,15 +494,33 @@ function CulturalPracticesHistoryComponent() {
 
                 {isEditing ? (
                   <div className="flex flex-col gap-4 py-3 px-0.5 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0 w-full">
-                    <div className="space-y-2 min-w-0 w-full overflow-hidden">
-                      <Label>Fecha y Hora</Label>
-                      <Input
-                        type="datetime-local"
-                        value={editData.date}
-                        onChange={e => setEditData({ ...editData, date: e.target.value })}
-                        disabled={isPending}
-                        className="w-full max-w-full min-w-0 block appearance-none text-left"
-                      />
+                    <div className="grid grid-cols-2 gap-3 min-w-0 w-full">
+                      <div className="space-y-2 min-w-0">
+                        <Label>Fecha</Label>
+                        <Input
+                          type="date"
+                          value={(editData.date || '').split('T')[0] || ''}
+                          onChange={e => {
+                            const timePart = (editData.date || '').split('T')[1] || '08:00';
+                            setEditData({ ...editData, date: e.target.value ? `${e.target.value}T${timePart}` : '' });
+                          }}
+                          disabled={isPending}
+                          className="w-full min-w-0 font-mono text-sm"
+                        />
+                      </div>
+                      <div className="space-y-2 min-w-0">
+                        <Label>Hora</Label>
+                        <Input
+                          type="time"
+                          value={(editData.date || '').split('T')[1]?.slice(0, 5) || '08:00'}
+                          onChange={e => {
+                            const datePart = (editData.date || '').split('T')[0] || new Date().toISOString().split('T')[0];
+                            setEditData({ ...editData, date: `${datePart}T${e.target.value || '08:00'}` });
+                          }}
+                          disabled={isPending}
+                          className="w-full min-w-0 font-mono text-sm"
+                        />
+                      </div>
                     </div>
                     <div className="space-y-2 min-w-0 w-full">
                       <Label>Tipo de Labor</Label>
