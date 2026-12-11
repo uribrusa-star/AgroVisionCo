@@ -439,9 +439,9 @@ export function UserCredentialView({ user: propUser, onOpenScanner, compact = fa
             <Button 
               onClick={onOpenScanner}
               size="sm"
-              className="w-full sm:w-auto h-8.5 font-medium text-xs gap-1.5 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-none rounded-lg"
+              className="w-full sm:w-auto h-10 px-4 py-2 shrink-0 font-semibold text-xs gap-2 bg-[#0D2618] hover:bg-[#153e27] text-white shadow-xs rounded-lg"
             >
-              <ScanLine className="h-3.5 w-3.5" />
+              <ScanLine className="h-4 w-4 shrink-0" />
               Abrir Escáner de Asistencia
             </Button>
           )}
