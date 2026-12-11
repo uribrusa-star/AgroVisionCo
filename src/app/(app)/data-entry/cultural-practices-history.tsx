@@ -232,53 +232,31 @@ function CulturalPracticesHistoryComponent() {
             </span>
           </div>
 
-          {/* Buscador + Selector de Personal */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="relative min-w-0">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400 pointer-events-none" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setVisibleCount(10);
-                }}
-                placeholder="Buscar personal, labor o lote..."
-                className="h-9 pl-8 pr-8 text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setVisibleCount(10);
-                  }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            <Select
-              value={selectedPersonnel}
-              onValueChange={(val) => {
-                setSelectedPersonnel(val);
+          {/* Buscador */}
+          <div className="relative min-w-0">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-400 pointer-events-none" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
                 setVisibleCount(10);
               }}
-            >
-              <SelectTrigger className="h-9 text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800">
-                <SelectValue placeholder="Todo el personal" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todo el personal ({uniquePersonnel.length})</SelectItem>
-                {uniquePersonnel.map((name) => (
-                  <SelectItem key={name} value={name}>
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              placeholder="Buscar personal, labor o lote..."
+              className="h-9 pl-8 pr-8 text-xs sm:text-sm bg-[#FAF9F6] dark:bg-stone-950 border-stone-200/90 dark:border-stone-800"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setVisibleCount(10);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
 
           {/* Filtro de Período + Fecha puntual */}

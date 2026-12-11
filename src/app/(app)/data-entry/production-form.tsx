@@ -640,12 +640,15 @@ export function ProductionForm({ onToggleCalculator, showCalculator }: { onToggl
                       type="button"
                       variant="outline"
                       onClick={() =>
-                        appendCollector({
-                          collectorId: '',
-                          kilosPerBatch: 0,
-                          hoursWorked: 8,
-                          ratePerKg: numericBaseRate,
-                        })
+                        appendCollector(
+                          {
+                            collectorId: '',
+                            kilosPerBatch: 0,
+                            hoursWorked: 8,
+                            ratePerKg: numericBaseRate,
+                          },
+                          { shouldFocus: false }
+                        )
                       }
                       disabled={isPending}
                       className="h-9 border-dashed border-stone-300 dark:border-stone-700 hover:border-[#0D2618]/50 text-xs sm:text-sm font-medium gap-1.5"
