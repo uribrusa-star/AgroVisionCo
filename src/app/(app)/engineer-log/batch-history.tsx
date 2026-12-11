@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Trash2, Edit, Map } from 'lucide-react';
+import { Trash2, Edit, Map, Sprout, Calendar, Ruler } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { useToast } from '@/hooks/use-toast';
@@ -236,251 +236,385 @@ export function BatchHistory() {
             </div>
         </CardContent>
 
+        {/* Modal: Detalles del Lote */}
         <Dialog open={!!viewingBatch} onOpenChange={(open) => !open && setViewingBatch(null)}>
-            <DialogContent className="max-w-md sm:max-w-lg max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle className="text-2xl text-primary">Detalles del Lote {viewingBatch?.id}</DialogTitle>
-                    <DialogDescription>
-                        Información completa de las variedades plantadas, superficie y estado.
-                    </DialogDescription>
-                </DialogHeader>
-                {viewingBatch && (
-                    <div className="space-y-6 mt-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="p-4 bg-muted/30 rounded-xl border">
-                                <p className="text-sm text-muted-foreground mb-1">Cosecha</p>
-                                <Badge variant={getBatchHarvestStatus(viewingBatch.id) === 'completed' ? 'default' : 'secondary'} className="text-xs px-2.5 py-0.5">
-                                    {getBatchHarvestStatus(viewingBatch.id) === 'completed' ? 'Cosechado' : 'Pendiente'}
-                                </Badge>
-                            </div>
-                            <div className="p-4 bg-muted/30 rounded-xl border">
-                                <p className="text-sm text-muted-foreground mb-1">Fecha de Alta</p>
-                                <p className="font-medium text-base">{safeFormatDate(viewingBatch.preloadedDate) || 'No registrada'}</p>
-                            </div>
-                        </div>
+            <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-lg max-h-[90vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-card">
+                {viewingBatch && (() => {
+                    const harvestStatus = getBatchHarvestStatus(viewingBatch.id);
+                    const totalPlants = (viewingBatch.varieties || []).reduce((sum, v) => sum + (v.plantCount || 0), 0);
+                    const totalArea = (viewingBatch.varieties || []).reduce((sum, v) => sum + (v.area || 0), 0);
 
-                        <div>
-                            <h4 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                                <span className="w-1.5 h-6 bg-primary rounded-full"></span>
-                                Variedades y Superficie
-                            </h4>
-                            {viewingBatch.varieties && viewingBatch.varieties.length > 0 ? (
-                                <div className="space-y-3">
-                                    {viewingBatch.varieties.map((v, i) => (
-                                        <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 border rounded-lg hover:shadow-sm transition-shadow bg-card">
-                                            <div className="font-medium text-primary mb-2 sm:mb-0">
-                                                {v.name?.trim() || <span className="italic text-muted-foreground font-normal">Variedad no asignada</span>}
-                                            </div>
-                                            <div className="flex gap-4 text-sm text-muted-foreground flex-wrap">
-                                                {v.area !== undefined && <span><strong className="text-foreground">{v.area}</strong> ha</span>}
-                                                {v.plantCount !== undefined && <span><strong className="text-foreground">{v.plantCount.toLocaleString('es-AR')}</strong> plantas</span>}
-                                                {v.plantingDate && <span><strong className="text-foreground">{safeFormatDate(v.plantingDate)}</strong> (Plantación)</span>}
-                                            </div>
+                    return (
+                        <>
+                            <DialogHeader className="px-5 pt-5 pb-4 border-b border-stone-100 dark:border-stone-800/80 text-left pr-12 space-y-1.5">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0D2618] dark:bg-primary text-white text-xs font-mono font-bold">
+                                        <Map className="h-3.5 w-3.5" />
+                                        Lote {viewingBatch.id}
+                                    </span>
+                                    <span
+                                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                            harvestStatus === 'completed'
+                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                                : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                                        }`}
+                                    >
+                                        {harvestStatus === 'completed' ? 'Cosechado' : 'Pendiente de Cosecha'}
+                                    </span>
+                                </div>
+                                <DialogTitle className="text-xl font-bold text-[#0D2618] dark:text-stone-100 text-left leading-tight">
+                                    Detalles del Lote
+                                </DialogTitle>
+                                <DialogDescription className="text-xs sm:text-sm text-left">
+                                    Variedades plantadas, superficie y datos agronómicos registrados.
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto overflow-x-hidden">
+                                {/* Resumen compacto */}
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    <div className="rounded-xl bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 p-3">
+                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1">
+                                            <Ruler className="h-3 w-3" /> Superficie
+                                        </p>
+                                        <p className="text-sm sm:text-base font-mono tabular-nums font-bold text-[#0D2618] dark:text-stone-100 mt-1">
+                                            {totalArea > 0 ? `${totalArea.toLocaleString('es-AR', { maximumFractionDigits: 2 })} ha` : 's/d'}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 p-3">
+                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1">
+                                            <Sprout className="h-3 w-3" /> Plantas
+                                        </p>
+                                        <p className="text-sm sm:text-base font-mono tabular-nums font-bold text-[#0D2618] dark:text-stone-100 mt-1">
+                                            {totalPlants > 0 ? totalPlants.toLocaleString('es-AR') : 's/d'}
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl bg-[#FAF9F6] dark:bg-stone-900/60 border border-stone-200/80 dark:border-stone-800 p-3">
+                                        <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 flex items-center gap-1">
+                                            <Calendar className="h-3 w-3" /> Alta
+                                        </p>
+                                        <p className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[#0D2618] dark:text-stone-100 mt-1.5">
+                                            {safeFormatDate(viewingBatch.preloadedDate) || 's/d'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Variedades */}
+                                <div className="space-y-2.5">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                                        Variedades Plantadas ({viewingBatch.varieties?.length || 0})
+                                    </h4>
+                                    {viewingBatch.varieties && viewingBatch.varieties.length > 0 ? (
+                                        <div className="space-y-2">
+                                            {viewingBatch.varieties.map((v, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="rounded-xl border border-stone-200/85 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/50 p-3.5 space-y-1.5"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-bold text-sm sm:text-base text-[#0D2618] dark:text-stone-100">
+                                                            {v.name?.trim() || <span className="italic text-muted-foreground font-normal">Variedad sin asignar</span>}
+                                                        </span>
+                                                        {v.area !== undefined && v.area > 0 && (
+                                                            <span className="shrink-0 text-xs font-mono tabular-nums font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-stone-950 border border-stone-200/90 dark:border-stone-800 text-[#0D2618] dark:text-stone-200">
+                                                                {v.area} ha
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600 dark:text-stone-400">
+                                                        {v.plantCount !== undefined && v.plantCount > 0 && (
+                                                            <span className="font-mono tabular-nums">
+                                                                <strong className="text-stone-800 dark:text-stone-200">{v.plantCount.toLocaleString('es-AR')}</strong> plantas
+                                                            </span>
+                                                        )}
+                                                        {v.plantingDate && (
+                                                            <span className="font-mono tabular-nums">
+                                                                Plantación: <strong className="text-stone-800 dark:text-stone-200">{safeFormatDate(v.plantingDate)}</strong>
+                                                            </span>
+                                                        )}
+                                                        {(!v.plantCount && !v.plantingDate && !v.area) && (
+                                                            <span className="italic text-muted-foreground">Sin datos de superficie o plantas cargados.</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
+                                    ) : (
+                                        <div className="text-center p-6 rounded-xl border border-dashed border-stone-200 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/40 text-xs sm:text-sm text-muted-foreground">
+                                            No hay variedades registradas en este lote. Tocá <strong>Editar Lote</strong> para completar los datos.
+                                        </div>
+                                    )}
                                 </div>
-                            ) : (
-                                <div className="text-center p-6 border rounded-lg border-dashed text-muted-foreground">
-                                    No hay variedades registradas en este lote. Haga clic en Editar Lote para completar sus datos.
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                )}
-                
-                {canManage && (
-                    <DialogFooter className="flex flex-col gap-3 w-full sm:flex-row pt-4">
-                        <Button variant="outline" className="w-full sm:w-auto flex-1 shadow-sm h-10" onClick={() => {
-                            setEditingBatch(viewingBatch);
-                            setViewingBatch(null);
-                        }}>
-                            <Edit className="h-4 w-4 mr-2" /> Editar Lote
-                        </Button>
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button variant="destructive" className="w-full sm:w-auto flex-1 shadow-sm h-10">
-                                    <Trash2 className="h-4 w-4 mr-2" /> Eliminar
+                            </div>
+
+                            <DialogFooter className="flex flex-row items-center justify-between gap-2 w-full px-5 py-3.5 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800">
+                                {canManage ? (
+                                    <div className="flex items-center gap-2">
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="h-9 w-9 shrink-0 text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 dark:border-rose-900"
+                                                    title="Eliminar lote"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                    <span className="sr-only">Eliminar</span>
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent className="max-w-[90vw] sm:max-w-md rounded-xl">
+                                                <AlertDialogHeader className="text-left">
+                                                    <AlertDialogTitle>¿Eliminar el lote {viewingBatch.id}?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Esta acción no se puede deshacer. Se eliminará permanentemente el lote de los registros.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction
+                                                        onClick={() => {
+                                                            handleDelete(viewingBatch.id);
+                                                            setViewingBatch(null);
+                                                        }}
+                                                        className="bg-red-600 hover:bg-red-700 text-white"
+                                                    >
+                                                        Eliminar
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="h-9 px-3.5 text-xs font-semibold gap-1.5"
+                                            onClick={() => {
+                                                setEditingBatch(viewingBatch);
+                                                setViewingBatch(null);
+                                            }}
+                                        >
+                                            <Edit className="h-3.5 w-3.5" /> Editar Lote
+                                        </Button>
+                                    </div>
+                                ) : <div />}
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setViewingBatch(null)}
+                                    className="h-9 px-4 text-xs font-semibold"
+                                >
+                                    Cerrar
                                 </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="max-w-[90vw] sm:max-w-md rounded-lg">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>¿Está absolutamente seguro?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Esta acción no se puede deshacer. Esto eliminará permanentemente el lote {viewingBatch?.id}.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => {
-                                        if(viewingBatch) handleDelete(viewingBatch.id);
-                                        setViewingBatch(null);
-                                    }}>Continuar</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                    </DialogFooter>
-                )}
+                            </DialogFooter>
+                        </>
+                    );
+                })()}
             </DialogContent>
         </Dialog>
 
+        {/* Modal: Editar Lote (mobile-first y iOS-safe) */}
         <Dialog open={!!editingBatch} onOpenChange={(open) => !open && setEditingBatch(null)}>
-            <DialogContent className="max-w-md sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                    <DialogTitle>Editar Lote {editingBatch?.id}</DialogTitle>
-                    <DialogDescription>Actualice las variedades y cantidades de plantas para este lote.</DialogDescription>
+            <DialogContent className="w-[95vw] max-w-[95vw] sm:max-w-xl max-h-[90vh] p-0 overflow-hidden rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-card">
+                <DialogHeader className="px-5 pt-5 pb-4 border-b border-stone-100 dark:border-stone-800/80 text-left pr-12 space-y-1">
+                    <DialogTitle className="text-xl font-bold text-[#0D2618] dark:text-stone-100 text-left">
+                        Editar Lote {editingBatch?.id}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs sm:text-sm text-left">
+                        Actualice las variedades, plantas, superficie y fechas del lote.
+                    </DialogDescription>
                 </DialogHeader>
+
                 {editingBatch && (
                     <Form {...editForm}>
-                        <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="md:col-span-1">
-                                    <FormItem>
-                                        <FormLabel>ID del Lote</FormLabel>
-                                        <Input value={editingBatch.id} disabled />
+                        <form onSubmit={editForm.handleSubmit(onEditSubmit)}>
+                            <div className="p-5 space-y-4 max-h-[60vh] overflow-y-auto overflow-x-hidden min-w-0">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                                    <FormItem className="space-y-1.5 min-w-0">
+                                        <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                                            ID del Lote
+                                        </FormLabel>
+                                        <Input value={editingBatch.id} disabled className="h-9 font-mono bg-muted text-sm" />
                                     </FormItem>
-                                </div>
-                                <div className="md:col-span-1">
+
                                     <FormField
                                         control={editForm.control}
                                         name="preloadedDate"
                                         render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Fecha de Precarga</FormLabel>
+                                            <FormItem className="space-y-1.5 min-w-0 overflow-hidden">
+                                                <FormLabel className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                                                    Fecha de Alta
+                                                </FormLabel>
                                                 <FormControl>
-                                                    <Input type="date" {...field} />
+                                                    <Input
+                                                        type="date"
+                                                        {...field}
+                                                        className="h-9 text-sm font-mono bg-[#FAF9F6] dark:bg-stone-950 w-full min-w-0 max-w-full block appearance-none text-left"
+                                                    />
                                                 </FormControl>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
                                     />
                                 </div>
-                            </div>
-                            <div className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <FormLabel className="text-base">Variedades Plantadas</FormLabel>
-                                    <Button 
-                                        type="button" 
-                                        variant="outline" 
-                                        size="sm" 
-                                        onClick={() => append({ name: '', plantCount: undefined, area: undefined })}
-                                    >
-                                        <Plus className="h-4 w-4 mr-2" />
-                                        Añadir Variedad
-                                    </Button>
-                                </div>
-                                
-                                {fields.map((field, index) => (
-                                    <div key={field.id} className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end border p-3 rounded-md bg-muted/20">
-                                        <div className="md:col-span-5">
-                                            <FormField
-                                                control={editForm.control}
-                                                name={`varieties.${index}.name`}
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel className="text-xs">Variedad</FormLabel>
-                                                        <FormControl>
-                                                            <Input list="history-strawberry-varieties" placeholder="Ej. San Andreas" {...field} />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="md:col-span-3">
-                                            <FormField
-                                                control={editForm.control}
-                                                name={`varieties.${index}.plantCount`}
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel className="text-xs">Cant. Plantas</FormLabel>
-                                                        <FormControl>
-                                                            <Input 
-                                                                type="number" 
-                                                                placeholder="Opcional"
-                                                                {...field} 
-                                                                value={field.value ?? ''}
-                                                                onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                                                                className="h-8"
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="md:col-span-3">
-                                            <FormField
-                                                control={editForm.control}
-                                                name={`varieties.${index}.area`}
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel className="text-xs">Superficie (ha)</FormLabel>
-                                                        <FormControl>
-                                                            <Input 
-                                                                type="number" 
-                                                                step="0.01"
-                                                                placeholder="Opcional"
-                                                                {...field} 
-                                                                value={field.value ?? ''}
-                                                                onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-                                                                className="h-8"
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="md:col-span-3">
-                                            <FormField
-                                                control={editForm.control}
-                                                name={`varieties.${index}.plantingDate`}
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel className="text-xs">F. Plantación</FormLabel>
-                                                        <FormControl>
-                                                            <Input 
-                                                                type="date" 
-                                                                {...field} 
-                                                                value={safeFormatDateForInput(field.value)}
-                                                                onChange={e => field.onChange(e.target.value || undefined)}
-                                                                className="h-8"
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-                                        </div>
-                                        <div className="md:col-span-1 flex justify-end">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => remove(index)}
-                                                disabled={fields.length === 1}
-                                                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </Button>
-                                        </div>
+
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <FormLabel className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                                            Variedades Plantadas ({fields.length})
+                                        </FormLabel>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => append({ name: '', plantCount: undefined, area: undefined, plantingDate: '' })}
+                                            className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-stone-200/90 bg-[#FAF9F6] hover:bg-stone-100 text-[#0D2618] dark:bg-stone-900 dark:text-stone-200"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" />
+                                            Añadir Variedad
+                                        </Button>
                                     </div>
-                                ))}
+
+                                    <div className="space-y-3">
+                                        {fields.map((field, index) => (
+                                            <div
+                                                key={field.id}
+                                                className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/50 p-3.5 space-y-3 min-w-0 overflow-hidden"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                                                        Variedad #{index + 1}
+                                                    </span>
+                                                    {fields.length > 1 && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() => remove(index)}
+                                                            className="h-7 w-7 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                                            title="Quitar variedad"
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+
+                                                <FormField
+                                                    control={editForm.control}
+                                                    name={`varieties.${index}.name`}
+                                                    render={({ field }) => (
+                                                        <FormItem className="space-y-1 min-w-0">
+                                                            <FormLabel className="text-xs font-medium">Nombre de Variedad</FormLabel>
+                                                            <FormControl>
+                                                                <Input
+                                                                    list="history-strawberry-varieties"
+                                                                    placeholder="Ej. San Andreas, Marisma, Cleopatra..."
+                                                                    {...field}
+                                                                    className="h-9 text-sm bg-white dark:bg-stone-950"
+                                                                />
+                                                            </FormControl>
+                                                            <FormMessage />
+                                                        </FormItem>
+                                                    )}
+                                                />
+
+                                                <div className="grid grid-cols-2 gap-3 min-w-0">
+                                                    <FormField
+                                                        control={editForm.control}
+                                                        name={`varieties.${index}.plantCount`}
+                                                        render={({ field }) => (
+                                                            <FormItem className="space-y-1 min-w-0">
+                                                                <FormLabel className="text-xs font-medium">Cant. Plantas</FormLabel>
+                                                                <FormControl>
+                                                                    <Input
+                                                                        type="number"
+                                                                        placeholder="Ej. 15000"
+                                                                        {...field}
+                                                                        value={field.value ?? ''}
+                                                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                                                        className="h-9 text-sm font-mono tabular-nums bg-white dark:bg-stone-950"
+                                                                    />
+                                                                </FormControl>
+                                                                <FormMessage />
+                                                            </FormItem>
+                                                        )}
+                                                    />
+
+                                                    <FormField
+                                                        control={editForm.control}
+                                                        name={`varieties.${index}.area`}
+                                                        render={({ field }) => (
+                                                            <FormItem className="space-y-1 min-w-0">
+                                                                <FormLabel className="text-xs font-medium">Superficie (ha)</FormLabel>
+                                                                <FormControl>
+                                                                    <Input
+                                                                        type="number"
+                                                                        step="0.01"
+                                                                        placeholder="Ej. 0.5"
+                                                                        {...field}
+                                                                        value={field.value ?? ''}
+                                                                        onChange={e => field.onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+                                                                        className="h-9 text-sm font-mono tabular-nums bg-white dark:bg-stone-950"
+                                                                    />
+                                                                </FormControl>
+                                                                <FormMessage />
+                                                            </FormItem>
+                                                        )}
+                                                    />
+                                                </div>
+
+                                                <FormField
+                                                    control={editForm.control}
+                                                    name={`varieties.${index}.plantingDate`}
+                                                    render={({ field }) => (
+                                                        <FormItem className="space-y-1 min-w-0 overflow-hidden">
+                                                            <FormLabel className="text-xs font-medium">Fecha de Plantación</FormLabel>
+                                                            <FormControl>
+                                                                <Input
+                                                                    type="date"
+                                                                    {...field}
+                                                                    value={safeFormatDateForInput(field.value)}
+                                                                    onChange={e => field.onChange(e.target.value || undefined)}
+                                                                    className="h-9 text-sm font-mono bg-white dark:bg-stone-950 w-full min-w-0 max-w-full block appearance-none text-left"
+                                                                />
+                                                            </FormControl>
+                                                            <FormMessage />
+                                                        </FormItem>
+                                                    )}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <datalist id="history-strawberry-varieties">
+                                    <option value="San Andreas" />
+                                    <option value="Marisma" />
+                                    <option value="Cleopatra" />
+                                    <option value="Camarosa" />
+                                    <option value="Fronteras" />
+                                    <option value="Monterey" />
+                                    <option value="Albion" />
+                                    <option value="Portola" />
+                                    <option value="Benicia" />
+                                    <option value="Petaluma" />
+                                </datalist>
                             </div>
-                            <datalist id="history-strawberry-varieties">
-                                <option value="San Andreas" />
-                                <option value="Camarosa" />
-                                <option value="Fronteras" />
-                                <option value="Monterey" />
-                                <option value="Albion" />
-                                <option value="Marisma" />
-                                <option value="Portola" />
-                                <option value="Benicia" />
-                                <option value="Petaluma" />
-                            </datalist>
-                            <DialogFooter className="pt-4 flex sm:flex-row gap-2">
-                                <Button type="button" variant="secondary" onClick={() => setEditingBatch(null)} className="w-full sm:w-auto">Cancelar</Button>
-                                <Button type="submit" className="w-full sm:w-auto">Guardar Cambios</Button>
+
+                            <DialogFooter className="px-5 py-3.5 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setEditingBatch(null)}
+                                    className="w-full sm:w-auto h-9 text-xs font-semibold"
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button type="submit" className="w-full sm:w-auto h-9 text-xs font-semibold">
+                                    Guardar Cambios
+                                </Button>
                             </DialogFooter>
                         </form>
                     </Form>
