@@ -161,7 +161,7 @@ function TransactionHistoryComponent() {
 
   return (
     <>
-        <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+        <Card className="w-full shadow-xs border-[#0D2618]/20 border-t-2 border-t-[#0D2618]/45 dark:border-primary/25 dark:border-t-primary/50 bg-white dark:bg-card">
             <CardHeader className="px-4 sm:px-6 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                     <div className="space-y-0.5 min-w-0">

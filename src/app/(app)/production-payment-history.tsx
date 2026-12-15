@@ -452,7 +452,7 @@ function ProductionPaymentHistoryComponent() {
         </div>
       </div>
 
-      <Card className="w-full shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+      <Card className="w-full shadow-xs border-[#0D2618]/20 border-t-2 border-t-[#0D2618]/45 dark:border-primary/25 dark:border-t-primary/50 bg-white dark:bg-card">
         <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
           <div className="space-y-1">
             <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight flex items-center gap-2">

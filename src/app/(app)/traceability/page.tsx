@@ -397,10 +397,9 @@ export default function TraceabilityPage() {
                 </SelectContent>
             </Select>
             <Button
-              variant="outline"
               size="sm"
               onClick={handleExportMonthly}
-              className="h-9 px-3 text-xs sm:text-sm font-semibold border-stone-200/80 dark:border-stone-800 bg-white dark:bg-stone-950 hover:bg-stone-100 dark:hover:bg-stone-900"
+              className="h-9 px-3.5 text-xs sm:text-sm font-semibold bg-[#0D2618] hover:bg-[#153e27] text-white shadow-2xs"
             >
                 <Download className="mr-1.5 h-3.5 w-3.5" /> Exportar Mes
             </Button>
@@ -409,19 +408,19 @@ export default function TraceabilityPage() {
 
       {/* 1. Franja de KPIs de Trazabilidad */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+        <div className="rounded-2xl border border-[#0D2618]/25 border-t-2 border-t-[#0D2618]/65 dark:border-primary/30 dark:border-t-primary/70 bg-white dark:bg-card shadow-2xs p-3.5 sm:p-4">
           <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-200">
             {traceabilityStats.isBatchSelected ? `Cosecha ${selectedBatch?.id}` : 'Cosecha Trazada'}
           </p>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1 truncate">
+          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0D2618] dark:text-foreground mt-1 truncate">
             {traceabilityStats.totalKg.toLocaleString('es-AR', { maximumFractionDigits: 1 })} kg
           </p>
-          <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
+          <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
             {traceabilityStats.harvestCount} {traceabilityStats.harvestCount === 1 ? 'cosecha registrada' : 'cosechas registradas'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+        <div className="rounded-2xl border border-[#0D2618]/25 border-t-2 border-t-[#0D2618]/65 dark:border-primary/30 dark:border-t-primary/70 bg-white dark:bg-card shadow-2xs p-3.5 sm:p-4">
           <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-200">
             Estado BPA / PHI
           </p>
@@ -433,7 +432,7 @@ export default function TraceabilityPage() {
               )}>
                 {traceabilityStats.isBpaCompliant ? 'Apto Cosecha' : 'En Carencia'}
               </p>
-              <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
+              <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
                 {traceabilityStats.isBpaCompliant
                   ? 'Sin carencia PHI activa'
                   : traceabilityStats.phiUnlockDate
@@ -443,39 +442,39 @@ export default function TraceabilityPage() {
             </>
           ) : (
             <>
-              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
-                {traceabilityStats.enabledLots} <span className="text-sm font-semibold text-stone-600 dark:text-stone-400">/ {traceabilityStats.totalLots}</span>
+              <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0D2618] dark:text-foreground mt-1">
+                {traceabilityStats.enabledLots} <span className="text-sm font-semibold text-stone-500 dark:text-stone-400">/ {traceabilityStats.totalLots}</span>
               </p>
-              <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mt-0.5 truncate">
+              <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300 mt-0.5 truncate">
                 Lotes aptos para cosecha
               </p>
             </>
           )}
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+        <div className="rounded-2xl border border-[#0D2618]/25 border-t-2 border-t-[#0D2618]/65 dark:border-primary/30 dark:border-t-primary/70 bg-white dark:bg-card shadow-2xs p-3.5 sm:p-4">
           <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-200">
             Eventos Trazados
           </p>
-          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground mt-1">
+          <p className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-[#0D2618] dark:text-foreground mt-1">
             {traceabilityStats.eventsCount}
           </p>
-          <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mt-0.5 truncate">
+          <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300 mt-0.5 truncate">
             {traceabilityStats.isBatchSelected ? 'En la cronología del lote' : 'Total en el establecimiento'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-card p-3.5 sm:p-4">
+        <div className="rounded-2xl border border-[#0D2618]/25 border-t-2 border-t-[#0D2618]/65 dark:border-primary/30 dark:border-t-primary/70 bg-white dark:bg-card shadow-2xs p-3.5 sm:p-4">
           <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-stone-700 dark:text-stone-200">
             Focos Sanitarios
           </p>
           <p className={cn(
             "text-xl sm:text-2xl font-bold font-mono tabular-nums mt-1",
-            traceabilityStats.activeSanitary > 0 ? "text-red-600 dark:text-red-400" : "text-foreground"
+            traceabilityStats.activeSanitary > 0 ? "text-red-600 dark:text-red-400" : "text-[#0D2618] dark:text-foreground"
           )}>
             {traceabilityStats.activeSanitary}
           </p>
-          <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
+          <p className="text-[11px] font-medium text-stone-600 dark:text-stone-300 mt-0.5 truncate font-mono tabular-nums">
             {traceabilityStats.activeSanitary > 0
               ? `Abiertos de ${traceabilityStats.totalSanitary} históricos`
               : `${traceabilityStats.totalSanitary} registrados, todos controlados`}
@@ -487,17 +486,17 @@ export default function TraceabilityPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         {/* Columna Izquierda: Selector y Ficha Técnica del Lote */}
         <div className="lg:col-span-1 space-y-4">
-          <Card className="rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
-            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80">
+          <Card className="rounded-2xl border border-[#0D2618]/35 border-t-4 border-t-[#0D2618] dark:border-primary/45 dark:border-t-primary shadow-sm overflow-hidden bg-white dark:bg-card">
+            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-[#FAF9F6] dark:bg-stone-900/50 border-b border-stone-200/80 dark:border-stone-800/80">
               <div className="flex items-center gap-2.5">
-                <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">
+                <div className="p-1.5 rounded-lg bg-[#0D2618]/[0.07] dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-[#0D2618]/15 dark:border-emerald-900/40 shrink-0">
                   <Filter className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
-                  <CardTitle className="text-sm sm:text-base font-semibold tracking-tight">
+                  <CardTitle className="text-base sm:text-lg font-bold text-[#0D2618] dark:text-foreground tracking-tight">
                     Ficha del Lote
                   </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
+                  <CardDescription className="text-xs sm:text-sm mt-0.5">
                     Seleccioná un lote para auditar su trazabilidad.
                   </CardDescription>
                 </div>
@@ -674,8 +673,8 @@ export default function TraceabilityPage() {
 
         {/* Columna Derecha: Cronología del Cultivo */}
         <div className="lg:col-span-2">
-          <Card className="h-full rounded-2xl border border-stone-200/80 dark:border-stone-800 shadow-none overflow-hidden">
-            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-stone-50/60 dark:bg-stone-900/40 border-b border-stone-100 dark:border-stone-800/80 space-y-3">
+          <Card className="h-full rounded-2xl border border-[#0D2618]/20 border-t-2 border-t-[#0D2618]/45 dark:border-primary/25 dark:border-t-primary/50 shadow-xs overflow-hidden bg-white dark:bg-card">
+            <CardHeader className="p-4 sm:px-5 sm:py-4 bg-[#FAF9F6] dark:bg-stone-900/50 border-b border-stone-200/80 dark:border-stone-800/80 space-y-3">
               <div className="flex flex-row items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 rounded-lg bg-emerald-950/5 dark:bg-emerald-950/40 text-[#0D2618] dark:text-emerald-400 border border-stone-200/60 dark:border-emerald-900/40 shrink-0">

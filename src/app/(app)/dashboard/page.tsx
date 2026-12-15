@@ -215,7 +215,7 @@ export default function DashboardPage() {
               ? sortedCollectors.reduce((sum, c) => sum + (c.productivity || 0), 0) / sortedCollectors.length
               : 0;
             return (
-              <Card className="w-full h-full flex flex-col shadow-xs border-stone-200/90 dark:border-stone-800 bg-white dark:bg-card">
+              <Card className="w-full h-full flex flex-col shadow-sm border-[#0D2618]/45 border-t-4 border-t-[#0D2618] dark:border-primary/50 dark:border-t-primary bg-white dark:bg-card">
                 <CardHeader className="px-4 sm:px-5 py-4 border-b border-stone-100 dark:border-stone-800/80 space-y-2.5">
                   <div className="space-y-1">
                     <CardTitle className="text-xl sm:text-2xl font-bold text-[#0D2618] dark:text-foreground tracking-tight leading-snug flex items-start gap-2">
