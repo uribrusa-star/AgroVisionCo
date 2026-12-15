@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 const WHATSAPP_NUMBER = '5493424276932';
@@ -8,7 +8,7 @@ const WHATSAPP_MESSAGE = '¡Hola! Quiero consultar por la prueba gratuita de Agr
 const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 
 const SHOW_DELAY_MS = 20_000; // Aparece a los 20 segundos
-const VISIBLE_DURATION_MS = 30_000; // Dura 30 segundos y desaparece
+const VISIBLE_DURATION_MS = 30_000; // Dura 30 segundos si se abrió automáticamente
 
 function WhatsAppIcon({ className = 'w-6 h-6' }: { className?: string }) {
   return (
@@ -26,35 +26,66 @@ function WhatsAppIcon({ className = 'w-6 h-6' }: { className?: string }) {
 
 export function WhatsAppFloatingButton() {
   const [showBubble, setShowBubble] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const showTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimers = () => {
+    if (showTimerRef.current) {
+      clearTimeout(showTimerRef.current);
+      showTimerRef.current = null;
+    }
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
-    let hideTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const showTimer = setTimeout(() => {
+    showTimerRef.current = setTimeout(() => {
       setShowBubble(true);
-      hideTimer = setTimeout(() => {
+      hideTimerRef.current = setTimeout(() => {
         setShowBubble(false);
       }, VISIBLE_DURATION_MS);
     }, SHOW_DELAY_MS);
 
     return () => {
-      clearTimeout(showTimer);
-      if (hideTimer) clearTimeout(hideTimer);
+      clearTimers();
     };
   }, []);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 80);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleToggleBubble = () => {
+    clearTimers();
+    setShowBubble((prev) => !prev);
+  };
+
+  const handleCloseBubble = () => {
+    clearTimers();
+    setShowBubble(false);
+  };
+
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5 pointer-events-none">
-      {/* Globo de texto que aparece a los 20s y desaparece a los 30s */}
+      {/* Diálogo desplegable (automático a los 20s o al presionar el botón) */}
       {showBubble && (
         <div
-          role="status"
-          aria-live="polite"
+          role="dialog"
+          aria-label="Solicitar prueba gratuita por WhatsApp"
           className="pointer-events-auto relative max-w-[270px] sm:max-w-[300px] rounded-2xl bg-white dark:bg-stone-900 border border-[#0D2618]/20 dark:border-emerald-900/60 shadow-xl p-3.5 pr-8 animate-in fade-in slide-in-from-bottom-3 duration-300"
         >
           <button
             type="button"
-            onClick={() => setShowBubble(false)}
+            onClick={handleCloseBubble}
             aria-label="Cerrar mensaje"
             className="absolute top-2 right-2 p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
           >
@@ -65,7 +96,7 @@ export function WhatsAppFloatingButton() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => setShowBubble(false)}
+            onClick={handleCloseBubble}
             className="block group text-left"
           >
             <div className="flex items-center gap-1.5 mb-1">
@@ -77,25 +108,26 @@ export function WhatsAppFloatingButton() {
             <p className="text-xs sm:text-[13px] text-stone-700 dark:text-stone-200 leading-snug">
               ¿Querés probar <strong className="text-[#0D2618] dark:text-white">AgroVista</strong> en tu campo? Escribinos por WhatsApp y solicitá tu prueba gratuita.
             </p>
-            <span className="inline-block mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 group-hover:underline">
-              Contactar ahora →
+            <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 group-hover:underline">
+              Ir a WhatsApp →
             </span>
           </a>
         </div>
       )}
 
-      {/* Botón flotante de WhatsApp */}
-      <a
-        href={WHATSAPP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Contactar por WhatsApp para prueba gratuita"
-        title="Consultar prueba gratuita por WhatsApp"
-        onClick={() => setShowBubble(false)}
-        className="pointer-events-auto flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 ring-4 ring-white/80 dark:ring-stone-900/80"
+      {/* Botón flotante de WhatsApp (despliega/cierra el diálogo; se vuelve más sutil al desplazarse) */}
+      <button
+        type="button"
+        onClick={handleToggleBubble}
+        aria-expanded={showBubble}
+        aria-label={showBubble ? 'Cerrar diálogo de WhatsApp' : 'Abrir diálogo de prueba gratuita por WhatsApp'}
+        title="Prueba gratuita por WhatsApp"
+        className={`pointer-events-auto flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 ring-4 ring-white/80 dark:ring-stone-900/80 ${
+          isScrolled && !showBubble ? 'opacity-60 hover:opacity-100' : 'opacity-100'
+        }`}
       >
         <WhatsAppIcon className="w-7 h-7" />
-      </a>
+      </button>
     </div>
   );
 }
