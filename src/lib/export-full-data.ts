@@ -134,7 +134,7 @@ export const exportAllProducerDataToExcel = async (data: AppData) => {
         'Cantidad de Plantas': totalPlants || '-',
         'Camellones': b.bedCount || '-',
         'Fecha Alta / Precarga': b.preloadedDate ? format(new Date(b.preloadedDate), 'dd/MM/yyyy') : (b.plantingDate ? format(new Date(b.plantingDate), 'dd/MM/yyyy') : '-'),
-        'Estado': b.status === 'completed' ? 'Cerrado' : 'Activo'
+        'Estado': b.campaignStatus === 'closed' ? 'Campaña cerrada' : 'Campaña activa'
       };
     });
     const wsBatches = XLSX.utils.json_to_sheet(batchRows);
@@ -587,7 +587,7 @@ export const exportAllProducerDataToPDF = async (data: AppData) => {
           lotArea,
           lotPlants,
           b.bedCount ? String(b.bedCount) : '-',
-          b.status === 'completed' ? 'Cerrado' : 'Activo'
+          b.campaignStatus === 'closed' ? 'Campaña cerrada' : 'Campaña activa'
         ];
       })
     });

@@ -560,9 +560,25 @@ export default function TraceabilityPage() {
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                         Estado
                       </p>
-                      <p className={cn("text-xs sm:text-sm font-semibold mt-0.5", selectedBatch.status === 'completed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground')}>
-                        {selectedBatch.status === 'completed' ? 'Finalizado' : 'Activo'}
-                      </p>
+                      {(() => {
+                        const isClosed = selectedBatch.campaignStatus === 'closed';
+                        const hasHarvests = traceabilityStats.harvestCount > 0;
+                        const label = isClosed
+                          ? 'Campaña cerrada'
+                          : hasHarvests
+                            ? 'En producción'
+                            : 'Pendiente de cosecha';
+                        const colorClass = isClosed
+                          ? 'text-stone-700 dark:text-stone-300'
+                          : hasHarvests
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-400';
+                        return (
+                          <p className={cn("text-xs sm:text-sm font-semibold mt-0.5", colorClass)}>
+                            {label}
+                          </p>
+                        );
+                      })()}
                     </div>
                     <div className="p-2.5 rounded-xl bg-stone-50/70 dark:bg-stone-900/60 border border-stone-200/70 dark:border-stone-800">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Trash2, Edit, Map, Sprout, Calendar, Ruler } from 'lucide-react';
+import { Trash2, Edit, Map, Sprout, Calendar, Ruler, Flag, RotateCcw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AppDataContext } from '@/context/app-data-context.tsx';
 import { useToast } from '@/hooks/use-toast';
@@ -129,6 +129,24 @@ export function BatchHistory() {
       description: `El lote ${batchId} ha sido eliminado exitosamente.`,
     });
   };
+
+  const handleToggleCampaignStatus = async (batch: Batch) => {
+    const isClosing = batch.campaignStatus !== 'closed';
+    const updatedBatch: Batch = {
+      ...batch,
+      campaignStatus: isClosing ? 'closed' : 'active',
+      campaignClosedDate: isClosing ? new Date().toISOString() : undefined,
+    };
+
+    await editBatch(updatedBatch);
+    setViewingBatch(updatedBatch);
+    toast({
+      title: isClosing ? "Campaña Cerrada" : "Campaña Reabierta",
+      description: isClosing
+        ? `El lote ${batch.id} fue marcado con campaña cerrada.`
+        : `El lote ${batch.id} volvió a estado activo.`,
+    });
+  };
   
   const getBatchHarvestStatus = (batchId: string) => {
       return harvests.some(h => h.batchNumber === batchId || h.batchNumber.split(',').map(s => s.trim()).includes(batchId)) ? 'completed' : 'pending';
@@ -203,6 +221,11 @@ export function BatchHistory() {
                                                     Completo
                                                 </Badge>
                                             )}
+                                            {batch.campaignStatus === 'closed' && (
+                                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 leading-tight bg-stone-200/70 text-stone-700 dark:bg-stone-800 dark:text-stone-300 border-stone-300 dark:border-stone-700">
+                                                    Campaña cerrada
+                                                </Badge>
+                                            )}
                                         </div>
                                         <div className="text-xs text-muted-foreground truncate leading-tight w-full block">
                                             <span className="font-medium text-foreground">
@@ -254,12 +277,18 @@ export function BatchHistory() {
                                     </span>
                                     <span
                                         className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                            harvestStatus === 'completed'
-                                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                                                : 'bg-stone-100 text-stone-600 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                                            viewingBatch.campaignStatus === 'closed'
+                                                ? 'bg-stone-200/80 text-stone-700 border-stone-300 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700'
+                                                : harvestStatus === 'completed'
+                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                                                    : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
                                         }`}
                                     >
-                                        {harvestStatus === 'completed' ? 'Cosechado' : 'Pendiente de Cosecha'}
+                                        {viewingBatch.campaignStatus === 'closed'
+                                            ? 'Campaña cerrada'
+                                            : harvestStatus === 'completed'
+                                                ? 'En producción'
+                                                : 'Pendiente de cosecha'}
                                     </span>
                                 </div>
                                 <DialogTitle className="text-xl font-bold text-[#0D2618] dark:text-stone-100 text-left leading-tight">
@@ -345,6 +374,66 @@ export function BatchHistory() {
                                         </div>
                                     )}
                                 </div>
+
+                                {/* Estado de Campaña */}
+                                {canManage && (
+                                    <div className="rounded-xl border border-stone-200/85 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="space-y-0.5 min-w-0">
+                                            <p className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                                                Estado de Campaña
+                                            </p>
+                                            <p className="text-xs text-stone-500 dark:text-stone-400 leading-snug">
+                                                {viewingBatch.campaignStatus === 'closed'
+                                                    ? `Campaña cerrada${viewingBatch.campaignClosedDate ? ` el ${safeFormatDate(viewingBatch.campaignClosedDate)}` : ''}. Podés reabrirla si retomás actividad.`
+                                                    : 'Campaña en curso. Cerrala cuando finalice la cosecha de este lote.'}
+                                            </p>
+                                        </div>
+
+                                        {viewingBatch.campaignStatus === 'closed' ? (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => handleToggleCampaignStatus(viewingBatch)}
+                                                className="h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5 shrink-0 border-[#0D2618]/30 text-[#0D2618] hover:bg-[#0D2618]/5 dark:border-primary/40 dark:text-primary"
+                                            >
+                                                <RotateCcw className="h-3.5 w-3.5" />
+                                                Reabrir Campaña
+                                            </Button>
+                                        ) : (
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5 shrink-0 border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                                                    >
+                                                        <Flag className="h-3.5 w-3.5" />
+                                                        Cerrar Campaña
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent className="max-w-[90vw] sm:max-w-md rounded-2xl">
+                                                    <AlertDialogHeader className="text-left">
+                                                        <AlertDialogTitle>¿Cerrar la campaña del lote {viewingBatch.id}?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            El lote pasará a mostrarse como <strong>Campaña cerrada</strong> en Trazabilidad y reportes. No se borrará ningún registro y podrás reabrirlo más adelante si lo necesitás.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel className="rounded-xl">Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction
+                                                            onClick={() => handleToggleCampaignStatus(viewingBatch)}
+                                                            className="rounded-xl bg-[#0D2618] hover:bg-[#143a25] text-white"
+                                                        >
+                                                            Confirmar Cierre
+                                                        </AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             <DialogFooter className="flex flex-row items-center justify-between gap-2 w-full px-5 py-3.5 bg-[#FAF9F6] dark:bg-stone-900/40 border-t border-stone-200/80 dark:border-stone-800">

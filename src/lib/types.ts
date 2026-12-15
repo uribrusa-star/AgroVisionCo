@@ -112,6 +112,8 @@ export type Batch = {
   preloadedDate: string;
   status: 'pending' | 'completed';
   completionDate?: string;
+  campaignStatus?: 'active' | 'closed';
+  campaignClosedDate?: string;
   varieties?: BatchVariety[];
 }
 

@@ -193,7 +193,7 @@ export const generateTraceabilityPDF = (
     tableWidth: pageWidth - 30,
     head: [['Dato', 'Detalle']],
     body: [
-      ['Estado Actual', batch.status === 'completed' ? 'Finalizado' : 'En curso'],
+      ['Estado Actual', batch.campaignStatus === 'closed' ? 'Campaña cerrada' : (harvests.length > 0 ? 'En producción' : 'Pendiente de cosecha')],
       ['Certificación BPA / G.A.P.', 'CUMPLIDO - Carencia PHI 0 y Buenas Prácticas Verificadas (BPA/GAP)'],
       ['Variedades y Cantidad', batch.varieties?.map(v => v.plantCount ? `${v.name} (${v.plantCount})` : v.name).join(', ') || 'N/A'],
       ['Fecha de Siembra/Inicio', format(new Date(batch.preloadedDate), 'dd/MM/yyyy')],
