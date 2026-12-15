@@ -224,6 +224,8 @@ export type DiagnosisLog = {
   batchId: string;
   result: DiagnosisResult;
   userCorrection?: string;
+  imageUrl?: string;
+  description?: string;
 };
 
 

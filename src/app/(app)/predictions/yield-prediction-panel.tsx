@@ -159,23 +159,36 @@ export function YieldPredictionPanel() {
   }
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Generar Nueva Predicción</CardTitle>
-        <CardDescription>Seleccione un lote para que la IA busque el clima y genere una proyección de rendimiento.</CardDescription>
+    <Card className="w-full rounded-2xl border border-[#0D2618]/45 border-t-4 border-t-[#0D2618] dark:border-primary/50 dark:border-t-primary shadow-sm overflow-hidden bg-white dark:bg-card">
+      <CardHeader className="pb-4 border-b border-stone-100 dark:border-stone-800/80 bg-[#FAF9F6] dark:bg-stone-900/40">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-xl bg-[#0D2618]/10 text-[#0D2618] dark:bg-primary/15 dark:text-primary shrink-0 mt-0.5">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <CardTitle className="text-lg sm:text-xl font-bold tracking-tight text-[#0D2618] dark:text-foreground">
+              Generar Nueva Predicción
+            </CardTitle>
+            <CardDescription className="text-xs sm:text-sm text-stone-600 dark:text-stone-400 mt-1">
+              Seleccione un lote para que la IA busque el clima y genere una proyección de rendimiento.
+            </CardDescription>
+          </div>
+        </div>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-5 pt-5">
             <FormField
               control={form.control}
               name="batchId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Seleccionar Lote</FormLabel>
+                  <FormLabel className="text-xs font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-400">
+                    Seleccionar Lote
+                  </FormLabel>
                   <Select onValueChange={handleBatchChange} value={field.value} disabled={isPending || dataLoading}>
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="h-11 rounded-xl bg-white dark:bg-stone-950 border-stone-200 dark:border-stone-800">
                         <SelectValue placeholder="Seleccione un lote cosechado..." />
                       </SelectTrigger>
                     </FormControl>
@@ -200,41 +213,47 @@ export function YieldPredictionPanel() {
             />
 
             {selectedBatchStats && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Radiografía del Lote: {selectedBatchId}</CardTitle>
-                        <CardDescription>Resumen de los datos históricos clave para este lote.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                        <div className="flex items-center gap-3">
-                            <Weight className="h-6 w-6 text-primary" />
-                            <div>
-                                <p className="font-semibold">{selectedBatchStats.totalKilos.toLocaleString('es-ES')} kg</p>
-                                <p className="text-muted-foreground">Producción Total</p>
+                <div className="rounded-xl border border-stone-200/80 dark:border-stone-800 bg-[#FAF9F6] dark:bg-stone-900/40 p-4 space-y-3">
+                    <div>
+                        <p className="text-sm font-bold text-[#0D2618] dark:text-foreground">Radiografía del Lote {selectedBatchId}</p>
+                        <p className="text-xs text-stone-500 dark:text-stone-400">Resumen de los datos históricos clave para este lote.</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-card border border-stone-200/60 dark:border-stone-800">
+                            <div className="p-2 rounded-lg bg-[#0D2618]/8 text-[#0D2618] dark:bg-primary/15 dark:text-primary shrink-0">
+                                <Weight className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-bold text-[#0D2618] dark:text-foreground tabular-nums">{selectedBatchStats.totalKilos.toLocaleString('es-ES')} kg</p>
+                                <p className="text-xs text-stone-500 dark:text-stone-400">Producción Total</p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <BarChart className="h-6 w-6 text-primary" />
-                            <div>
-                                <p className="font-semibold">{selectedBatchStats.averageYield.toFixed(1)} kg/cosecha</p>
-                                <p className="text-muted-foreground">Rendimiento Promedio</p>
+                        <div className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-card border border-stone-200/60 dark:border-stone-800">
+                            <div className="p-2 rounded-lg bg-[#0D2618]/8 text-[#0D2618] dark:bg-primary/15 dark:text-primary shrink-0">
+                                <BarChart className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="font-bold text-[#0D2618] dark:text-foreground tabular-nums">{selectedBatchStats.averageYield.toFixed(1)} kg/cosecha</p>
+                                <p className="text-xs text-stone-500 dark:text-stone-400">Rendimiento Promedio</p>
                             </div>
                         </div>
                          {selectedBatchStats.latestLog && (
-                            <div className="flex items-start gap-3 md:col-span-3">
-                                <History className="h-6 w-6 text-primary flex-shrink-0" />
-                                <div>
-                                    <p className="font-semibold" title={selectedBatchStats.latestLog.description}>{selectedBatchStats.latestLog.description}</p>
-                                    <p className="text-muted-foreground">Última Actividad ({selectedBatchStats.latestLog.date})</p>
+                            <div className="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-card border border-stone-200/60 dark:border-stone-800 sm:col-span-2">
+                                <div className="p-2 rounded-lg bg-[#0D2618]/8 text-[#0D2618] dark:bg-primary/15 dark:text-primary shrink-0">
+                                    <History className="h-4 w-4" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="font-semibold text-xs sm:text-sm text-foreground line-clamp-2" title={selectedBatchStats.latestLog.description}>{selectedBatchStats.latestLog.description}</p>
+                                    <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">Última Actividad ({selectedBatchStats.latestLog.date})</p>
                                 </div>
                             </div>
                         )}
-                    </CardContent>
-                </Card>
+                    </div>
+                </div>
             )}
           </CardContent>
-          <CardFooter className="flex-col items-start gap-6">
-            <Button type="submit" disabled={isPending || dataLoading || !selectedBatchId}>
+          <CardFooter className="flex-col items-start gap-5 pt-2 pb-5">
+            <Button type="submit" disabled={isPending || dataLoading || !selectedBatchId} className="w-full sm:w-auto h-10 rounded-xl bg-[#0D2618] hover:bg-[#143a25] text-white font-semibold px-5">
               {isPending ? (
                 <>
                   <BrainCircuit className="mr-2 h-4 w-4 animate-spin" />
@@ -249,29 +268,26 @@ export function YieldPredictionPanel() {
             </Button>
             
             {isPending && (
-                <div className="w-full space-y-4">
-                    <Skeleton className="h-8 w-3/4" />
-                    <Skeleton className="h-4 w-1/4" />
+                <div className="w-full space-y-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-stone-900/40 border border-stone-200/70 dark:border-stone-800">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-4 w-1/3" />
                 </div>
             )}
 
             {predictionResult && (
-              <Card className="w-full bg-primary/5 border-primary/20">
-                <CardHeader>
-                  <CardTitle className="text-lg">Proyección de IA</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-lg font-semibold text-foreground">
-                    {predictionResult.prediction}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Nivel de Confianza:</span>
-                    <Badge variant={getConfidenceBadgeVariant(predictionResult.confidence)}>
-                      {predictionResult.confidence}
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="w-full rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-900/60 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-300">
+                    Proyección de IA
+                  </span>
+                  <Badge variant={getConfidenceBadgeVariant(predictionResult.confidence)} className="rounded-full text-[11px]">
+                    Confianza {predictionResult.confidence}
+                  </Badge>
+                </div>
+                <p className="text-sm sm:text-base font-medium text-foreground leading-relaxed whitespace-pre-wrap">
+                  {predictionResult.prediction}
+                </p>
+              </div>
             )}
 
           </CardFooter>
