@@ -75,13 +75,13 @@ export function WhatsAppFloatingButton() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2.5 pointer-events-none">
+    <div className="fixed bottom-5 right-0 z-50 flex flex-col items-end gap-2.5 pointer-events-none">
       {/* Diálogo desplegable (automático a los 20s o al presionar el botón) */}
       {showBubble && (
         <div
           role="dialog"
           aria-label="Solicitar prueba gratuita por WhatsApp"
-          className="pointer-events-auto relative max-w-[270px] sm:max-w-[300px] rounded-2xl bg-white dark:bg-stone-900 border border-[#0D2618]/20 dark:border-emerald-900/60 shadow-xl p-3.5 pr-8 animate-in fade-in slide-in-from-bottom-3 duration-300"
+          className="pointer-events-auto relative mr-4 max-w-[270px] sm:max-w-[300px] rounded-2xl bg-white dark:bg-stone-900 border border-[#0D2618]/20 dark:border-emerald-900/60 shadow-xl p-3.5 pr-8 animate-in fade-in slide-in-from-right-4 duration-300"
         >
           <button
             type="button"
@@ -115,15 +115,17 @@ export function WhatsAppFloatingButton() {
         </div>
       )}
 
-      {/* Botón flotante de WhatsApp (despliega/cierra el diálogo; se vuelve más sutil al desplazarse) */}
+      {/* Botón flotante semi-oculto en el borde derecho; se desliza hacia adentro al abrirse o pasar el cursor */}
       <button
         type="button"
         onClick={handleToggleBubble}
         aria-expanded={showBubble}
         aria-label={showBubble ? 'Cerrar diálogo de WhatsApp' : 'Abrir diálogo de prueba gratuita por WhatsApp'}
         title="Prueba gratuita por WhatsApp"
-        className={`pointer-events-auto flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 ring-4 ring-white/80 dark:ring-stone-900/80 ${
-          isScrolled && !showBubble ? 'opacity-60 hover:opacity-100' : 'opacity-100'
+        className={`pointer-events-auto flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg hover:shadow-xl active:scale-95 transition-all duration-300 ring-4 ring-white/80 dark:ring-stone-900/80 ${
+          showBubble
+            ? '-translate-x-4 opacity-100'
+            : `translate-x-6 hover:-translate-x-3 ${isScrolled ? 'opacity-65 hover:opacity-100' : 'opacity-90 hover:opacity-100'}`
         }`}
       >
         <WhatsAppIcon className="w-7 h-7" />
