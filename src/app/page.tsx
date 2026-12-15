@@ -29,6 +29,7 @@ import { CoreFeaturesShowcase } from '@/components/home/core-features-showcase';
 import { FaqSection } from '@/components/home/faq-section';
 import { HomeJsonLd } from '@/components/home/json-ld';
 import { AuthRedirect } from '@/components/home/auth-redirect';
+import { WhatsAppFloatingButton } from '@/components/home/whatsapp-floating-button';
 
 export const metadata: Metadata = {
   alternates: {
@@ -496,6 +497,7 @@ export default function Home() {
         </div>
       </footer>
 
+      <WhatsAppFloatingButton />
     </div>
   );
 }
