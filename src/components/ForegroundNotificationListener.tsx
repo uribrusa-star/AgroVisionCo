@@ -18,8 +18,8 @@ export function ForegroundNotificationListener() {
           unsubscribe = onMessage(messaging, (payload) => {
             console.log('Mensaje recibido en primer plano (Listener Global):', payload);
             toast({
-              title: payload.notification?.title || "Nueva Alerta",
-              description: payload.notification?.body || "Tienes una nueva notificación",
+              title: payload.data?.title || payload.notification?.title || "Nueva Alerta",
+              description: payload.data?.body || payload.notification?.body || "Tienes una nueva notificación",
               variant: payload.data?.severity === 'critical' ? 'destructive' : 'default',
             });
           });

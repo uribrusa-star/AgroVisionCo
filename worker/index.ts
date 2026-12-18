@@ -75,15 +75,41 @@ if (firebase.apps.length === 0) {
 
 const messaging = firebase.messaging();
 
-messaging.onBackgroundMessage((payload) => {
+messaging.onBackgroundMessage((payload: any) => {
   console.log('[SW] Received background message ', payload);
-  const notificationTitle = payload.notification?.title || "AgroVista Alerta";
-  const notificationOptions = {
-    body: payload.notification?.body || "Tienes un nuevo mensaje.",
+
+  // Si el payload incluye el bloque `notification`, el SDK de FCM ya muestra la notificación automáticamente.
+  // Evitamos llamar a showNotification de nuevo para no duplicarla en el celular.
+  if (payload?.notification) {
+    return;
+  }
+
+  const notificationTitle = payload?.data?.title || 'AgroVista Alerta';
+  const notificationOptions: any = {
+    body: payload?.data?.body || 'Tienes un nuevo mensaje.',
     icon: '/icon-512x512.png',
-    badge: '/icon-512x512.png',
-    data: payload.data
+    badge: '/icon-192x192.png',
+    tag: payload?.data?.tag || 'agrovista-alert',
+    renotify: true,
+    data: payload?.data || {},
   };
 
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  (self as any).registration.showNotification(notificationTitle, notificationOptions);
+});
+
+self.addEventListener('notificationclick', (event: any) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || '/dashboard';
+  event.waitUntil(
+    (self as any).clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList: any[]) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if ((self as any).clients.openWindow) {
+        return (self as any).clients.openWindow(targetUrl);
+      }
+    })
+  );
 });

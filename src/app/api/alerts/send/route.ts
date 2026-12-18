@@ -20,73 +20,75 @@ export async function POST(req: Request) {
     }
 
     let allTokens: string[] = [];
-    let targetUserIdsList: string[] = [];
+    const targetUsersMap = new Map<string, string>(); // userId -> establishmentId
+
+    const registerTargetUser = (docId: string, userData: FirebaseFirestore.DocumentData | undefined) => {
+      if (userData?.fcmTokens && Array.isArray(userData.fcmTokens)) {
+        allTokens = allTokens.concat(userData.fcmTokens);
+      }
+      const estId = (typeof userData?.establishmentId === 'string' && userData.establishmentId.trim())
+        ? userData.establishmentId.trim()
+        : 'main';
+      targetUsersMap.set(docId, estId);
+    };
 
     if (targetUserId) {
       // Enviar a un usuario individual (por ID o por email)
       const userDoc = await adminDb.collection('users').doc(targetUserId).get();
       if (userDoc.exists) {
-        const userData = userDoc.data();
-        if (userData?.fcmTokens && Array.isArray(userData.fcmTokens)) {
-          allTokens = allTokens.concat(userData.fcmTokens);
-        }
-        targetUserIdsList.push(userDoc.id);
+        registerTargetUser(userDoc.id, userDoc.data());
       } else {
         const userByEmail = await adminDb.collection('users').where('email', '==', targetUserId).get();
         if (!userByEmail.empty) {
           const docSnap = userByEmail.docs[0];
-          const userData = docSnap.data();
-          if (userData?.fcmTokens && Array.isArray(userData.fcmTokens)) {
-            allTokens = allTokens.concat(userData.fcmTokens);
-          }
-          targetUserIdsList.push(docSnap.id);
+          registerTargetUser(docSnap.id, docSnap.data());
         }
       }
     } else if (targetUserIds && Array.isArray(targetUserIds) && targetUserIds.length > 0) {
-      // Enviar a múltiples usuarios específicos
-      const usersSnapshot = await adminDb.collection('users').where('__name__', 'in', targetUserIds).get();
-      usersSnapshot.forEach((doc) => {
-        const userData = doc.data();
-        if (userData?.fcmTokens && Array.isArray(userData.fcmTokens)) {
-          allTokens = allTokens.concat(userData.fcmTokens);
-        }
-        targetUserIdsList.push(doc.id);
-      });
-      targetUserIdsList = targetUserIdsList.concat(targetUserIds);
+      // Enviar a múltiples usuarios específicos (en lotes de 30 por límite de 'in' en Firestore)
+      const uniqueIds = Array.from(new Set(targetUserIds.filter((id: any) => typeof id === 'string' && id.trim())));
+      for (let i = 0; i < uniqueIds.length; i += 30) {
+        const chunk = uniqueIds.slice(i, i + 30);
+        const usersSnapshot = await adminDb.collection('users').where('__name__', 'in', chunk).get();
+        usersSnapshot.forEach((doc) => {
+          registerTargetUser(doc.id, doc.data());
+        });
+      }
     } else {
       // Broadcast masivo según roles
       const rolesToTarget = targetRoles || ['Productor', 'Ingeniero Agronomo', 'Encargado'];
       const usersSnapshot = await adminDb.collection('users').where('role', 'in', rolesToTarget).get();
       
       usersSnapshot.forEach((doc) => {
-        const userData = doc.data();
-        if (userData?.fcmTokens && Array.isArray(userData.fcmTokens)) {
-          allTokens = allTokens.concat(userData.fcmTokens);
-        }
-        targetUserIdsList.push(doc.id);
+        registerTargetUser(doc.id, doc.data());
       });
     }
 
-    targetUserIdsList = Array.from(new Set(targetUserIdsList));
+    const targetUsersList = Array.from(targetUsersMap.entries()).map(([userId, establishmentId]) => ({
+      userId,
+      establishmentId,
+    }));
 
-    // Guardar notificación en la base de datos interna para cada usuario
-    if (adminDb && targetUserIdsList.length > 0) {
-      const batch = adminDb.batch();
+    // Guardar notificación en la base de datos interna para cada usuario (con establishmentId para multi-tenant y campanita)
+    if (adminDb && targetUsersList.length > 0) {
       const createdAt = new Date().toISOString();
-      
-      targetUserIdsList.forEach(userId => {
-        const newNotifRef = adminDb.collection('notifications').doc();
-        batch.set(newNotifRef, {
-          userId,
-          title,
-          body: messageBody,
-          severity: severity || 'info',
-          createdAt,
-          read: false
+      for (let i = 0; i < targetUsersList.length; i += 400) {
+        const chunk = targetUsersList.slice(i, i + 400);
+        const batch = adminDb.batch();
+        chunk.forEach(({ userId, establishmentId }) => {
+          const newNotifRef = adminDb.collection('notifications').doc();
+          batch.set(newNotifRef, {
+            userId,
+            establishmentId,
+            title,
+            body: messageBody,
+            severity: severity || 'info',
+            createdAt,
+            read: false
+          });
         });
-      });
-      
-      await batch.commit().catch(e => console.error("Error guardando notificaciones en db:", e));
+        await batch.commit().catch(e => console.error("Error guardando notificaciones en db:", e));
+      }
     }
 
     allTokens = Array.from(new Set(allTokens.filter(t => typeof t === 'string' && t.trim().length > 0)));
@@ -94,8 +96,8 @@ export async function POST(req: Request) {
     if (allTokens.length === 0) {
       return NextResponse.json({
         success: true,
-        count: targetUserIdsList.length,
-        usersCount: targetUserIdsList.length,
+        count: targetUsersList.length,
+        usersCount: targetUsersList.length,
         successCount: 0,
         failureCount: 0,
         message: 'Notificaciones guardadas en la bandeja. No hay dispositivos con token FCM activo registrados.'
@@ -108,13 +110,16 @@ export async function POST(req: Request) {
 
     try {
       if (adminMessaging) {
+        // Enviamos mensaje data-only para que el Service Worker (worker/index.ts) muestre UNA sola notificación
+        // con el ícono de AgroVista y tag anti-duplicados (evita la doble notificación del SDK de FCM en Android).
+        const notifTag = `agrovista-${Date.now()}`;
         const message = {
-          notification: {
-            title: title,
-            body: messageBody,
-          },
           data: {
-            severity: severity || 'info',
+            title: String(title),
+            body: String(messageBody),
+            severity: String(severity || 'info'),
+            tag: notifTag,
+            url: '/dashboard',
           },
           tokens: allTokens,
         };
@@ -130,8 +135,8 @@ export async function POST(req: Request) {
     
     return NextResponse.json({
       success: true,
-      count: targetUserIdsList.length,
-      usersCount: targetUserIdsList.length,
+      count: targetUsersList.length,
+      usersCount: targetUsersList.length,
       successCount,
       failureCount,
       responses
