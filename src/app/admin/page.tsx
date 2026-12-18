@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building, ShieldCheck, ShieldAlert, Power, PowerOff, MapPin, User as UserIcon, DollarSign, Activity, Users, Clock, AlertTriangle, CheckCircle2, BellRing, Send, MessageSquare, ChevronDown, Mail, Sun, Moon, Sparkles, ThermometerSnowflake, CloudRain, Globe, SlidersHorizontal } from 'lucide-react';
+import { Building, ShieldCheck, ShieldAlert, Power, PowerOff, MapPin, User as UserIcon, DollarSign, Activity, Users, Clock, AlertTriangle, CheckCircle2, BellRing, Send, MessageSquare, ChevronDown, Mail, Sun, Moon, Sparkles, ThermometerSnowflake, CloudRain, Globe, SlidersHorizontal, Wind, RefreshCw } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useToast } from '@/hooks/use-toast';
 import { db } from '@/lib/firebase';
@@ -73,95 +73,62 @@ export default function AdminDashboardPage() {
 
   // Dynamic Weather AI State
   const [weatherAlertsLoading, setWeatherAlertsLoading] = useState(false);
-  const [liveWeatherAlerts, setLiveWeatherAlerts] = useState<Array<{ risk: string; eventDate?: string; recommendation: string; urgency: 'Alta' | 'Media' | 'Baja' }>>([]);
+  const [liveWeatherAlerts, setLiveWeatherAlerts] = useState<Array<{
+    title?: string;
+    risk: string;
+    eventDate?: string;
+    recommendation: string;
+    urgency: 'Alta' | 'Media' | 'Baja';
+    category?: 'frost' | 'rain' | 'heat' | 'wind' | 'optimal';
+  }>>([]);
   const [weatherSummaryText, setWeatherSummaryText] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchLiveWeather = async () => {
-      try {
-        setWeatherAlertsLoading(true);
-        // Open-Meteo Coronda coordinates (-31.97, -60.92)
-        const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=-31.97&longitude=-60.92&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_mean&timezone=auto&forecast_days=7`;
-        const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error("Error al obtener clima");
-        const data = await res.json();
-        const daily = data.daily;
-        
-        const dayNames = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-        const alertsFound: Array<{ risk: string; eventDate?: string; recommendation: string; urgency: 'Alta' | 'Media' | 'Baja' }> = [];
+  const fetchLiveWeather = async (regenerate = false) => {
+    try {
+      setWeatherAlertsLoading(true);
+      const res = await fetch('/api/alerts/generate-weather-insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ regenerate }),
+      });
+      if (!res.ok) throw new Error("Error al generar alertas climáticas");
+      const data = await res.json();
 
-        let minTempEver = 99;
-        let minTempDay = "";
-        let maxRainEver = 0;
-        let maxRainDay = "";
+      const alertsFound = Array.isArray(data.alerts) ? data.alerts : [];
+      setLiveWeatherAlerts(alertsFound);
+      setWeatherSummaryText(data.summary || null);
 
-        for (let i = 0; i < daily.time.length; i++) {
-          const dateObj = new Date(daily.time[i] + 'T00:00:00');
-          const dayName = dayNames[dateObj.getDay()];
-          const minT = daily.temperature_2m_min[i];
-          const rain = daily.precipitation_sum[i];
+      // Envío automático al correo sólo 1 vez al día y únicamente si hay alertas de riesgo (Alta o Media)
+      const riskAlerts = alertsFound.filter((a: any) => a.urgency === 'Alta' || a.urgency === 'Media');
+      if (!regenerate && riskAlerts.length > 0) {
+        const todayDateStr = new Date().toISOString().split('T')[0];
+        const lastSentDate = localStorage.getItem('last_weather_alert_sent_date');
 
-          if (minT < minTempEver) {
-            minTempEver = minT;
-            minTempDay = dayName;
-          }
-          if (rain > maxRainEver) {
-            maxRainEver = rain;
-            maxRainDay = dayName;
-          }
-        }
-
-        if (minTempEver <= 3) {
-          alertsFound.push({
-            risk: "Riesgo de Helada Tardía",
-            eventDate: `Madrugada del ${minTempDay} (${minTempEver}°C)`,
-            recommendation: `Se prevén temperaturas mínimas críticas de ${minTempEver}°C en Coronda para el día ${minTempDay}. Se sugiere activar riego antihelada por aspersión o proteger cultivo con manta térmica.`,
-            urgency: "Alta"
-          });
-        }
-
-        if (maxRainEver >= 15) {
-          alertsFound.push({
-            risk: "Riesgo de Tormenta y Botrytis",
-            eventDate: `${maxRainDay} (${maxRainEver} mm)`,
-            recommendation: `Se pronostican precipitaciones de ${maxRainEver} mm acumuladas para el día ${maxRainDay}. Extremar ventilación de microtúneles el día posterior y aplicar fungicida preventivo previo al evento.`,
-            urgency: "Media"
-          });
-        }
-
-        if (alertsFound.length === 0) {
-          setWeatherSummaryText(`🟢 Condiciones estables para los próximos 7 días en Coronda (Mínima promedio: ${Math.round(minTempEver)}°C). No se detectan heladas ni tormentas de consideración.`);
-        } else {
-          // Envío automático al correo sólo 1 vez al día para no spamear en cada inicio de sesión
-          const todayDateStr = new Date().toISOString().split('T')[0];
-          const lastSentDate = localStorage.getItem('last_weather_alert_sent_date');
-
-          if (lastSentDate !== todayDateStr) {
-            try {
-              fetch('/api/alerts/send-weather-email', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ alerts: alertsFound })
-              }).then(res => {
-                if (res.ok) {
-                  localStorage.setItem('last_weather_alert_sent_date', todayDateStr);
-                }
-              }).catch(e => console.error("Error al enviar email automático de clima:", e));
-            } catch (e) {
-              console.error("Error al disparar API de email:", e);
-            }
+        if (lastSentDate !== todayDateStr) {
+          try {
+            fetch('/api/alerts/send-weather-email', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ alerts: riskAlerts })
+            }).then(emailRes => {
+              if (emailRes.ok) {
+                localStorage.setItem('last_weather_alert_sent_date', todayDateStr);
+              }
+            }).catch(e => console.error("Error al enviar email automático de clima:", e));
+          } catch (e) {
+            console.error("Error al disparar API de email:", e);
           }
         }
-
-        setLiveWeatherAlerts(alertsFound);
-      } catch (err) {
-        console.error("Error al consultar clima en vivo:", err);
-      } finally {
-        setWeatherAlertsLoading(false);
       }
-    };
+    } catch (err) {
+      console.error("Error al consultar clima en vivo con IA:", err);
+    } finally {
+      setWeatherAlertsLoading(false);
+    }
+  };
 
-    fetchLiveWeather();
+  useEffect(() => {
+    fetchLiveWeather(false);
   }, []);
 
   const handleSendEmailAlertToMe = async (alt: { risk: string; eventDate: string; recommendation: string; urgency: string }) => {
@@ -1265,77 +1232,151 @@ export default function AdminDashboardPage() {
             {/* Detector e Inferencia Automática de Clima Semanal en Tiempo Real con IA */}
             <Card className="border border-sky-200 dark:border-sky-900/60 bg-gradient-to-r from-sky-50/80 via-blue-50/40 to-emerald-50/40 dark:from-sky-950/40 dark:via-blue-950/20 dark:to-emerald-950/20 shadow-sm overflow-hidden h-full">
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-sky-900 dark:text-sky-300 font-bold text-base">
                     <Sparkles className="h-5 w-5 text-sky-600 dark:text-sky-400 animate-pulse" />
-                    <span>Detector Agronómico de Riesgo Climático Semanal (Coronda)</span>
+                    <span>Detector Agronómico de Clima Semanal (Coronda)</span>
                   </div>
-                  <Badge className="bg-sky-100 dark:bg-sky-900 text-sky-900 dark:text-sky-200 border-0 font-semibold text-xs">
-                    Análisis IA Genkit
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={weatherAlertsLoading}
+                      onClick={() => fetchLiveWeather(true)}
+                      className="h-7 px-2.5 text-[11px] font-semibold border-sky-300 dark:border-sky-700 text-sky-800 dark:text-sky-200 hover:bg-sky-100/80 dark:hover:bg-sky-900/50"
+                      title="Generar una nueva redacción variada con IA"
+                    >
+                      <RefreshCw className={`h-3 w-3 mr-1 ${weatherAlertsLoading ? 'animate-spin' : ''}`} />
+                      Regenerar IA
+                    </Button>
+                    <Badge className="bg-sky-100 dark:bg-sky-900 text-sky-900 dark:text-sky-200 border-0 font-semibold text-xs">
+                      IA Genkit
+                    </Badge>
+                  </div>
                 </div>
                 <CardDescription className="text-stone-700 dark:text-stone-300 text-xs mt-1">
-                  Analiza las variables meteorológicas de la semana en Coronda (-31.97, -60.92) identificando los días críticos de lluvia y helada para redactar la alerta.
+                  Analiza temperaturas, lluvias, humedad y viento a 7 días en Coronda para redactar alertas de riesgo o avisos informativos de clima óptimo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 pt-0">
+                {weatherSummaryText && !weatherAlertsLoading && (
+                  <div className="px-3 py-2 rounded-lg bg-white/70 dark:bg-stone-900/50 border border-sky-200/70 dark:border-sky-900/60 text-[11px] text-stone-700 dark:text-stone-300 font-medium">
+                    {weatherSummaryText}
+                  </div>
+                )}
+
                 {weatherAlertsLoading ? (
                   <div className="py-6 flex items-center justify-center gap-2 text-stone-500 text-xs font-medium">
                     <Sparkles className="h-4 w-4 text-sky-500 animate-spin" />
-                    <span>Consultando pronóstico en vivo de Coronda a 7 días...</span>
+                    <span>Analizando pronóstico de Coronda a 7 días con IA...</span>
                   </div>
                 ) : liveWeatherAlerts.length > 0 ? (
                   <div className="space-y-3">
-                    {liveWeatherAlerts.map((alt, idx) => (
-                      <div key={idx} className="p-3.5 rounded-xl bg-white dark:bg-stone-800 border border-sky-200 dark:border-sky-800 shadow-sm flex flex-col justify-between space-y-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 text-sky-800 dark:text-sky-300 font-bold text-xs">
-                            {alt.risk.includes('Helada') ? <ThermometerSnowflake className="h-4 w-4 text-sky-500 shrink-0" /> : <CloudRain className="h-4 w-4 text-blue-500 shrink-0" />}
-                            <span>{alt.risk}</span>
+                    {liveWeatherAlerts.map((alt, idx) => {
+                      const isOptimal = alt.category === 'optimal' || alt.urgency === 'Baja';
+                      const isHeat = alt.category === 'heat';
+                      const isWind = alt.category === 'wind';
+                      const isFrost = alt.category === 'frost' || alt.risk.toLowerCase().includes('helada');
+
+                      const cardStyle = isOptimal
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+                        : isHeat
+                          ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800'
+                          : 'bg-white dark:bg-stone-800 border-sky-200 dark:border-sky-800';
+
+                      const titleColor = isOptimal
+                        ? 'text-emerald-800 dark:text-emerald-300'
+                        : isHeat
+                          ? 'text-amber-900 dark:text-amber-300'
+                          : 'text-sky-800 dark:text-sky-300';
+
+                      const pushTitle = (alt.title || `${alt.risk}: Coronda`).trim();
+
+                      return (
+                        <div key={idx} className={`p-3.5 rounded-xl border shadow-sm flex flex-col justify-between space-y-3 ${cardStyle}`}>
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className={`flex items-center gap-1.5 font-bold text-xs ${titleColor}`}>
+                                {isOptimal ? (
+                                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                ) : isHeat ? (
+                                  <Sun className="h-4 w-4 text-amber-500 shrink-0" />
+                                ) : isWind ? (
+                                  <Wind className="h-4 w-4 text-teal-600 shrink-0" />
+                                ) : isFrost ? (
+                                  <ThermometerSnowflake className="h-4 w-4 text-sky-500 shrink-0" />
+                                ) : (
+                                  <CloudRain className="h-4 w-4 text-blue-500 shrink-0" />
+                                )}
+                                <span>{alt.risk}</span>
+                              </div>
+                              <Badge
+                                variant="outline"
+                                className={`text-[10px] px-2 py-0 rounded-full font-semibold ${
+                                  alt.urgency === 'Alta'
+                                    ? 'bg-red-100 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800'
+                                    : alt.urgency === 'Media'
+                                      ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                      : 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                }`}
+                              >
+                                {alt.urgency === 'Baja' ? 'Informativo' : `Urgencia ${alt.urgency}`}
+                              </Badge>
+                            </div>
+                            {alt.eventDate && (
+                              <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                                {isOptimal ? 'Período:' : 'Día clave:'} <strong className="text-stone-800 dark:text-stone-100">{alt.eventDate}</strong>
+                              </p>
+                            )}
+                            <p className="text-[11px] text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">
+                              {alt.recommendation}
+                            </p>
                           </div>
-                          <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-                            Día Crítico: <strong className="text-stone-800 dark:text-stone-100">{alt.eventDate}</strong>
-                          </p>
-                          <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-1">
-                            {alt.recommendation}
-                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className={`${isOptimal ? 'bg-emerald-700 hover:bg-emerald-600' : 'bg-sky-600 hover:bg-sky-500'} text-white font-bold text-xs shadow-sm w-full`}
+                              onClick={() => {
+                                setBroadcastTitle(pushTitle);
+                                setBroadcastBody(alt.recommendation);
+                                setBroadcastSeverity(
+                                  alt.urgency === 'Alta' ? 'critical' : alt.urgency === 'Media' ? 'warning' : 'info'
+                                );
+                                toast({
+                                  title: isOptimal ? "Aviso Climático Cargado" : "Alerta Climática Cargada",
+                                  description: "Se precargó la notificación en el formulario de la derecha lista para revisar o enviar.",
+                                });
+                              }}
+                            >
+                              <Send className="h-3.5 w-3.5 mr-1.5" />
+                              <span>{isOptimal ? 'Cargar Aviso Push' : 'Cargar Alerta Push'}</span>
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="border-sky-300 dark:border-sky-700 text-sky-800 dark:text-sky-300 hover:bg-sky-100 font-bold text-xs shadow-sm w-full"
+                              onClick={() => handleSendEmailAlertToMe({
+                                risk: alt.risk,
+                                eventDate: alt.eventDate || 'Próximos 7 días',
+                                recommendation: alt.recommendation,
+                                urgency: alt.urgency,
+                              })}
+                            >
+                              <Mail className="h-3.5 w-3.5 mr-1.5 text-sky-600" />
+                              <span>Enviar a uribrusa@gmail.com</span>
+                            </Button>
+                          </div>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <Button 
-                            type="button" 
-                            size="sm"
-                            className="bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-sm w-full"
-                            onClick={() => {
-                              setBroadcastTitle(`️ ${alt.risk.toUpperCase()}: Coronda`);
-                              setBroadcastBody(alt.recommendation);
-                              setBroadcastSeverity(alt.urgency === 'Alta' ? 'critical' : 'warning');
-                              toast({
-                                title: "Alerta Climática Cargada",
-                                description: "Se precargó la notificación con el día y temperatura real en el formulario de la derecha.",
-                              });
-                            }}
-                          >
-                            <Send className="h-3.5 w-3.5 mr-1.5" />
-                            <span>Cargar Alerta Push</span>
-                          </Button>
-                          <Button 
-                            type="button" 
-                            size="sm"
-                            variant="outline"
-                            className="border-sky-300 dark:border-sky-700 text-sky-800 dark:text-sky-300 hover:bg-sky-100 font-bold text-xs shadow-sm w-full"
-                            onClick={() => handleSendEmailAlertToMe(alt)}
-                          >
-                            <Mail className="h-3.5 w-3.5 mr-1.5 text-sky-600" />
-                            <span>Enviar a uribrusa@gmail.com</span>
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-center gap-2">
                     <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>{weatherSummaryText || "🟢 Clima favorable y estable en Coronda para los próximos 7 días. No se detectan riesgos climáticos inminentes."}</span>
+                    <span>{weatherSummaryText || "Clima favorable y estable en Coronda para los próximos 7 días."}</span>
                   </div>
                 )}
               </CardContent>
