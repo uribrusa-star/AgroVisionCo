@@ -309,25 +309,28 @@ export default function PackersPage() {
         title="Gestión de Embaladores"
         description="Vea y gestione su equipo de embalaje con credenciales QR."
       >
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-row items-center gap-2 w-full sm:w-auto">
           {packers.length > 0 && (
             <Button 
               type="button" 
               variant="outline" 
               onClick={handlePrintAllBadges}
               disabled={isPrintingBadges}
-              className="gap-2 border-primary/40 text-primary hover:bg-primary/5 dark:hover:bg-primary/10"
+              className="flex-1 sm:flex-none gap-1.5 sm:gap-2 px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap border-primary/40 text-primary hover:bg-primary/5 dark:hover:bg-primary/10"
             >
-              <Printer className="h-4 w-4" />
-              {isPrintingBadges ? "Generando Carnets..." : "Imprimir Credenciales QR"}
+              <Printer className="h-4 w-4 shrink-0" />
+              <span className="sm:hidden">{isPrintingBadges ? "Generando..." : "Credenciales QR"}</span>
+              <span className="hidden sm:inline">{isPrintingBadges ? "Generando Carnets..." : "Imprimir Credenciales QR"}</span>
             </Button>
           )}
 
           {canManage && (
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                 <DialogTrigger asChild>
-                    <Button className="bg-primary hover:bg-primary/90 text-primary-foreground gap-2">
-                      <Plus className="h-4 w-4" /> Agregar Embalador
+                    <Button className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 sm:gap-2 px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap">
+                      <Plus className="h-4 w-4 shrink-0" />
+                      <span className="sm:hidden">Agregar</span>
+                      <span className="hidden sm:inline">Agregar Embalador</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-lg">
